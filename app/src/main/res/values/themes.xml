@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- El tema real lo define Compose (ui/theme/Theme.kt); este solo evita la barra de acción. -->
+    <style name="Theme.GastosQuincena" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
