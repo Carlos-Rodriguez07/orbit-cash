@@ -12,17 +12,22 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class ObligacionesUiState(
     val obligaciones: List<Obligacion> = emptyList(),
     val cargando: Boolean = true
 )
 
-class ObligacionesViewModel(repo: GastosRepository) : ViewModel() {
+class ObligacionesViewModel(private val repo: GastosRepository) : ViewModel() {
 
     val uiState: StateFlow<ObligacionesUiState> = repo.obligacionesActivas()
         .map { ObligacionesUiState(it, cargando = false) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ObligacionesUiState())
+
+    fun archivar(obligacion: Obligacion) {
+        viewModelScope.launch { repo.archivarObligacion(obligacion.id) }
+    }
 
     companion object {
         val Factory = viewModelFactory {

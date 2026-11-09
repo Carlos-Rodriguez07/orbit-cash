@@ -80,6 +80,8 @@ class GastosRepository(private val db: AppDatabase) {
 
     fun deudasActivas(): Flow<List<Deuda>> = deudaDao.observarActivas()
 
+    fun deudasInactivas(): Flow<List<Deuda>> = deudaDao.observarInactivas()
+
     fun obligacionesActivas(): Flow<List<Obligacion>> = obligacionDao.observarActivas()
 
     suspend fun obtenerDeuda(id: Long): Deuda? = deudaDao.obtener(id)
@@ -102,6 +104,24 @@ class GastosRepository(private val db: AppDatabase) {
 
     suspend fun actualizarDeuda(deuda: Deuda) {
         deudaDao.actualizar(deuda)
+    }
+
+    /** Archivar no borra la fila: la deuda y sus pagos se conservan. */
+    suspend fun archivarDeuda(id: Long) {
+        deudaDao.cambiarActiva(id, false)
+    }
+
+    suspend fun reactivarDeuda(id: Long) {
+        deudaDao.cambiarActiva(id, true)
+    }
+
+    /** Para deudas saldadas: una deuda activa con saldo 0 generaría pagos de $0. */
+    suspend fun reactivarDeudaConSaldo(id: Long, saldoCentavos: Long) {
+        deudaDao.reactivarConSaldo(id, saldoCentavos)
+    }
+
+    suspend fun archivarObligacion(id: Long) {
+        obligacionDao.cambiarActiva(id, false)
     }
 
     suspend fun agregarObligacion(obligacion: Obligacion) {

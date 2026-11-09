@@ -88,6 +88,15 @@ interface DeudaDao {
     @Query("SELECT * FROM deudas WHERE activa = 1 ORDER BY diaPago")
     fun observarActivas(): Flow<List<Deuda>>
 
+    @Query("SELECT * FROM deudas WHERE activa = 0 ORDER BY nombre")
+    fun observarInactivas(): Flow<List<Deuda>>
+
+    @Query("UPDATE deudas SET activa = :activa WHERE id = :id")
+    suspend fun cambiarActiva(id: Long, activa: Boolean)
+
+    @Query("UPDATE deudas SET activa = 1, saldoCentavos = :saldoCentavos WHERE id = :id")
+    suspend fun reactivarConSaldo(id: Long, saldoCentavos: Long)
+
     @Query("SELECT * FROM deudas WHERE id = :id")
     suspend fun obtener(id: Long): Deuda?
 }
@@ -105,6 +114,9 @@ interface ObligacionDao {
 
     @Query("SELECT * FROM obligaciones WHERE activa = 1 ORDER BY diaVencimiento")
     fun observarActivas(): Flow<List<Obligacion>>
+
+    @Query("UPDATE obligaciones SET activa = :activa WHERE id = :id")
+    suspend fun cambiarActiva(id: Long, activa: Boolean)
 
     @Query("SELECT * FROM obligaciones WHERE id = :id")
     suspend fun obtener(id: Long): Obligacion?
