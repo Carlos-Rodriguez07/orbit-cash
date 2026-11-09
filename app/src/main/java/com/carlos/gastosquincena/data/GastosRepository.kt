@@ -49,8 +49,10 @@ class GastosRepository(private val db: AppDatabase) {
             obligacionDao.observarActivas(),
             deudaDao.observarActivas(),
             movimientoDao.observarObligacionesPagadas(desde, hasta),
-            movimientoDao.observarDeudasPagadas(desde, hasta)
-        ) { obligaciones, deudas, obligacionesPagadas, deudasPagadas ->
+            movimientoDao.observarDeudasPagadas(desde, hasta),
+            categoriaDao.observarPorTipo(TipoMovimiento.GASTO)
+        ) { obligaciones, deudas, obligacionesPagadas, deudasPagadas, categorias ->
+            val nombreCategoria = categorias.associate { it.id to it.nombre }
             val pagosObligaciones = obligaciones.mapNotNull { o ->
                 val vence = vencimientoEn(o, q) ?: return@mapNotNull null
                 PagoPendiente(
@@ -59,7 +61,8 @@ class GastosRepository(private val db: AppDatabase) {
                     nombre = o.nombre,
                     montoCentavos = o.montoCentavos,
                     vence = vence,
-                    pagado = o.id in obligacionesPagadas
+                    pagado = o.id in obligacionesPagadas,
+                    categoriaNombre = nombreCategoria[o.categoriaId]
                 )
             }
             val pagosDeudas = deudas.mapNotNull { d ->
@@ -71,7 +74,8 @@ class GastosRepository(private val db: AppDatabase) {
                     nombre = d.nombre,
                     montoCentavos = d.pagoMinimoCentavos.coerceAtMost(d.saldoCentavos),
                     vence = vence,
-                    pagado = d.id in deudasPagadas
+                    pagado = d.id in deudasPagadas,
+                    categoriaNombre = AppDatabase.CATEGORIA_DEUDAS
                 )
             }
             (pagosObligaciones + pagosDeudas).sortedWith(compareBy({ it.pagado }, { it.vence }))
@@ -136,7 +140,8 @@ class GastosRepository(private val db: AppDatabase) {
      * Registra el pago como un gasto. Si es una deuda, además descuenta el monto del saldo.
      * Todo ocurre en una transacción: o se guardan ambas cosas o ninguna.
      */
-    suspend fun registrarPago(pago: PagoPendiente, fecha: LocalDate = LocalDate.now()) {
+    suspend fun registrarPago(pago: PagoPendiente, hoy: LocalDate = LocalDate.now()) {
+        val fecha = pago.fechaDeRegistro(hoy)
         db.withTransaction<Unit> {
             when (pago.origen) {
                 OrigenPago.OBLIGACION -> {

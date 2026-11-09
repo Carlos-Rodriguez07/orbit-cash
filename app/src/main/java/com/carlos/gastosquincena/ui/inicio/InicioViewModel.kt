@@ -33,6 +33,13 @@ data class InicioUiState(
 
     /** Balance después de cubrir los pagos pendientes. */
     val disponibleCentavos: Long get() = resumen.balanceCentavos - pendienteCentavos
+
+    /** Porción gastada del ingreso, solo para la barra: mayor que 1 si se gastó de más. */
+    val fraccionGastada: Float get() = when {
+        resumen.ingresosCentavos > 0 -> resumen.gastosCentavos.toFloat() / resumen.ingresosCentavos
+        resumen.gastosCentavos > 0 -> Float.MAX_VALUE
+        else -> 0f
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

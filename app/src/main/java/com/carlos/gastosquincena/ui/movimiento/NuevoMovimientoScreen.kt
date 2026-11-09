@@ -3,31 +3,16 @@ package com.carlos.gastosquincena.ui.movimiento
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,13 +21,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.carlos.gastosquincena.data.entity.TipoMovimiento
+import com.carlos.gastosquincena.ui.components.BotonSecundario
+import com.carlos.gastosquincena.ui.components.CampoMonto
+import com.carlos.gastosquincena.ui.components.CampoTexto
+import com.carlos.gastosquincena.ui.components.ChipSeleccion
+import com.carlos.gastosquincena.ui.components.EtiquetaCampo
+import com.carlos.gastosquincena.ui.components.FormularioApp
+import com.carlos.gastosquincena.ui.components.MensajeError
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -63,85 +53,50 @@ fun NuevoMovimientoScreen(
         if (form.guardado) onVolver()
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Nuevo movimiento") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                    }
-                }
+    FormularioApp(titulo = "Nuevo movimiento", onVolver = onVolver, onGuardar = vm::guardar) {
+        CampoMonto(valor = form.monto, onCambio = vm::cambiarMonto, etiqueta = "Monto")
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChipSeleccion(
+                seleccionado = form.tipo == TipoMovimiento.GASTO,
+                onClick = { vm.cambiarTipo(TipoMovimiento.GASTO) },
+                texto = "Gasto"
+            )
+            ChipSeleccion(
+                seleccionado = form.tipo == TipoMovimiento.INGRESO,
+                onClick = { vm.cambiarTipo(TipoMovimiento.INGRESO) },
+                texto = "Ingreso"
             )
         }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = form.tipo == TipoMovimiento.GASTO,
-                    onClick = { vm.cambiarTipo(TipoMovimiento.GASTO) },
-                    label = { Text("Gasto") }
-                )
-                FilterChip(
-                    selected = form.tipo == TipoMovimiento.INGRESO,
-                    onClick = { vm.cambiarTipo(TipoMovimiento.INGRESO) },
-                    label = { Text("Ingreso") }
-                )
-            }
 
-            OutlinedTextField(
-                value = form.monto,
-                onValueChange = vm::cambiarMonto,
-                label = { Text("Monto") },
-                prefix = { Text("$") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth()
-            )
+        CampoTexto(
+            valor = form.descripcion,
+            onCambio = vm::cambiarDescripcion,
+            etiqueta = "Descripción",
+            placeholder = "Ej. Almuerzo, pasaje, salario…"
+        )
 
-            OutlinedTextField(
-                value = form.descripcion,
-                onValueChange = vm::cambiarDescripcion,
-                label = { Text("Descripción") },
-                placeholder = { Text("Ej. Almuerzo, pasaje, salario…") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text("Categoría", style = MaterialTheme.typography.labelLarge)
+        Column {
+            EtiquetaCampo("Categoría")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categorias, key = { it.id }) { c ->
-                    FilterChip(
-                        selected = form.categoriaId == c.id,
+                    ChipSeleccion(
+                        seleccionado = form.categoriaId == c.id,
                         onClick = { vm.cambiarCategoria(c.id) },
-                        label = { Text(c.nombre) }
+                        texto = c.nombre
                     )
                 }
             }
-
-            OutlinedButton(onClick = { mostrarCalendario = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.DateRange, contentDescription = null)
-                Text(
-                    form.fecha.format(formatoFecha).replaceFirstChar { it.uppercase() },
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
-
-            form.error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
-            }
-
-            Button(onClick = vm::guardar, modifier = Modifier.fillMaxWidth()) {
-                Text("Guardar")
-            }
         }
+
+        BotonSecundario(
+            form.fecha.format(formatoFecha).replaceFirstChar { it.uppercase() },
+            { mostrarCalendario = true },
+            modifier = Modifier.fillMaxWidth(),
+            icono = Icons.Outlined.DateRange
+        )
+
+        form.error?.let { MensajeError(it) }
     }
 
     if (mostrarCalendario) {

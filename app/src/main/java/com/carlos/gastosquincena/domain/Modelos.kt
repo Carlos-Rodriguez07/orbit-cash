@@ -18,5 +18,13 @@ data class PagoPendiente(
     val nombre: String,
     val montoCentavos: Long,
     val vence: LocalDate,
-    val pagado: Boolean
-)
+    val pagado: Boolean,
+    val categoriaNombre: String? = null
+) {
+    /**
+     * Fecha del gasto que registra este pago: siempre dentro de la quincena en que vence, para
+     * que descuente de esa quincena y quede marcado como pagado en ella.
+     */
+    fun fechaDeRegistro(hoy: LocalDate): LocalDate =
+        if (Quincena.de(vence).contiene(hoy)) hoy else vence
+}

@@ -36,6 +36,36 @@ class QuincenaTest {
     }
 }
 
+class PagoPendienteTest {
+
+    private fun pagoQueVence(fecha: LocalDate) =
+        PagoPendiente(OrigenPago.OBLIGACION, 1, "Luz", 3_000, fecha, pagado = false)
+
+    @Test
+    fun `pagar dentro de la quincena del vencimiento usa la fecha de hoy`() {
+        val hoy = LocalDate.of(2026, 11, 9)
+        assertEquals(hoy, pagoQueVence(LocalDate.of(2026, 11, 15)).fechaDeRegistro(hoy))
+    }
+
+    @Test
+    fun `pagar una quincena futura queda en esa quincena`() {
+        val vence = LocalDate.of(2026, 11, 30)
+        assertEquals(vence, pagoQueVence(vence).fechaDeRegistro(LocalDate.of(2026, 11, 9)))
+    }
+
+    @Test
+    fun `pagar otro mes queda en ese mes`() {
+        val vence = LocalDate.of(2026, 12, 15)
+        assertEquals(vence, pagoQueVence(vence).fechaDeRegistro(LocalDate.of(2026, 11, 9)))
+    }
+
+    @Test
+    fun `pagar tarde una quincena pasada queda en esa quincena`() {
+        val vence = LocalDate.of(2026, 10, 30)
+        assertEquals(vence, pagoQueVence(vence).fechaDeRegistro(LocalDate.of(2026, 11, 9)))
+    }
+}
+
 class DineroTest {
 
     @Test

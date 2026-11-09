@@ -3,37 +3,22 @@ package com.carlos.gastosquincena.ui.obligacion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.carlos.gastosquincena.data.entity.Frecuencia
+import com.carlos.gastosquincena.ui.components.CampoTexto
+import com.carlos.gastosquincena.ui.components.ChipSeleccion
+import com.carlos.gastosquincena.ui.components.EtiquetaCampo
+import com.carlos.gastosquincena.ui.components.FormularioApp
+import com.carlos.gastosquincena.ui.components.MensajeError
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ObligacionFormScreen(
     onVolver: () -> Unit,
@@ -46,100 +31,72 @@ fun ObligacionFormScreen(
         if (form.guardado) onVolver()
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (vm.esEdicion) "Editar obligación" else "Nueva obligación") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            OutlinedTextField(
-                value = form.nombre,
-                onValueChange = vm::cambiarNombre,
-                label = { Text("Nombre") },
-                placeholder = { Text("Ej. Internet, cuota universidad…") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+    FormularioApp(
+        titulo = if (vm.esEdicion) "Editar obligación" else "Nueva obligación",
+        onVolver = onVolver,
+        onGuardar = vm::guardar,
+        guardarHabilitado = !form.cargando && !form.guardando
+    ) {
+        CampoTexto(
+            valor = form.nombre,
+            onCambio = vm::cambiarNombre,
+            etiqueta = "Nombre",
+            placeholder = "Ej. Internet, cuota universidad…"
+        )
 
-            OutlinedTextField(
-                value = form.monto,
-                onValueChange = vm::cambiarMonto,
-                label = { Text("Monto") },
-                prefix = { Text("$") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth()
-            )
+        CampoTexto(
+            valor = form.monto,
+            onCambio = vm::cambiarMonto,
+            etiqueta = "Monto",
+            prefijo = "$",
+            teclado = KeyboardType.Decimal
+        )
 
-            Text("Frecuencia", style = MaterialTheme.typography.labelLarge)
+        Column {
+            EtiquetaCampo("Frecuencia")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = form.frecuencia == Frecuencia.MENSUAL,
+                ChipSeleccion(
+                    seleccionado = form.frecuencia == Frecuencia.MENSUAL,
                     onClick = { vm.cambiarFrecuencia(Frecuencia.MENSUAL) },
-                    label = { Text("Mensual") }
+                    texto = "Mensual"
                 )
-                FilterChip(
-                    selected = form.frecuencia == Frecuencia.QUINCENAL,
+                ChipSeleccion(
+                    seleccionado = form.frecuencia == Frecuencia.QUINCENAL,
                     onClick = { vm.cambiarFrecuencia(Frecuencia.QUINCENAL) },
-                    label = { Text("Quincenal") }
+                    texto = "Quincenal"
                 )
             }
+        }
 
-            OutlinedTextField(
-                value = form.diaVencimiento,
-                onValueChange = vm::cambiarDia,
-                label = {
-                    Text(
-                        if (form.frecuencia == Frecuencia.QUINCENAL) "Día en la 1.ª quincena (1–15)"
-                        else "Día de vencimiento (1–31)"
-                    )
-                },
-                supportingText = if (form.frecuencia == Frecuencia.QUINCENAL) {
-                    { Text("En la 2.ª quincena vence ese día + 15") }
-                } else {
-                    null
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
-            )
+        CampoTexto(
+            valor = form.diaVencimiento,
+            onCambio = vm::cambiarDia,
+            etiqueta = if (form.frecuencia == Frecuencia.QUINCENAL) {
+                "Día en la 1.ª quincena (1–15)"
+            } else {
+                "Día de vencimiento (1–31)"
+            },
+            teclado = KeyboardType.Number,
+            ayuda = if (form.frecuencia == Frecuencia.QUINCENAL) {
+                "En la 2.ª quincena vence ese día + 15"
+            } else {
+                null
+            }
+        )
 
-            Text("Categoría", style = MaterialTheme.typography.labelLarge)
+        Column {
+            EtiquetaCampo("Categoría")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categorias, key = { it.id }) { c ->
-                    FilterChip(
-                        selected = form.categoriaId == c.id,
+                    ChipSeleccion(
+                        seleccionado = form.categoriaId == c.id,
                         onClick = { vm.cambiarCategoria(c.id) },
-                        label = { Text(c.nombre) }
+                        texto = c.nombre
                     )
                 }
             }
-
-            form.error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
-            }
-
-            Button(
-                onClick = vm::guardar,
-                enabled = !form.cargando && !form.guardando,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Guardar")
-            }
         }
+
+        form.error?.let { MensajeError(it) }
     }
 }
