@@ -98,6 +98,12 @@ class GastosRepository(private val db: AppDatabase) {
         movimientoDao.insertar(movimiento)
     }
 
+    suspend fun obtenerMovimiento(id: Long): Movimiento? = movimientoDao.obtener(id)
+
+    suspend fun actualizarMovimiento(movimiento: Movimiento) {
+        movimientoDao.actualizar(movimiento)
+    }
+
     suspend fun eliminarMovimiento(movimiento: Movimiento) {
         movimientoDao.eliminar(movimiento)
     }

@@ -2,10 +2,12 @@ package com.carlos.gastosquincena.ui.movimiento
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.carlos.gastosquincena.GastosApp
+import com.carlos.gastosquincena.Rutas
 import com.carlos.gastosquincena.data.GastosRepository
 import com.carlos.gastosquincena.data.entity.Categoria
 import com.carlos.gastosquincena.data.entity.Movimiento
@@ -30,15 +32,46 @@ data class FormularioMovimiento(
     val descripcion: String = "",
     val categoriaId: Long? = null,
     val fecha: LocalDate = LocalDate.now(),
+    val cargando: Boolean = false,
+    val guardando: Boolean = false,
     val error: String? = null,
     val guardado: Boolean = false
 )
 
+/** Sirve para agregar (id nulo) y para editar un movimiento existente. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class NuevoMovimientoViewModel(private val repo: GastosRepository) : ViewModel() {
+class NuevoMovimientoViewModel(
+    private val repo: GastosRepository,
+    private val movimientoId: Long?
+) : ViewModel() {
 
-    private val _form = MutableStateFlow(FormularioMovimiento())
+    val esEdicion: Boolean = movimientoId != null
+
+    private val _form = MutableStateFlow(FormularioMovimiento(cargando = esEdicion))
     val form: StateFlow<FormularioMovimiento> = _form.asStateFlow()
+
+    // Se conserva para no perder los campos que el formulario no muestra (id y enlaces de pago).
+    private var original: Movimiento? = null
+
+    init {
+        if (movimientoId != null) {
+            viewModelScope.launch {
+                val movimiento = repo.obtenerMovimiento(movimientoId)
+                original = movimiento
+                _form.value = if (movimiento == null) {
+                    FormularioMovimiento(error = "No se encontró el movimiento")
+                } else {
+                    FormularioMovimiento(
+                        tipo = movimiento.tipo,
+                        monto = Dinero.aTextoEditable(movimiento.montoCentavos),
+                        descripcion = movimiento.descripcion,
+                        categoriaId = movimiento.categoriaId,
+                        fecha = LocalDate.ofEpochDay(movimiento.fecha)
+                    )
+                }
+            }
+        }
+    }
 
     /** Las categorías cambian según si es ingreso o gasto. */
     val categorias: StateFlow<List<Categoria>> = _form
@@ -57,6 +90,9 @@ class NuevoMovimientoViewModel(private val repo: GastosRepository) : ViewModel()
 
     fun guardar() {
         val f = _form.value
+        if (f.cargando || f.guardando) return
+        if (esEdicion && original == null) return
+
         val centavos = Dinero.aCentavos(f.monto)
         val error = when {
             centavos == null -> "Escribe un monto válido mayor que 0"
@@ -68,24 +104,39 @@ class NuevoMovimientoViewModel(private val repo: GastosRepository) : ViewModel()
             _form.update { it.copy(error = error) }
             return
         }
+        _form.update { it.copy(guardando = true) }
         viewModelScope.launch {
-            repo.agregarMovimiento(
-                Movimiento(
-                    tipo = f.tipo,
-                    montoCentavos = centavos!!,
-                    descripcion = f.descripcion.trim(),
-                    fecha = f.fecha.toEpochDay(),
-                    categoriaId = f.categoriaId
+            val existente = original
+            if (existente == null) {
+                repo.agregarMovimiento(
+                    Movimiento(
+                        tipo = f.tipo,
+                        montoCentavos = centavos!!,
+                        descripcion = f.descripcion.trim(),
+                        fecha = f.fecha.toEpochDay(),
+                        categoriaId = f.categoriaId
+                    )
                 )
-            )
-            _form.update { it.copy(guardado = true) }
+            } else {
+                repo.actualizarMovimiento(
+                    existente.copy(
+                        tipo = f.tipo,
+                        montoCentavos = centavos!!,
+                        descripcion = f.descripcion.trim(),
+                        fecha = f.fecha.toEpochDay(),
+                        categoriaId = f.categoriaId
+                    )
+                )
+            }
+            _form.update { it.copy(guardando = false, guardado = true) }
         }
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                NuevoMovimientoViewModel((this[APPLICATION_KEY] as GastosApp).repositorio)
+                val id = createSavedStateHandle().get<Long>(Rutas.ARG_ID)?.takeIf { it != Rutas.SIN_ID }
+                NuevoMovimientoViewModel((this[APPLICATION_KEY] as GastosApp).repositorio, id)
             }
         }
     }

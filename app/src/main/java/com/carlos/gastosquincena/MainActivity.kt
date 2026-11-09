@@ -30,7 +30,6 @@ import com.carlos.gastosquincena.ui.theme.GastosTheme
 
 object Rutas {
     const val INICIO = "inicio"
-    const val NUEVO_MOVIMIENTO = "nuevo_movimiento"
     const val DEUDAS = "deudas"
     const val OBLIGACIONES = "obligaciones"
 
@@ -38,9 +37,11 @@ object Rutas {
     /** Valor del argumento cuando el formulario se abre para agregar y no para editar. */
     const val SIN_ID = -1L
 
+    const val FORM_MOVIMIENTO = "movimiento_form?$ARG_ID={$ARG_ID}"
     const val FORM_DEUDA = "deuda_form?$ARG_ID={$ARG_ID}"
     const val FORM_OBLIGACION = "obligacion_form?$ARG_ID={$ARG_ID}"
 
+    fun formMovimiento(id: Long = SIN_ID) = "movimiento_form?$ARG_ID=$id"
     fun formDeuda(id: Long = SIN_ID) = "deuda_form?$ARG_ID=$id"
     fun formObligacion(id: Long = SIN_ID) = "obligacion_form?$ARG_ID=$id"
 }
@@ -87,12 +88,13 @@ class MainActivity : ComponentActivity() {
                     ) {
                         composable(Rutas.INICIO) {
                             InicioScreen(
-                                onNuevoMovimiento = { nav.navigate(Rutas.NUEVO_MOVIMIENTO) },
+                                onNuevoMovimiento = { nav.navigate(Rutas.formMovimiento()) },
+                                onEditarMovimiento = { id -> nav.navigate(Rutas.formMovimiento(id)) },
                                 onVerDeudas = { nav.navigate(Rutas.DEUDAS) },
                                 onVerObligaciones = { nav.navigate(Rutas.OBLIGACIONES) }
                             )
                         }
-                        composable(Rutas.NUEVO_MOVIMIENTO) {
+                        composable(Rutas.FORM_MOVIMIENTO, arguments = argumentosFormulario) {
                             NuevoMovimientoScreen(onVolver = { nav.popBackStack() })
                         }
                         composable(Rutas.DEUDAS) {

@@ -94,6 +94,7 @@ private val SeparacionBloques = 16.dp
 @Composable
 fun InicioScreen(
     onNuevoMovimiento: () -> Unit,
+    onEditarMovimiento: (Long) -> Unit,
     onVerDeudas: () -> Unit,
     onVerObligaciones: () -> Unit,
     vm: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
@@ -110,7 +111,8 @@ fun InicioScreen(
         onSiguiente = vm::quincenaSiguiente,
         onHoy = vm::irAQuincenaActual,
         onPagar = vm::pagar,
-        onEliminar = { aEliminar = it }
+        onEliminar = { aEliminar = it },
+        onEditar = onEditarMovimiento
     )
 
     aEliminar?.let { item ->
@@ -138,7 +140,8 @@ private fun ContenidoInicio(
     onSiguiente: () -> Unit,
     onHoy: () -> Unit,
     onPagar: (PagoPendiente) -> Unit,
-    onEliminar: (MovimientoConCategoria) -> Unit
+    onEliminar: (MovimientoConCategoria) -> Unit,
+    onEditar: (Long) -> Unit
 ) {
     val lista = rememberLazyListState()
     PantallaApp(
@@ -158,7 +161,7 @@ private fun ContenidoInicio(
             item { TituloSeccion("Pagos de esta quincena") }
             item { BloquePagos(estado.pagos, onPagar) }
             item { TituloSeccion("Movimientos") }
-            item { BloqueMovimientos(estado, onEliminar) }
+            item { BloqueMovimientos(estado, onEliminar, onEditar) }
         }
     }
 }
@@ -349,7 +352,11 @@ private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit) {
 }
 
 @Composable
-private fun BloqueMovimientos(estado: InicioUiState, onEliminar: (MovimientoConCategoria) -> Unit) {
+private fun BloqueMovimientos(
+    estado: InicioUiState,
+    onEliminar: (MovimientoConCategoria) -> Unit,
+    onEditar: (Long) -> Unit
+) {
     if (estado.movimientos.isEmpty()) {
         if (!estado.cargando) EstadoVacio(Icons.AutoMirrored.Outlined.ReceiptLong, "Aún no hay movimientos")
         return
@@ -359,7 +366,7 @@ private fun BloqueMovimientos(estado: InicioUiState, onEliminar: (MovimientoConC
             key(item.movimiento.id) {
                 if (i > 0) DivisorFila()
                 FilaDeslizable("Eliminar ${item.movimiento.descripcion}", onEliminar = { onEliminar(item) }) {
-                    FilaMovimiento(item)
+                    FilaMovimiento(item, onEditar = { onEditar(item.movimiento.id) })
                 }
             }
         }
@@ -367,14 +374,21 @@ private fun BloqueMovimientos(estado: InicioUiState, onEliminar: (MovimientoConC
 }
 
 @Composable
-private fun FilaMovimiento(item: MovimientoConCategoria) {
+private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
     val t = LocalTokens.current
     val m = item.movimiento
     val esIngreso = m.tipo == TipoMovimiento.INGRESO
     val fecha = LocalDate.ofEpochDay(m.fecha).format(formatoDia)
+    // Un pago enlazado no se edita: cambiarlo descuadraría el saldo de la deuda o su estado de pagado.
+    val editable = m.deudaId == null && m.obligacionId == null
     FilaLista(
         visual = visualDeCategoria(item.categoriaNombre),
         titulo = m.descripcion,
+        modifier = if (editable) {
+            Modifier.clickable(onClickLabel = "Editar", role = Role.Button, onClick = onEditar)
+        } else {
+            Modifier
+        },
         detalle = { TextoDetalle("${item.categoriaNombre ?: "Sin categoría"} · $fecha") }
     ) {
         TextoMonto(
@@ -410,7 +424,7 @@ private val estadoEjemplo = InicioUiState(
 private fun PreviewInicio() {
     GastosTheme {
         RaizApp {
-            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {})
+            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

@@ -36,6 +36,9 @@ interface MovimientoDao {
     @Delete
     suspend fun eliminar(movimiento: Movimiento)
 
+    @Query("SELECT * FROM movimientos WHERE id = :id")
+    suspend fun obtener(id: Long): Movimiento?
+
     @Query(
         """
         SELECT m.*, c.nombre AS categoriaNombre

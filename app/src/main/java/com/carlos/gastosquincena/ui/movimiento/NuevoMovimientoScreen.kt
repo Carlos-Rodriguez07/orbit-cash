@@ -53,7 +53,12 @@ fun NuevoMovimientoScreen(
         if (form.guardado) onVolver()
     }
 
-    FormularioApp(titulo = "Nuevo movimiento", onVolver = onVolver, onGuardar = vm::guardar) {
+    FormularioApp(
+        titulo = if (vm.esEdicion) "Editar movimiento" else "Nuevo movimiento",
+        onVolver = onVolver,
+        onGuardar = vm::guardar,
+        guardarHabilitado = !form.cargando && !form.guardando
+    ) {
         CampoMonto(valor = form.monto, onCambio = vm::cambiarMonto, etiqueta = "Monto")
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
