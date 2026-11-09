@@ -1,4 +1,4 @@
-# Gastos Quincena
+# OrbitCash
 
 App Android para controlar ingresos, gastos, obligaciones fijas y deudas **por quincena**
 (1–15 y 16–fin de mes).

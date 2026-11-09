@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OrbitCash · primer plano del ícono adaptativo (Concepto C: monograma O).
+  El diseño original mide 100x100; el grupo lo escala al 70% y lo centra en 108x108
+  para que todo quede dentro de la zona segura (círculo de 66dp).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="50"
+        android:pivotY="50"
+        android:scaleX="0.7"
+        android:scaleY="0.7"
+        android:translateX="4"
+        android:translateY="4">
+
+        <!-- Órbita fina -->
+        <path
+            android:pathData="M8,50a42,42 0,1 0,84 0a42,42 0,1 0,-84 0"
+            android:strokeColor="#38FFFFFF"
+            android:strokeWidth="1.2" />
+
+        <!-- Mitad izquierda de la O (1.ª quincena) -->
+        <path
+            android:pathData="M47.56,77.89A28,28 0,0 1,47.56 22.11"
+            android:strokeWidth="12">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="50"
+                    android:startY="22"
+                    android:endX="50"
+                    android:endY="78"
+                    android:startColor="#C9BBFF"
+                    android:endColor="#7C6BFF" />
+            </aapt:attr>
+        </path>
+
+        <!-- Mitad derecha de la O (2.ª quincena) -->
+        <path
+            android:pathData="M52.44,22.11A28,28 0,0 1,52.44 77.89"
+            android:strokeWidth="12">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="50"
+                    android:startY="22"
+                    android:endX="50"
+                    android:endY="78"
+                    android:startColor="#9EF0FF"
+                    android:endColor="#5CF2B0" />
+            </aapt:attr>
+        </path>
+
+        <!-- Reflejo especular -->
+        <path
+            android:pathData="M23.15,34.5A31,31 0,0 1,34.5 23.15"
+            android:strokeColor="#BFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.4" />
+
+        <!-- Planeta -->
+        <path
+            android:fillColor="#5CF2B0"
+            android:pathData="M77.37,23a4.8,4.8 0,1 0,9.6 0a4.8,4.8 0,1 0,-9.6 0" />
+        <path
+            android:fillColor="#D9FFFFFF"
+            android:pathData="M79.1,21.5a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0" />
+    </group>
+</vector>
