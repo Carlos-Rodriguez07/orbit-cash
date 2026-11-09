@@ -25,6 +25,11 @@ data class PagoPendiente(
      * Fecha del gasto que registra este pago: siempre dentro de la quincena en que vence, para
      * que descuente de esa quincena y quede marcado como pagado en ella.
      */
+    /** Primer día en que se puede pagar: una quincena no inicia hasta que llega su fecha. */
+    val disponibleDesde: LocalDate get() = Quincena.de(vence).inicio
+
+    fun sePuedePagar(hoy: LocalDate): Boolean = !hoy.isBefore(disponibleDesde)
+
     fun fechaDeRegistro(hoy: LocalDate): LocalDate =
         if (Quincena.de(vence).contiene(hoy)) hoy else vence
 }

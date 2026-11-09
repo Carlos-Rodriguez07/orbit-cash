@@ -42,6 +42,19 @@ class PagoPendienteTest {
         PagoPendiente(OrigenPago.OBLIGACION, 1, "Luz", 3_000, fecha, pagado = false)
 
     @Test
+    fun `una quincena futura no se puede pagar hasta su primer dia`() {
+        val pago = pagoQueVence(LocalDate.of(2026, 11, 30))
+        assertEquals(LocalDate.of(2026, 11, 16), pago.disponibleDesde)
+        assertFalse(pago.sePuedePagar(LocalDate.of(2026, 11, 15)))
+        assertTrue(pago.sePuedePagar(LocalDate.of(2026, 11, 16)))
+    }
+
+    @Test
+    fun `una quincena pasada se puede seguir pagando`() {
+        assertTrue(pagoQueVence(LocalDate.of(2026, 10, 30)).sePuedePagar(LocalDate.of(2026, 11, 9)))
+    }
+
+    @Test
     fun `pagar dentro de la quincena del vencimiento usa la fecha de hoy`() {
         val hoy = LocalDate.of(2026, 11, 9)
         assertEquals(hoy, pagoQueVence(LocalDate.of(2026, 11, 15)).fechaDeRegistro(hoy))

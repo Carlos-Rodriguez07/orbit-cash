@@ -88,6 +88,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val formatoDia = DateTimeFormatter.ofPattern("EEE d", Locale("es"))
+private val formatoDisponible = DateTimeFormatter.ofPattern("d MMM", Locale("es"))
 
 private val SeparacionBloques = 16.dp
 
@@ -312,7 +313,8 @@ private fun BloquePagos(pagos: List<PagoPendiente>, onPagar: (PagoPendiente) -> 
 @Composable
 private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit) {
     val t = LocalTokens.current
-    val vencido = !pago.pagado && pago.vence.isBefore(LocalDate.now())
+    val hoy = LocalDate.now()
+    val vencido = !pago.pagado && pago.vence.isBefore(hoy)
     val tipo = if (pago.origen == OrigenPago.DEUDA) "Deuda" else "Fijo"
     FilaLista(
         visual = visualDeCategoria(pago.categoriaNombre),
@@ -344,8 +346,12 @@ private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit) {
                     Spacer(Modifier.width(4.dp))
                     TextoDetalle("Pagado", color = t.ingreso)
                 }
-            } else {
+            } else if (pago.sePuedePagar(hoy)) {
                 ChipAccion("Pagar", onPagar)
+            } else {
+                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                    TextoDetalle("Disponible el ${pago.disponibleDesde.format(formatoDisponible).replace(".", "")}")
+                }
             }
         }
     }
