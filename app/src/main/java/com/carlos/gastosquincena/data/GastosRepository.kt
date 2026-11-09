@@ -82,6 +82,10 @@ class GastosRepository(private val db: AppDatabase) {
 
     fun obligacionesActivas(): Flow<List<Obligacion>> = obligacionDao.observarActivas()
 
+    suspend fun obtenerDeuda(id: Long): Deuda? = deudaDao.obtener(id)
+
+    suspend fun obtenerObligacion(id: Long): Obligacion? = obligacionDao.obtener(id)
+
     // ---------- Escritura ----------
 
     suspend fun agregarMovimiento(movimiento: Movimiento) {
@@ -96,8 +100,16 @@ class GastosRepository(private val db: AppDatabase) {
         deudaDao.insertar(deuda)
     }
 
+    suspend fun actualizarDeuda(deuda: Deuda) {
+        deudaDao.actualizar(deuda)
+    }
+
     suspend fun agregarObligacion(obligacion: Obligacion) {
         obligacionDao.insertar(obligacion)
+    }
+
+    suspend fun actualizarObligacion(obligacion: Obligacion) {
+        obligacionDao.actualizar(obligacion)
     }
 
     /**

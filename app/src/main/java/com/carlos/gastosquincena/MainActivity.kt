@@ -4,17 +4,42 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.carlos.gastosquincena.ui.deuda.DeudaFormScreen
+import com.carlos.gastosquincena.ui.deuda.DeudasScreen
 import com.carlos.gastosquincena.ui.inicio.InicioScreen
 import com.carlos.gastosquincena.ui.movimiento.NuevoMovimientoScreen
+import com.carlos.gastosquincena.ui.obligacion.ObligacionFormScreen
+import com.carlos.gastosquincena.ui.obligacion.ObligacionesScreen
 import com.carlos.gastosquincena.ui.theme.GastosTheme
 
 object Rutas {
     const val INICIO = "inicio"
     const val NUEVO_MOVIMIENTO = "nuevo_movimiento"
+    const val DEUDAS = "deudas"
+    const val OBLIGACIONES = "obligaciones"
+
+    const val ARG_ID = "id"
+    /** Valor del argumento cuando el formulario se abre para agregar y no para editar. */
+    const val SIN_ID = -1L
+
+    const val FORM_DEUDA = "deuda_form?$ARG_ID={$ARG_ID}"
+    const val FORM_OBLIGACION = "obligacion_form?$ARG_ID={$ARG_ID}"
+
+    fun formDeuda(id: Long = SIN_ID) = "deuda_form?$ARG_ID=$id"
+    fun formObligacion(id: Long = SIN_ID) = "obligacion_form?$ARG_ID=$id"
 }
+
+private val argumentosFormulario = listOf(
+    navArgument(Rutas.ARG_ID) {
+        type = NavType.LongType
+        defaultValue = Rutas.SIN_ID
+    }
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,10 +50,34 @@ class MainActivity : ComponentActivity() {
                 val nav = rememberNavController()
                 NavHost(navController = nav, startDestination = Rutas.INICIO) {
                     composable(Rutas.INICIO) {
-                        InicioScreen(onNuevoMovimiento = { nav.navigate(Rutas.NUEVO_MOVIMIENTO) })
+                        InicioScreen(
+                            onNuevoMovimiento = { nav.navigate(Rutas.NUEVO_MOVIMIENTO) },
+                            onVerDeudas = { nav.navigate(Rutas.DEUDAS) },
+                            onVerObligaciones = { nav.navigate(Rutas.OBLIGACIONES) }
+                        )
                     }
                     composable(Rutas.NUEVO_MOVIMIENTO) {
                         NuevoMovimientoScreen(onVolver = { nav.popBackStack() })
+                    }
+                    composable(Rutas.DEUDAS) {
+                        DeudasScreen(
+                            onVolver = { nav.popBackStack() },
+                            onNueva = { nav.navigate(Rutas.formDeuda()) },
+                            onEditar = { id -> nav.navigate(Rutas.formDeuda(id)) }
+                        )
+                    }
+                    composable(Rutas.FORM_DEUDA, arguments = argumentosFormulario) {
+                        DeudaFormScreen(onVolver = { nav.popBackStack() })
+                    }
+                    composable(Rutas.OBLIGACIONES) {
+                        ObligacionesScreen(
+                            onVolver = { nav.popBackStack() },
+                            onNueva = { nav.navigate(Rutas.formObligacion()) },
+                            onEditar = { id -> nav.navigate(Rutas.formObligacion(id)) }
+                        )
+                    }
+                    composable(Rutas.FORM_OBLIGACION, arguments = argumentosFormulario) {
+                        ObligacionFormScreen(onVolver = { nav.popBackStack() })
                     }
                 }
             }

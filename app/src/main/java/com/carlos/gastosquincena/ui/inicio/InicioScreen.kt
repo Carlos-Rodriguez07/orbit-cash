@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,6 +62,8 @@ private val formatoDia = DateTimeFormatter.ofPattern("EEE d", Locale("es"))
 @Composable
 fun InicioScreen(
     onNuevoMovimiento: () -> Unit,
+    onVerDeudas: () -> Unit,
+    onVerObligaciones: () -> Unit,
     vm: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
     val estado by vm.uiState.collectAsStateWithLifecycle()
@@ -88,6 +91,19 @@ fun InicioScreen(
                 )
             }
             item { TarjetaResumen(estado) }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(onClick = onVerDeudas, modifier = Modifier.weight(1f)) {
+                        Text("Deudas")
+                    }
+                    OutlinedButton(onClick = onVerObligaciones, modifier = Modifier.weight(1f)) {
+                        Text("Obligaciones fijas")
+                    }
+                }
+            }
 
             item { TituloSeccion("Pagos de esta quincena") }
             if (estado.pagos.isEmpty()) {

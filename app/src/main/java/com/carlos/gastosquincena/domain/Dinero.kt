@@ -14,6 +14,10 @@ object Dinero {
         return signo + "$" + String.format(Locale.US, "%,.2f", valor)
     }
 
+    /** Texto para precargar un campo editable: 125050 -> "1250.50" */
+    fun aTextoEditable(centavos: Long): String =
+        BigDecimal.valueOf(centavos).movePointLeft(2).toPlainString()
+
     /**
      * Convierte lo que escribe el usuario a centavos.
      * Acepta "12", "12.5", "12.50" y "1,250.50". Devuelve null si no es un monto válido y positivo.
