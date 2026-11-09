@@ -15,6 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -67,8 +68,22 @@ class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
         viewModelScope.launch { repo.registrarPago(pago) }
     }
 
+    private val _aviso = MutableStateFlow<String?>(null)
+
+    /** Mensaje cuando una acción no se pudo hacer. */
+    val aviso: StateFlow<String?> = _aviso.asStateFlow()
+
     fun eliminar(item: MovimientoConCategoria) {
-        viewModelScope.launch { repo.eliminarMovimiento(item.movimiento) }
+        viewModelScope.launch {
+            if (!repo.eliminarMovimiento(item.movimiento)) {
+                _aviso.value = "Ya retiraste parte de ese dinero de la meta. " +
+                    "Elimina primero el retiro para poder quitar este aporte."
+            }
+        }
+    }
+
+    fun cerrarAviso() {
+        _aviso.value = null
     }
 
     companion object {

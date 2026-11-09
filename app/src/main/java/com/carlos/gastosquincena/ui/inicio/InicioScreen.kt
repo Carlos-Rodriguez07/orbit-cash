@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,9 +28,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -45,10 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,7 +56,7 @@ import com.carlos.gastosquincena.domain.OrigenPago
 import com.carlos.gastosquincena.domain.PagoPendiente
 import com.carlos.gastosquincena.domain.Quincena
 import com.carlos.gastosquincena.domain.ResumenQuincena
-import com.carlos.gastosquincena.ui.components.BotonSecundario
+import com.carlos.gastosquincena.ui.components.BarraProgreso
 import com.carlos.gastosquincena.ui.components.ChipAccion
 import com.carlos.gastosquincena.ui.components.DialogoVidrio
 import com.carlos.gastosquincena.ui.components.DivisorFila
@@ -96,18 +90,15 @@ private val SeparacionBloques = 16.dp
 fun InicioScreen(
     onNuevoMovimiento: () -> Unit,
     onEditarMovimiento: (Long) -> Unit,
-    onVerDeudas: () -> Unit,
-    onVerObligaciones: () -> Unit,
     vm: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
     val estado by vm.uiState.collectAsStateWithLifecycle()
+    val aviso by vm.aviso.collectAsStateWithLifecycle()
     var aEliminar by remember { mutableStateOf<MovimientoConCategoria?>(null) }
 
     ContenidoInicio(
         estado = estado,
         onNuevoMovimiento = onNuevoMovimiento,
-        onVerDeudas = onVerDeudas,
-        onVerObligaciones = onVerObligaciones,
         onAnterior = vm::quincenaAnterior,
         onSiguiente = vm::quincenaSiguiente,
         onHoy = vm::irAQuincenaActual,
@@ -129,14 +120,23 @@ fun InicioScreen(
             )
         }
     }
+
+    aviso?.let { mensaje ->
+        DialogoVidrio(
+            titulo = "No se pudo eliminar",
+            textoConfirmar = "Entendido",
+            onConfirmar = vm::cerrarAviso,
+            onCancelar = vm::cerrarAviso
+        ) {
+            Text(mensaje, style = EstilosTexto.cuerpo)
+        }
+    }
 }
 
 @Composable
 private fun ContenidoInicio(
     estado: InicioUiState,
     onNuevoMovimiento: () -> Unit,
-    onVerDeudas: () -> Unit,
-    onVerObligaciones: () -> Unit,
     onAnterior: () -> Unit,
     onSiguiente: () -> Unit,
     onHoy: () -> Unit,
@@ -158,7 +158,6 @@ private fun ContenidoInicio(
         ) {
             item { SelectorQuincena(estado.quincena, onAnterior, onSiguiente, onHoy) }
             item { TarjetaResumen(estado) }
-            item { Accesos(onVerDeudas, onVerObligaciones) }
             item { TituloSeccion("Pagos de esta quincena") }
             item { BloquePagos(estado.pagos, onPagar) }
             item { TituloSeccion("Movimientos") }
@@ -220,37 +219,17 @@ private fun TarjetaResumen(estado: InicioUiState) {
             estilo = EstilosTexto.montoHero
         )
         Spacer(Modifier.height(12.dp))
-        BarraProgreso(estado.fraccionGastada)
+        // Porción gastada del ingreso; pasa a color de gasto cuando se supera el 100 %.
+        BarraProgreso(
+            estado.fraccionGastada,
+            color = if (estado.fraccionGastada > 1f) t.gasto else t.acento
+        )
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ColumnaDato("Ingresos", estado.resumen.ingresosCentavos, t.ingreso, Modifier.weight(1f))
             ColumnaDato("Gastos", estado.resumen.gastosCentavos, t.gasto, Modifier.weight(1f))
             ColumnaDato("Pendiente", estado.pendienteCentavos, t.pendiente, Modifier.weight(1f))
         }
-    }
-}
-
-/** Porción gastada del ingreso; pasa a color de gasto cuando se supera el 100 %. */
-@Composable
-private fun BarraProgreso(fraccion: Float) {
-    val t = LocalTokens.current
-    val forma = CircleShape
-    val visible = fraccion.coerceIn(0f, 1f)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .clip(forma)
-            .background(t.divisor)
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(visible, 0f..1f) }
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth(visible)
-                .fillMaxHeight()
-                .clip(forma)
-                .background(if (fraccion > 1f) t.gasto else t.acento)
-        )
     }
 }
 
@@ -264,27 +243,6 @@ private fun ColumnaDato(etiqueta: String, centavos: Long, color: Color, modifier
             style = EstilosTexto.montoLista.copy(color = color),
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp)
-        )
-    }
-}
-
-@Composable
-private fun Accesos(onVerDeudas: () -> Unit, onVerObligaciones: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        BotonSecundario(
-            "Deudas",
-            onVerDeudas,
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            icono = Icons.Outlined.CreditCard
-        )
-        BotonSecundario(
-            "Obligaciones fijas",
-            onVerObligaciones,
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            icono = Icons.Outlined.EventRepeat
         )
     }
 }
@@ -385,21 +343,37 @@ private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
     val m = item.movimiento
     val esIngreso = m.tipo == TipoMovimiento.INGRESO
     val fecha = LocalDate.ofEpochDay(m.fecha).format(formatoDia)
-    // Un pago enlazado no se edita: cambiarlo descuadraría el saldo de la deuda o su estado de pagado.
-    val editable = m.deudaId == null && m.obligacionId == null
+    // Un pago o un movimiento de meta no se edita: cambiarlo descuadraría el saldo de la deuda o
+    // de la meta, o su estado de pagado.
+    val editable = m.deudaId == null && m.obligacionId == null && m.metaId == null
+    val origen = when {
+        item.metaNombre == null -> item.categoriaNombre ?: "Sin categoría"
+        m.tipo == TipoMovimiento.GASTO -> "Ahorro · ${item.metaNombre}"
+        m.tipo == TipoMovimiento.INGRESO -> "Retiro · ${item.metaNombre}"
+        else -> "Gastado de ${item.metaNombre}"
+    }
     FilaLista(
-        visual = visualDeCategoria(item.categoriaNombre, item.categoriaIcono),
+        visual = if (item.metaIcono != null) {
+            visualDeCategoria(null, item.metaIcono)
+        } else {
+            visualDeCategoria(item.categoriaNombre, item.categoriaIcono)
+        },
         titulo = m.descripcion,
         modifier = if (editable) {
             Modifier.clickable(onClickLabel = "Editar", role = Role.Button, onClick = onEditar)
         } else {
             Modifier
         },
-        detalle = { TextoDetalle("${item.categoriaNombre ?: "Sin categoría"} · $fecha") }
+        detalle = { TextoDetalle("$origen · $fecha") }
     ) {
+        // Lo gastado desde una meta ya se descontó al aportarlo: se muestra sin color de gasto.
         TextoMonto(
             (if (esIngreso) "+" else "-") + Dinero.formatear(m.montoCentavos),
-            color = if (esIngreso) t.ingreso else t.gasto
+            color = when (m.tipo) {
+                TipoMovimiento.INGRESO -> t.ingreso
+                TipoMovimiento.GASTO -> t.gasto
+                TipoMovimiento.GASTO_META -> t.textoSecundario
+            }
         )
     }
 }
@@ -430,7 +404,7 @@ private val estadoEjemplo = InicioUiState(
 private fun PreviewInicio() {
     GastosTheme {
         RaizApp {
-            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

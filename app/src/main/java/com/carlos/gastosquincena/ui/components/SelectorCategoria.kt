@@ -123,7 +123,7 @@ private fun DialogoNuevaCategoria(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RejillaIconos(seleccionado: String, onSeleccionar: (String) -> Unit) {
+internal fun RejillaIconos(seleccionado: String, onSeleccionar: (String) -> Unit) {
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()

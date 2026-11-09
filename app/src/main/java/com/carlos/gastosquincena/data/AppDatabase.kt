@@ -8,16 +8,18 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.carlos.gastosquincena.data.dao.CategoriaDao
 import com.carlos.gastosquincena.data.dao.DeudaDao
+import com.carlos.gastosquincena.data.dao.MetaDao
 import com.carlos.gastosquincena.data.dao.MovimientoDao
 import com.carlos.gastosquincena.data.dao.ObligacionDao
 import com.carlos.gastosquincena.data.entity.Categoria
 import com.carlos.gastosquincena.data.entity.Deuda
+import com.carlos.gastosquincena.data.entity.Meta
 import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.Obligacion
 
 @Database(
-    entities = [Categoria::class, Movimiento::class, Deuda::class, Obligacion::class],
-    version = 2,
+    entities = [Categoria::class, Movimiento::class, Deuda::class, Obligacion::class, Meta::class],
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -25,6 +27,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun movimientoDao(): MovimientoDao
     abstract fun deudaDao(): DeudaDao
     abstract fun obligacionDao(): ObligacionDao
+    abstract fun metaDao(): MetaDao
 
     companion object {
         const val CATEGORIA_DEUDAS = "Deudas"
@@ -42,6 +45,43 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v3: metas de ahorro y el enlace de cada movimiento con su meta. SQL tomado de schemas/3.json.
+         * SQLite no deja agregar una clave foránea a una tabla existente, así que `movimientos` se
+         * recrea copiando todas sus filas.
+         */
+        private val MIGRACION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `metas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`nombre` TEXT NOT NULL, `objetivoCentavos` INTEGER, `icono` TEXT NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `movimientos_nueva` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`tipo` TEXT NOT NULL, `montoCentavos` INTEGER NOT NULL, `descripcion` TEXT NOT NULL, " +
+                        "`fecha` INTEGER NOT NULL, `categoriaId` INTEGER, `deudaId` INTEGER, `obligacionId` INTEGER, " +
+                        "`metaId` INTEGER, " +
+                        "FOREIGN KEY(`categoriaId`) REFERENCES `categorias`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , " +
+                        "FOREIGN KEY(`deudaId`) REFERENCES `deudas`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , " +
+                        "FOREIGN KEY(`obligacionId`) REFERENCES `obligaciones`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , " +
+                        "FOREIGN KEY(`metaId`) REFERENCES `metas`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )"
+                )
+                db.execSQL(
+                    "INSERT INTO `movimientos_nueva` (`id`, `tipo`, `montoCentavos`, `descripcion`, `fecha`, " +
+                        "`categoriaId`, `deudaId`, `obligacionId`) " +
+                        "SELECT `id`, `tipo`, `montoCentavos`, `descripcion`, `fecha`, `categoriaId`, `deudaId`, " +
+                        "`obligacionId` FROM `movimientos`"
+                )
+                db.execSQL("DROP TABLE `movimientos`")
+                db.execSQL("ALTER TABLE `movimientos_nueva` RENAME TO `movimientos`")
+                listOf("categoriaId", "deudaId", "obligacionId", "fecha", "metaId").forEach { columna ->
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_movimientos_$columna` ON `movimientos` (`$columna`)"
+                    )
+                }
+            }
+        }
+
         @Volatile
         private var instancia: AppDatabase? = null
 
@@ -52,7 +92,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gastos_quincena.db"
                 )
-                    .addMigrations(MIGRACION_1_2)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
                     .addCallback(precargarCategorias)
                     .build()
                     .also { instancia = it }

@@ -16,9 +16,9 @@ no de contenido ni de distribución. Esta guía manda sobre las imágenes si hay
 |---|---|---|
 | 0 · Fondo | Pantalla completa | Color sólido + 2 resplandores radiales muy suaves |
 | 1 · Contenido | Listas de pagos y movimientos, formularios, listas de deudas/obligaciones | **Plano**: `SuperficiePlana`, sin blur |
-| 2 · Flotante | Tarjeta de resumen, barra superior al hacer scroll, FAB, diálogos, bottom sheets | **Vidrio**: `SuperficieVidrio`, con blur |
+| 2 · Flotante | Tarjeta de resumen, barra superior al hacer scroll, barra inferior, FAB, diálogos, bottom sheets | **Vidrio**: `SuperficieVidrio`, con blur |
 
-Máximo **2 elementos de vidrio visibles a la vez** en pantalla (además de la barra superior). Nunca anidar vidrio dentro de vidrio.
+Máximo **2 elementos de vidrio visibles a la vez** en pantalla (además de las barras superior e inferior). Nunca anidar vidrio dentro de vidrio.
 
 ---
 
@@ -120,7 +120,7 @@ Los íconos son de `material-icons-extended` (agregar la dependencia), en estilo
    - "Disponible después de pagos" (`detalle`) y el monto (`montoHero`). Si es negativo, va en `gasto`.
    - Barra de progreso fina (6dp, cápsula): porción gastada del ingreso de la quincena, en `acento`. Si supera el 100%, en `gasto`.
    - Tres columnas iguales: Ingresos / Gastos / Pendiente, con etiqueta pequeña y monto en su color semántico.
-4. **Accesos**: "Deudas" y "Obligaciones fijas" como `BotonSecundario` lado a lado, con ícono.
+4. **Navegación**: barra inferior de vidrio con Inicio, Deudas, Fijos y Metas (ícono y etiqueta; la activa en `acento` con indicador al 15%). Se oculta en formularios.
 5. **Pagos de esta quincena** → un solo `SuperficiePlana` con filas. "Pagar" es un chip pequeño `acento`; "Pagado" es un check `ingreso` con texto. Los vencidos muestran un punto `pendiente` y "Vencido" en `pendiente`.
 6. **Movimientos** → un solo `SuperficiePlana` con filas.
 7. **Estados vacíos**: ícono de línea de 32dp en `textoSecundario`, más una frase corta. Sin tarjeta grande.
@@ -131,7 +131,12 @@ Los íconos son de `material-icons-extended` (agregar la dependencia), en estilo
 - Deuda: nombre, saldo grande a la derecha, y debajo "Pago día 16 · Corte día 27" en `detalle`.
 - Arriba de la lista, un resumen pequeño en `SuperficieVidrio` con el total adeudado.
 
-### Formularios (nuevo movimiento, deuda, obligación)
+### Metas (lista)
+- Resumen pequeño en `SuperficieVidrio` con el total ahorrado y filas dentro de un `SuperficiePlana`.
+- Cada meta: ícono elegido, nombre, "Faltan $X de $Y" con barra de 4dp (o "Sin límite"), saldo a la derecha y chips "Aportar" / "Retirar".
+- Retirar pregunta si el dinero vuelve al disponible o si se gastó.
+
+### Formularios (nuevo movimiento, deuda, obligación, meta)
 - Campos planos apilados con 16dp entre ellos.
 - En nuevo movimiento: el monto va primero y en grande (28sp, centrado), como en apps de pago.
 - `BotonPrincipal` "Guardar" fijo abajo, respetando el teclado (`imePadding`).

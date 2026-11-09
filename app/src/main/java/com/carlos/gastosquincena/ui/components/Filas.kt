@@ -37,9 +37,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -186,6 +191,28 @@ fun FilaDeslizable(
         Box(Modifier.background(t.superficiePlana)) {
             content()
         }
+    }
+}
+
+/** Barra fina de progreso; con [fraccion] mayor que 1 se llena completa. */
+@Composable
+fun BarraProgreso(fraccion: Float, color: Color, modifier: Modifier = Modifier, alto: Dp = 6.dp) {
+    val visible = fraccion.coerceIn(0f, 1f)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(alto)
+            .clip(CircleShape)
+            .background(LocalTokens.current.divisor)
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(visible, 0f..1f) }
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(visible)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(color)
+        )
     }
 }
 

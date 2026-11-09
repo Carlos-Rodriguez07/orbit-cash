@@ -53,7 +53,7 @@ private fun Obligacion.centavosAlMes(): Long = when (frecuencia) {
 
 @Composable
 fun ObligacionesScreen(
-    onVolver: () -> Unit,
+    onVolver: (() -> Unit)? = null,
     onNueva: () -> Unit,
     onEditar: (Long) -> Unit,
     vm: ObligacionesViewModel = viewModel(factory = ObligacionesViewModel.Factory)

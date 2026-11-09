@@ -56,7 +56,7 @@ import com.carlos.gastosquincena.ui.theme.LocalTokens
 
 @Composable
 fun DeudasScreen(
-    onVolver: () -> Unit,
+    onVolver: (() -> Unit)? = null,
     onNueva: () -> Unit,
     onEditar: (Long) -> Unit,
     vm: DeudasViewModel = viewModel(factory = DeudasViewModel.Factory)

@@ -7,6 +7,8 @@ import androidx.room.Query
 import androidx.room.Update
 import com.carlos.gastosquincena.data.entity.Categoria
 import com.carlos.gastosquincena.data.entity.Deuda
+import com.carlos.gastosquincena.data.entity.Meta
+import com.carlos.gastosquincena.data.entity.MetaConSaldo
 import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.MovimientoConCategoria
 import com.carlos.gastosquincena.data.entity.Obligacion
@@ -41,9 +43,11 @@ interface MovimientoDao {
 
     @Query(
         """
-        SELECT m.*, c.nombre AS categoriaNombre, c.icono AS categoriaIcono
+        SELECT m.*, c.nombre AS categoriaNombre, c.icono AS categoriaIcono,
+               mt.nombre AS metaNombre, mt.icono AS metaIcono
         FROM movimientos m
         LEFT JOIN categorias c ON c.id = m.categoriaId
+        LEFT JOIN metas mt ON mt.id = m.metaId
         WHERE m.fecha BETWEEN :desde AND :hasta
         ORDER BY m.fecha DESC, m.id DESC
         """
@@ -75,6 +79,38 @@ interface MovimientoDao {
         """
     )
     fun observarObligacionesPagadas(desde: Long, hasta: Long): Flow<List<Long>>
+}
+
+/** Un aporte suma al saldo; un retiro o un gasto desde la meta restan. */
+private const val SALDO_META = """
+    COALESCE(SUM(CASE
+        WHEN m.tipo = 'GASTO' THEN m.montoCentavos
+        WHEN m.tipo IN ('INGRESO', 'GASTO_META') THEN -m.montoCentavos
+        ELSE 0 END), 0)
+"""
+
+@Dao
+interface MetaDao {
+    @Insert
+    suspend fun insertar(meta: Meta): Long
+
+    @Update
+    suspend fun actualizar(meta: Meta)
+
+    @Delete
+    suspend fun eliminar(meta: Meta)
+
+    @Query("SELECT * FROM metas WHERE id = :id")
+    suspend fun obtener(id: Long): Meta?
+
+    @Query(
+        "SELECT mt.*, $SALDO_META AS saldoCentavos FROM metas mt " +
+            "LEFT JOIN movimientos m ON m.metaId = mt.id GROUP BY mt.id ORDER BY mt.nombre"
+    )
+    fun observarConSaldo(): Flow<List<MetaConSaldo>>
+
+    @Query("SELECT $SALDO_META FROM movimientos m WHERE m.metaId = :id")
+    suspend fun saldo(id: Long): Long
 }
 
 @Dao

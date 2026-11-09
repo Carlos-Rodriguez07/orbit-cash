@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,6 +48,9 @@ import dev.chrisbanes.haze.hazeSource
 
 private val TamanoTituloCompacto = 20.sp
 private val MargenPantalla = 20.dp
+
+/** Alto que ocupa la barra inferior sobre el contenido; 0 en pantallas sin barra (formularios). */
+val LocalEspacioBarraInferior = compositionLocalOf { 0.dp }
 
 /** Título sobre el fondo; con [conVidrio] se vuelve vidrio y el título se reduce. */
 @Composable
@@ -112,7 +116,9 @@ fun PantallaApp(
         containerColor = Color.Transparent,
         contentColor = t.textoPrincipal,
         topBar = { BarraSuperior(titulo, onVolver, conVidrio) },
-        floatingActionButton = fab
+        floatingActionButton = {
+            Box(Modifier.padding(bottom = LocalEspacioBarraInferior.current)) { fab() }
+        }
     ) { relleno ->
         Box(
             Modifier
@@ -132,7 +138,7 @@ fun rellenoLista(relleno: PaddingValues): PaddingValues {
         start = relleno.calculateStartPadding(direccion) + MargenPantalla,
         end = relleno.calculateEndPadding(direccion) + MargenPantalla,
         top = relleno.calculateTopPadding(),
-        bottom = relleno.calculateBottomPadding() + 96.dp
+        bottom = relleno.calculateBottomPadding() + LocalEspacioBarraInferior.current + 96.dp
     )
 }
 

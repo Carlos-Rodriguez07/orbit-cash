@@ -6,23 +6,45 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.EventRepeat
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.carlos.gastosquincena.ui.components.AltoBarraNavegacion
+import com.carlos.gastosquincena.ui.components.BarraNavegacion
+import com.carlos.gastosquincena.ui.components.DestinoBarra
+import com.carlos.gastosquincena.ui.components.LocalEspacioBarraInferior
 import com.carlos.gastosquincena.ui.components.RaizApp
 import com.carlos.gastosquincena.ui.deuda.DeudaFormScreen
 import com.carlos.gastosquincena.ui.deuda.DeudasScreen
 import com.carlos.gastosquincena.ui.inicio.InicioScreen
+import com.carlos.gastosquincena.ui.meta.MetaFormScreen
+import com.carlos.gastosquincena.ui.meta.MetasScreen
 import com.carlos.gastosquincena.ui.movimiento.NuevoMovimientoScreen
 import com.carlos.gastosquincena.ui.obligacion.ObligacionFormScreen
 import com.carlos.gastosquincena.ui.obligacion.ObligacionesScreen
@@ -32,6 +54,7 @@ object Rutas {
     const val INICIO = "inicio"
     const val DEUDAS = "deudas"
     const val OBLIGACIONES = "obligaciones"
+    const val METAS = "metas"
 
     const val ARG_ID = "id"
     /** Valor del argumento cuando el formulario se abre para agregar y no para editar. */
@@ -40,11 +63,21 @@ object Rutas {
     const val FORM_MOVIMIENTO = "movimiento_form?$ARG_ID={$ARG_ID}"
     const val FORM_DEUDA = "deuda_form?$ARG_ID={$ARG_ID}"
     const val FORM_OBLIGACION = "obligacion_form?$ARG_ID={$ARG_ID}"
+    const val FORM_META = "meta_form?$ARG_ID={$ARG_ID}"
 
     fun formMovimiento(id: Long = SIN_ID) = "movimiento_form?$ARG_ID=$id"
     fun formDeuda(id: Long = SIN_ID) = "deuda_form?$ARG_ID=$id"
     fun formObligacion(id: Long = SIN_ID) = "obligacion_form?$ARG_ID=$id"
+    fun formMeta(id: Long = SIN_ID) = "meta_form?$ARG_ID=$id"
 }
+
+/** Secciones de la barra inferior. Los formularios se abren encima y la ocultan. */
+private val DestinosBarra = listOf(
+    DestinoBarra(Rutas.INICIO, "Inicio", Icons.Outlined.Home),
+    DestinoBarra(Rutas.DEUDAS, "Deudas", Icons.Outlined.CreditCard),
+    DestinoBarra(Rutas.OBLIGACIONES, "Fijos", Icons.Outlined.EventRepeat),
+    DestinoBarra(Rutas.METAS, "Metas", Icons.Outlined.Savings)
+)
 
 private const val DURACION_TRANSICION_MS = 250
 
@@ -67,55 +100,90 @@ class MainActivity : ComponentActivity() {
             GastosTheme {
                 RaizApp {
                     val nav = rememberNavController()
+                    val entrada by nav.currentBackStackEntryAsState()
+                    val rutaActual = entrada?.destination?.route
+                    val conBarra = DestinosBarra.any { it.ruta == rutaActual }
                     val desplazamiento = with(LocalDensity.current) { 24.dp.roundToPx() }
                     val curva = tween<Float>(DURACION_TRANSICION_MS)
                     val curvaDesplazamiento = tween<IntOffset>(DURACION_TRANSICION_MS)
-                    NavHost(
-                        navController = nav,
-                        startDestination = Rutas.INICIO,
-                        enterTransition = {
-                            fadeIn(curva) + slideInHorizontally(curvaDesplazamiento) { desplazamiento }
-                        },
-                        exitTransition = {
-                            fadeOut(curva) + slideOutHorizontally(curvaDesplazamiento) { -desplazamiento }
-                        },
-                        popEnterTransition = {
-                            fadeIn(curva) + slideInHorizontally(curvaDesplazamiento) { -desplazamiento }
-                        },
-                        popExitTransition = {
-                            fadeOut(curva) + slideOutHorizontally(curvaDesplazamiento) { desplazamiento }
+
+                    Box(Modifier.fillMaxSize()) {
+                        CompositionLocalProvider(
+                            LocalEspacioBarraInferior provides if (conBarra) AltoBarraNavegacion else 0.dp
+                        ) {
+                            NavHost(
+                                navController = nav,
+                                startDestination = Rutas.INICIO,
+                                enterTransition = {
+                                    fadeIn(curva) + slideInHorizontally(curvaDesplazamiento) { desplazamiento }
+                                },
+                                exitTransition = {
+                                    fadeOut(curva) + slideOutHorizontally(curvaDesplazamiento) { -desplazamiento }
+                                },
+                                popEnterTransition = {
+                                    fadeIn(curva) + slideInHorizontally(curvaDesplazamiento) { -desplazamiento }
+                                },
+                                popExitTransition = {
+                                    fadeOut(curva) + slideOutHorizontally(curvaDesplazamiento) { desplazamiento }
+                                }
+                            ) {
+                                composable(Rutas.INICIO) {
+                                    InicioScreen(
+                                        onNuevoMovimiento = { nav.navigate(Rutas.formMovimiento()) },
+                                        onEditarMovimiento = { id -> nav.navigate(Rutas.formMovimiento(id)) }
+                                    )
+                                }
+                                composable(Rutas.FORM_MOVIMIENTO, arguments = argumentosFormulario) {
+                                    NuevoMovimientoScreen(onVolver = { nav.popBackStack() })
+                                }
+                                composable(Rutas.DEUDAS) {
+                                    DeudasScreen(
+                                        onNueva = { nav.navigate(Rutas.formDeuda()) },
+                                        onEditar = { id -> nav.navigate(Rutas.formDeuda(id)) }
+                                    )
+                                }
+                                composable(Rutas.FORM_DEUDA, arguments = argumentosFormulario) {
+                                    DeudaFormScreen(onVolver = { nav.popBackStack() })
+                                }
+                                composable(Rutas.OBLIGACIONES) {
+                                    ObligacionesScreen(
+                                        onNueva = { nav.navigate(Rutas.formObligacion()) },
+                                        onEditar = { id -> nav.navigate(Rutas.formObligacion(id)) }
+                                    )
+                                }
+                                composable(Rutas.FORM_OBLIGACION, arguments = argumentosFormulario) {
+                                    ObligacionFormScreen(onVolver = { nav.popBackStack() })
+                                }
+                                composable(Rutas.METAS) {
+                                    MetasScreen(
+                                        onNueva = { nav.navigate(Rutas.formMeta()) },
+                                        onEditar = { id -> nav.navigate(Rutas.formMeta(id)) }
+                                    )
+                                }
+                                composable(Rutas.FORM_META, arguments = argumentosFormulario) {
+                                    MetaFormScreen(onVolver = { nav.popBackStack() })
+                                }
+                            }
                         }
-                    ) {
-                        composable(Rutas.INICIO) {
-                            InicioScreen(
-                                onNuevoMovimiento = { nav.navigate(Rutas.formMovimiento()) },
-                                onEditarMovimiento = { id -> nav.navigate(Rutas.formMovimiento(id)) },
-                                onVerDeudas = { nav.navigate(Rutas.DEUDAS) },
-                                onVerObligaciones = { nav.navigate(Rutas.OBLIGACIONES) }
+
+                        AnimatedVisibility(
+                            visible = conBarra,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            enter = slideInVertically { it },
+                            exit = slideOutVertically { it }
+                        ) {
+                            BarraNavegacion(
+                                destinos = DestinosBarra,
+                                seleccionada = rutaActual,
+                                onSeleccionar = { destino ->
+                                    // Patrón estándar: una sola copia de cada sección y su estado se conserva.
+                                    nav.navigate(destino.ruta) {
+                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
                             )
-                        }
-                        composable(Rutas.FORM_MOVIMIENTO, arguments = argumentosFormulario) {
-                            NuevoMovimientoScreen(onVolver = { nav.popBackStack() })
-                        }
-                        composable(Rutas.DEUDAS) {
-                            DeudasScreen(
-                                onVolver = { nav.popBackStack() },
-                                onNueva = { nav.navigate(Rutas.formDeuda()) },
-                                onEditar = { id -> nav.navigate(Rutas.formDeuda(id)) }
-                            )
-                        }
-                        composable(Rutas.FORM_DEUDA, arguments = argumentosFormulario) {
-                            DeudaFormScreen(onVolver = { nav.popBackStack() })
-                        }
-                        composable(Rutas.OBLIGACIONES) {
-                            ObligacionesScreen(
-                                onVolver = { nav.popBackStack() },
-                                onNueva = { nav.navigate(Rutas.formObligacion()) },
-                                onEditar = { id -> nav.navigate(Rutas.formObligacion(id)) }
-                            )
-                        }
-                        composable(Rutas.FORM_OBLIGACION, arguments = argumentosFormulario) {
-                            ObligacionFormScreen(onVolver = { nav.popBackStack() })
                         }
                     }
                 }

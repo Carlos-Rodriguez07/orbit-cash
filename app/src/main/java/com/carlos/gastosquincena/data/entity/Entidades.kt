@@ -13,7 +13,11 @@ import androidx.room.PrimaryKey
  * obtienen con LocalDate.toEpochDay() y facilitan las consultas por rango.
  */
 
-enum class TipoMovimiento { INGRESO, GASTO }
+/**
+ * GASTO_META es dinero que se gastó directamente de una meta: ya se descontó del disponible al
+ * aportarlo, así que solo se anota y no entra en los totales de la quincena.
+ */
+enum class TipoMovimiento { INGRESO, GASTO, GASTO_META }
 
 enum class Frecuencia { MENSUAL, QUINCENAL }
 
@@ -57,9 +61,17 @@ data class Deuda(
             parentColumns = ["id"],
             childColumns = ["obligacionId"],
             onDelete = ForeignKey.SET_NULL
+        ),
+        ForeignKey(
+            entity = Meta::class,
+            parentColumns = ["id"],
+            childColumns = ["metaId"],
+            onDelete = ForeignKey.SET_NULL
         )
     ],
-    indices = [Index("categoriaId"), Index("deudaId"), Index("obligacionId"), Index("fecha")]
+    indices = [
+        Index("categoriaId"), Index("deudaId"), Index("obligacionId"), Index("fecha"), Index("metaId")
+    ]
 )
 data class Movimiento(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -69,7 +81,26 @@ data class Movimiento(
     val fecha: Long,                   // epochDay
     val categoriaId: Long?,
     val deudaId: Long? = null,         // si el gasto es un pago a una deuda
-    val obligacionId: Long? = null     // si el gasto paga una obligación fija
+    val obligacionId: Long? = null,    // si el gasto paga una obligación fija
+    /*
+     * Movimiento de una meta: GASTO = aporte, INGRESO = retiro al disponible,
+     * GASTO_META = dinero gastado desde la meta.
+     */
+    val metaId: Long? = null
+)
+
+/** Meta de ahorro. Sin objetivo es una meta "sin límite". Su saldo se calcula con sus movimientos. */
+@Entity(tableName = "metas")
+data class Meta(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    val objetivoCentavos: Long?,
+    val icono: String                  // clave de BibliotecaIconos
+)
+
+data class MetaConSaldo(
+    @Embedded val meta: Meta,
+    val saldoCentavos: Long
 )
 
 @Entity(
@@ -102,5 +133,7 @@ data class Obligacion(
 data class MovimientoConCategoria(
     @Embedded val movimiento: Movimiento,
     val categoriaNombre: String?,
-    val categoriaIcono: String? = null
+    val categoriaIcono: String? = null,
+    val metaNombre: String? = null,
+    val metaIcono: String? = null
 )

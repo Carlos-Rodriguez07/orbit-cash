@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import com.carlos.gastosquincena.data.entity.Categoria
 import com.carlos.gastosquincena.data.entity.Deuda
 import com.carlos.gastosquincena.data.entity.Frecuencia
+import com.carlos.gastosquincena.data.entity.Meta
+import com.carlos.gastosquincena.data.entity.MetaConSaldo
 import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.MovimientoConCategoria
 import com.carlos.gastosquincena.data.entity.Obligacion
@@ -23,6 +25,7 @@ class GastosRepository(private val db: AppDatabase) {
     private val movimientoDao = db.movimientoDao()
     private val deudaDao = db.deudaDao()
     private val obligacionDao = db.obligacionDao()
+    private val metaDao = db.metaDao()
 
     // ---------- Lectura ----------
 
@@ -107,8 +110,86 @@ class GastosRepository(private val db: AppDatabase) {
         movimientoDao.actualizar(movimiento)
     }
 
-    suspend fun eliminarMovimiento(movimiento: Movimiento) {
+    /**
+     * Quitar el aporte de una meta baja su saldo. Si ya se retiró ese dinero el saldo quedaría
+     * negativo, así que no se elimina y devuelve false.
+     */
+    suspend fun eliminarMovimiento(movimiento: Movimiento): Boolean = db.withTransaction {
+        val metaId = movimiento.metaId
+        if (metaId != null && movimiento.tipo == TipoMovimiento.GASTO &&
+            metaDao.saldo(metaId) < movimiento.montoCentavos
+        ) {
+            return@withTransaction false
+        }
         movimientoDao.eliminar(movimiento)
+        true
+    }
+
+    // ---------- Metas ----------
+
+    fun metas(): Flow<List<MetaConSaldo>> = metaDao.observarConSaldo()
+
+    suspend fun obtenerMeta(id: Long): Meta? = metaDao.obtener(id)
+
+    suspend fun saldoMeta(id: Long): Long = metaDao.saldo(id)
+
+    suspend fun agregarMeta(meta: Meta) {
+        metaDao.insertar(meta)
+    }
+
+    suspend fun actualizarMeta(meta: Meta) {
+        metaDao.actualizar(meta)
+    }
+
+    /** Solo se elimina con saldo 0, para no perder dinero apartado. Sus movimientos se conservan. */
+    suspend fun eliminarMeta(meta: Meta): Boolean = db.withTransaction {
+        if (metaDao.saldo(meta.id) != 0L) return@withTransaction false
+        metaDao.eliminar(meta)
+        true
+    }
+
+    /** El aporte es un gasto enlazado a la meta: baja el disponible de la quincena. */
+    suspend fun aportarAMeta(meta: Meta, centavos: Long, hoy: LocalDate = LocalDate.now()) {
+        movimientoDao.insertar(
+            Movimiento(
+                tipo = TipoMovimiento.GASTO,
+                montoCentavos = centavos,
+                descripcion = "Aporte a ${meta.nombre}",
+                fecha = hoy.toEpochDay(),
+                categoriaId = null,
+                metaId = meta.id
+            )
+        )
+    }
+
+    /**
+     * Retirar al disponible lo registra como ingreso. Si se gastó, se anota como GASTO_META, que no
+     * cambia el disponible porque ese dinero ya se descontó al aportarlo. Devuelve false si el saldo
+     * de la meta no alcanza.
+     */
+    suspend fun retirarDeMeta(
+        meta: Meta,
+        centavos: Long,
+        alDisponible: Boolean,
+        descripcion: String?,
+        hoy: LocalDate = LocalDate.now()
+    ): Boolean = db.withTransaction {
+        if (metaDao.saldo(meta.id) < centavos) return@withTransaction false
+        movimientoDao.insertar(
+            Movimiento(
+                tipo = if (alDisponible) TipoMovimiento.INGRESO else TipoMovimiento.GASTO_META,
+                montoCentavos = centavos,
+                descripcion = when {
+                    alDisponible -> "Retiro de ${meta.nombre}"
+                    descripcion.isNullOrBlank() -> "Gasto de ${meta.nombre}"
+                    else -> descripcion.trim()
+                },
+                fecha = hoy.toEpochDay(),
+                categoriaId = null,
+                metaId = meta.id
+            )
+        )
+        true
     }
 
     suspend fun agregarDeuda(deuda: Deuda) {
