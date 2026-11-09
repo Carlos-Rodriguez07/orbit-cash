@@ -41,7 +41,7 @@ interface MovimientoDao {
 
     @Query(
         """
-        SELECT m.*, c.nombre AS categoriaNombre
+        SELECT m.*, c.nombre AS categoriaNombre, c.icono AS categoriaIcono
         FROM movimientos m
         LEFT JOIN categorias c ON c.id = m.categoriaId
         WHERE m.fecha BETWEEN :desde AND :hasta

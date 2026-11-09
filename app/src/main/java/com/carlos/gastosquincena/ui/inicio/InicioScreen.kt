@@ -317,7 +317,7 @@ private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit) {
     val vencido = !pago.pagado && pago.vence.isBefore(hoy)
     val tipo = if (pago.origen == OrigenPago.DEUDA) "Deuda" else "Fijo"
     FilaLista(
-        visual = visualDeCategoria(pago.categoriaNombre),
+        visual = visualDeCategoria(pago.categoriaNombre, pago.categoriaIcono),
         titulo = pago.nombre,
         detalle = {
             TextoDetalle("$tipo · vence ${pago.vence.format(formatoDia)}")
@@ -388,7 +388,7 @@ private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
     // Un pago enlazado no se edita: cambiarlo descuadraría el saldo de la deuda o su estado de pagado.
     val editable = m.deudaId == null && m.obligacionId == null
     FilaLista(
-        visual = visualDeCategoria(item.categoriaNombre),
+        visual = visualDeCategoria(item.categoriaNombre, item.categoriaIcono),
         titulo = m.descripcion,
         modifier = if (editable) {
             Modifier.clickable(onClickLabel = "Editar", role = Role.Button, onClick = onEditar)

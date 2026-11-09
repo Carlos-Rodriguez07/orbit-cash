@@ -77,6 +77,15 @@ class ObligacionFormViewModel(
     fun cambiarFrecuencia(valor: Frecuencia) = _form.update { it.copy(frecuencia = valor, error = null) }
     fun cambiarCategoria(id: Long) = _form.update { it.copy(categoriaId = id, error = null) }
 
+    fun crearCategoria(nombre: String, icono: String) {
+        viewModelScope.launch {
+            val id = repo.agregarCategoria(
+                Categoria(nombre = nombre, tipo = TipoMovimiento.GASTO, icono = icono)
+            )
+            cambiarCategoria(id)
+        }
+    }
+
     fun guardar() {
         val f = _form.value
         if (f.cargando || f.guardando) return

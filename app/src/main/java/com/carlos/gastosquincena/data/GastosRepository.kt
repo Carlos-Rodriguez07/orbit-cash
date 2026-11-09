@@ -52,7 +52,7 @@ class GastosRepository(private val db: AppDatabase) {
             movimientoDao.observarDeudasPagadas(desde, hasta),
             categoriaDao.observarPorTipo(TipoMovimiento.GASTO)
         ) { obligaciones, deudas, obligacionesPagadas, deudasPagadas, categorias ->
-            val nombreCategoria = categorias.associate { it.id to it.nombre }
+            val categoriaPorId = categorias.associateBy { it.id }
             val pagosObligaciones = obligaciones.mapNotNull { o ->
                 val vence = vencimientoEn(o, q) ?: return@mapNotNull null
                 PagoPendiente(
@@ -62,7 +62,8 @@ class GastosRepository(private val db: AppDatabase) {
                     montoCentavos = o.montoCentavos,
                     vence = vence,
                     pagado = o.id in obligacionesPagadas,
-                    categoriaNombre = nombreCategoria[o.categoriaId]
+                    categoriaNombre = categoriaPorId[o.categoriaId]?.nombre,
+                    categoriaIcono = categoriaPorId[o.categoriaId]?.icono
                 )
             }
             val pagosDeudas = deudas.mapNotNull { d ->
@@ -93,6 +94,8 @@ class GastosRepository(private val db: AppDatabase) {
     suspend fun obtenerObligacion(id: Long): Obligacion? = obligacionDao.obtener(id)
 
     // ---------- Escritura ----------
+
+    suspend fun agregarCategoria(categoria: Categoria): Long = categoriaDao.insertar(categoria)
 
     suspend fun agregarMovimiento(movimiento: Movimiento) {
         movimientoDao.insertar(movimiento)

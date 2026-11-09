@@ -3,8 +3,6 @@ package com.carlos.gastosquincena.ui.obligacion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +16,7 @@ import com.carlos.gastosquincena.ui.components.ChipSeleccion
 import com.carlos.gastosquincena.ui.components.EtiquetaCampo
 import com.carlos.gastosquincena.ui.components.FormularioApp
 import com.carlos.gastosquincena.ui.components.MensajeError
+import com.carlos.gastosquincena.ui.components.SelectorCategoria
 
 @Composable
 fun ObligacionFormScreen(
@@ -84,18 +83,7 @@ fun ObligacionFormScreen(
             }
         )
 
-        Column {
-            EtiquetaCampo("Categoría")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(categorias, key = { it.id }) { c ->
-                    ChipSeleccion(
-                        seleccionado = form.categoriaId == c.id,
-                        onClick = { vm.cambiarCategoria(c.id) },
-                        texto = c.nombre
-                    )
-                }
-            }
-        }
+        SelectorCategoria(categorias, form.categoriaId, vm::cambiarCategoria, vm::crearCategoria)
 
         form.error?.let { MensajeError(it) }
     }

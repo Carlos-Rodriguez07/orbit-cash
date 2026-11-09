@@ -19,7 +19,8 @@ data class PagoPendiente(
     val montoCentavos: Long,
     val vence: LocalDate,
     val pagado: Boolean,
-    val categoriaNombre: String? = null
+    val categoriaNombre: String? = null,
+    val categoriaIcono: String? = null
 ) {
     /**
      * Fecha del gasto que registra este pago: siempre dentro de la quincena en que vence, para

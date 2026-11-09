@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.carlos.gastosquincena.data.dao.CategoriaDao
 import com.carlos.gastosquincena.data.dao.DeudaDao
@@ -16,7 +17,7 @@ import com.carlos.gastosquincena.data.entity.Obligacion
 
 @Database(
     entities = [Categoria::class, Movimiento::class, Deuda::class, Obligacion::class],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,6 +35,13 @@ abstract class AppDatabase : RoomDatabase() {
         )
         private val CATEGORIAS_INGRESO = listOf("Salario", "Otros ingresos")
 
+        /** v2: las categorías guardan el ícono elegido. Las existentes quedan con null. */
+        private val MIGRACION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE categorias ADD COLUMN icono TEXT")
+            }
+        }
+
         @Volatile
         private var instancia: AppDatabase? = null
 
@@ -44,6 +52,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gastos_quincena.db"
                 )
+                    .addMigrations(MIGRACION_1_2)
                     .addCallback(precargarCategorias)
                     .build()
                     .also { instancia = it }

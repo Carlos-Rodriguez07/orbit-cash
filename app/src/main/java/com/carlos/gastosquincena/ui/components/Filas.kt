@@ -51,8 +51,27 @@ data class VisualCategoria(val icono: ImageVector, val color: Color)
 
 private val VisualOtros = VisualCategoria(Icons.Outlined.Category, ColoresCategoria.Otros)
 
-/** Las categorías se precargan con estos nombres en AppDatabase; otra cualquiera usa "Otros". */
-fun visualDeCategoria(nombre: String?): VisualCategoria = when (nombre) {
+/** Colores para las categorías creadas por el usuario. */
+private val ColoresPersonalizados = listOf(
+    ColoresCategoria.Vivienda,
+    ColoresCategoria.Comida,
+    ColoresCategoria.Transporte,
+    ColoresCategoria.Servicios,
+    ColoresCategoria.Educacion,
+    ColoresCategoria.Entretenimiento,
+    ColoresCategoria.OtrosIngresos
+)
+
+/** El ícono elegido manda; sin él se usa el de la categoría precargada o el de "Otros". */
+fun visualDeCategoria(nombre: String?, icono: String? = null): VisualCategoria {
+    val elegido = icono?.let(::iconoPorClave) ?: return visualPrecargada(nombre) ?: VisualOtros
+    val color = visualPrecargada(nombre)?.color
+        ?: ColoresPersonalizados[Math.floorMod(elegido.clave.hashCode(), ColoresPersonalizados.size)]
+    return VisualCategoria(elegido.vector, color)
+}
+
+/** Las categorías se precargan con estos nombres en AppDatabase. */
+private fun visualPrecargada(nombre: String?): VisualCategoria? = when (nombre) {
     "Vivienda" -> VisualCategoria(Icons.Outlined.Home, ColoresCategoria.Vivienda)
     "Comida" -> VisualCategoria(Icons.Outlined.Restaurant, ColoresCategoria.Comida)
     "Transporte" -> VisualCategoria(Icons.Outlined.DirectionsBus, ColoresCategoria.Transporte)
@@ -62,7 +81,7 @@ fun visualDeCategoria(nombre: String?): VisualCategoria = when (nombre) {
     "Entretenimiento" -> VisualCategoria(Icons.Outlined.Movie, ColoresCategoria.Entretenimiento)
     "Salario" -> VisualCategoria(Icons.Outlined.Payments, ColoresCategoria.Salario)
     "Otros ingresos" -> VisualCategoria(Icons.Outlined.AccountBalanceWallet, ColoresCategoria.OtrosIngresos)
-    else -> VisualOtros
+    else -> null
 }
 
 private const val ALFA_CIRCULO = 0.15f

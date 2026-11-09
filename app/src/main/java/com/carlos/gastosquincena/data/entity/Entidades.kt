@@ -21,7 +21,8 @@ enum class Frecuencia { MENSUAL, QUINCENAL }
 data class Categoria(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val nombre: String,
-    val tipo: TipoMovimiento
+    val tipo: TipoMovimiento,
+    val icono: String? = null          // clave de BibliotecaIconos; null en las precargadas
 )
 
 @Entity(tableName = "deudas")
@@ -97,8 +98,9 @@ data class Obligacion(
     val activa: Boolean = true
 )
 
-/** Resultado de un JOIN: el movimiento junto con el nombre de su categoría. */
+/** Resultado de un JOIN: el movimiento junto con el nombre y el ícono de su categoría. */
 data class MovimientoConCategoria(
     @Embedded val movimiento: Movimiento,
-    val categoriaNombre: String?
+    val categoriaNombre: String?,
+    val categoriaIcono: String? = null
 )

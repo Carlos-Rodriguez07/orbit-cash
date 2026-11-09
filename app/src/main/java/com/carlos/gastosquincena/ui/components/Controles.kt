@@ -199,7 +199,8 @@ private fun ChipBase(
     activo: Boolean,
     rol: Role,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icono: ImageVector? = null
 ) {
     val t = LocalTokens.current
     val interaccion = remember { MutableInteractionSource() }
@@ -220,13 +221,19 @@ private fun ChipBase(
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(texto, style = EstilosTexto.boton, color = if (activo) t.acento else t.textoPrincipal)
+        ContenidoBoton(texto, icono, if (activo) t.acento else t.textoPrincipal)
     }
 }
 
 @Composable
-fun ChipSeleccion(seleccionado: Boolean, onClick: () -> Unit, texto: String, modifier: Modifier = Modifier) {
-    ChipBase(texto, seleccionado, Role.RadioButton, onClick, modifier)
+fun ChipSeleccion(
+    seleccionado: Boolean,
+    onClick: () -> Unit,
+    texto: String,
+    modifier: Modifier = Modifier,
+    icono: ImageVector? = null
+) {
+    ChipBase(texto, seleccionado, Role.RadioButton, onClick, modifier, icono)
 }
 
 /** Acción pequeña dentro de una fila: "Pagar" va destacada y "Archivar" no. */
@@ -235,9 +242,10 @@ fun ChipAccion(
     texto: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    destacado: Boolean = true
+    destacado: Boolean = true,
+    icono: ImageVector? = null
 ) {
-    ChipBase(texto, activo = destacado, rol = Role.Button, onClick = onClick, modifier = modifier)
+    ChipBase(texto, activo = destacado, rol = Role.Button, onClick = onClick, modifier = modifier, icono = icono)
 }
 
 @Composable

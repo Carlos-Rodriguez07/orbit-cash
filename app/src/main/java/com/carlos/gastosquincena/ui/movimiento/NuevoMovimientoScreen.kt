@@ -1,11 +1,8 @@
 package com.carlos.gastosquincena.ui.movimiento
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.DatePicker
@@ -29,9 +26,9 @@ import com.carlos.gastosquincena.ui.components.BotonSecundario
 import com.carlos.gastosquincena.ui.components.CampoMonto
 import com.carlos.gastosquincena.ui.components.CampoTexto
 import com.carlos.gastosquincena.ui.components.ChipSeleccion
-import com.carlos.gastosquincena.ui.components.EtiquetaCampo
 import com.carlos.gastosquincena.ui.components.FormularioApp
 import com.carlos.gastosquincena.ui.components.MensajeError
+import com.carlos.gastosquincena.ui.components.SelectorCategoria
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -81,18 +78,7 @@ fun NuevoMovimientoScreen(
             placeholder = "Ej. Almuerzo, pasaje, salario…"
         )
 
-        Column {
-            EtiquetaCampo("Categoría")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(categorias, key = { it.id }) { c ->
-                    ChipSeleccion(
-                        seleccionado = form.categoriaId == c.id,
-                        onClick = { vm.cambiarCategoria(c.id) },
-                        texto = c.nombre
-                    )
-                }
-            }
-        }
+        SelectorCategoria(categorias, form.categoriaId, vm::cambiarCategoria, vm::crearCategoria)
 
         BotonSecundario(
             form.fecha.format(formatoFecha).replaceFirstChar { it.uppercase() },

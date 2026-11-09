@@ -88,6 +88,14 @@ class NuevoMovimientoViewModel(
     fun cambiarCategoria(id: Long) = _form.update { it.copy(categoriaId = id) }
     fun cambiarFecha(fecha: LocalDate) = _form.update { it.copy(fecha = fecha) }
 
+    fun crearCategoria(nombre: String, icono: String) {
+        viewModelScope.launch {
+            val tipo = _form.value.tipo
+            val id = repo.agregarCategoria(Categoria(nombre = nombre, tipo = tipo, icono = icono))
+            _form.update { if (it.tipo == tipo) it.copy(categoriaId = id, error = null) else it }
+        }
+    }
+
     fun guardar() {
         val f = _form.value
         if (f.cargando || f.guardando) return
