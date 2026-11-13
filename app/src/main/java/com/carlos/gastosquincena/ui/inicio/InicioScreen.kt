@@ -88,7 +88,6 @@ private val SeparacionBloques = 16.dp
 
 @Composable
 fun InicioScreen(
-    onNuevoMovimiento: () -> Unit,
     onEditarMovimiento: (Long) -> Unit,
     vm: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
@@ -99,7 +98,6 @@ fun InicioScreen(
 
     ContenidoInicio(
         estado = estado,
-        onNuevoMovimiento = onNuevoMovimiento,
         onAnterior = vm::quincenaAnterior,
         onSiguiente = vm::quincenaSiguiente,
         onHoy = vm::irAQuincenaActual,
@@ -160,7 +158,6 @@ fun InicioScreen(
 @Composable
 private fun ContenidoInicio(
     estado: InicioUiState,
-    onNuevoMovimiento: () -> Unit,
     onAnterior: () -> Unit,
     onSiguiente: () -> Unit,
     onHoy: () -> Unit,
@@ -174,8 +171,7 @@ private fun ContenidoInicio(
     val lista = rememberLazyListState()
     PantallaApp(
         titulo = "Mis gastos",
-        conVidrio = lista.estaDesplazada(),
-        fab = { FabVidrio(Icons.Outlined.Add, "Agregar movimiento", onNuevoMovimiento) }
+        conVidrio = lista.estaDesplazada()
     ) { relleno ->
         LazyColumn(
             state = lista,
@@ -466,7 +462,7 @@ private val estadoEjemplo = InicioUiState(
 private fun PreviewInicio() {
     GastosTheme {
         RaizApp {
-            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

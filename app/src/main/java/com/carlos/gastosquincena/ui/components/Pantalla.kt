@@ -138,7 +138,10 @@ fun rellenoLista(relleno: PaddingValues): PaddingValues {
         start = relleno.calculateStartPadding(direccion) + MargenPantalla,
         end = relleno.calculateEndPadding(direccion) + MargenPantalla,
         top = relleno.calculateTopPadding(),
-        bottom = relleno.calculateBottomPadding() + LocalEspacioBarraInferior.current + 96.dp
+        // Con barra no hay FAB propio: basta su espacio. Sin barra se deja lugar para el FAB.
+        bottom = relleno.calculateBottomPadding() + LocalEspacioBarraInferior.current.let { barra ->
+            if (barra > 0.dp) barra + 16.dp else 96.dp
+        }
     )
 }
 

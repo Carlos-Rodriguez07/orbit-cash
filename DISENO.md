@@ -120,7 +120,7 @@ Los íconos son de `material-icons-extended` (agregar la dependencia), en estilo
    - "Disponible" (`detalle`) y el monto (`montoHero`): ingresos menos gastos; los pagos pendientes no restan hasta pagarse. Si es negativo, va en `gasto`.
    - Barra de progreso fina (6dp, cápsula): porción gastada del ingreso de la quincena, en `acento`. Si supera el 100%, en `gasto`.
    - Tres columnas iguales: Ingresos / Gastos / Pendiente, con etiqueta pequeña y monto en su color semántico.
-4. **Navegación**: barra inferior de vidrio con Inicio, Mes, Deudas, Fijos y Metas (ícono y etiqueta; la activa en `acento` con indicador al 15%). Se oculta en formularios.
+4. **Navegación**: píldora de vidrio flotante, solo íconos (con `contentDescription`): Inicio y Mes a la izquierda, Metas y Deudas a la derecha. Al centro, un botón + de `acento` que sobresale y abre un menú de vidrio (crear movimiento, meta, deuda, obligación y ver obligaciones fijas) sobre un velo; el + gira a × y las opciones suben en cascada. La sección activa tiene indicador al 15% con rebote suave. Las pantallas con barra no llevan FAB propio. Se oculta en formularios.
 5. **Pagos de esta quincena** → un solo `SuperficiePlana` con filas. "Pagar" es un chip pequeño `acento`; "Pagado" es un check `ingreso` con texto. Los vencidos muestran un punto `pendiente` y "Vencido" en `pendiente`.
 6. **Movimientos** → un solo `SuperficiePlana` con filas.
 7. **Estados vacíos**: ícono de línea de 32dp en `textoSecundario`, más una frase corta. Sin tarjeta grande.

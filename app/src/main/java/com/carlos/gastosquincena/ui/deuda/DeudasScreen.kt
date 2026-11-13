@@ -57,7 +57,6 @@ import com.carlos.gastosquincena.ui.theme.LocalTokens
 @Composable
 fun DeudasScreen(
     onVolver: (() -> Unit)? = null,
-    onNueva: () -> Unit,
     onEditar: (Long) -> Unit,
     vm: DeudasViewModel = viewModel(factory = DeudasViewModel.Factory)
 ) {
@@ -70,8 +69,7 @@ fun DeudasScreen(
     PantallaApp(
         titulo = "Deudas",
         onVolver = onVolver,
-        conVidrio = lista.estaDesplazada(),
-        fab = { FabVidrio(Icons.Outlined.Add, "Agregar deuda", onNueva) }
+        conVidrio = lista.estaDesplazada()
     ) { relleno ->
         LazyColumn(
             state = lista,

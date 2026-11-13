@@ -53,7 +53,6 @@ import com.carlos.gastosquincena.ui.theme.LocalTokens
 
 @Composable
 fun MetasScreen(
-    onNueva: () -> Unit,
     onEditar: (Long) -> Unit,
     vm: MetasViewModel = viewModel(factory = MetasViewModel.Factory)
 ) {
@@ -64,8 +63,7 @@ fun MetasScreen(
 
     PantallaApp(
         titulo = "Metas",
-        conVidrio = lista.estaDesplazada(),
-        fab = { FabVidrio(Icons.Outlined.Add, "Agregar meta", onNueva) }
+        conVidrio = lista.estaDesplazada()
     ) { relleno ->
         LazyColumn(
             state = lista,
