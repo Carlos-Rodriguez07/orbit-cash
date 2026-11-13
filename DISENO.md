@@ -120,7 +120,7 @@ Los íconos son de `material-icons-extended` (agregar la dependencia), en estilo
    - "Disponible" (`detalle`) y el monto (`montoHero`): ingresos menos gastos; los pagos pendientes no restan hasta pagarse. Si es negativo, va en `gasto`.
    - Barra de progreso fina (6dp, cápsula): porción gastada del ingreso de la quincena, en `acento`. Si supera el 100%, en `gasto`.
    - Tres columnas iguales: Ingresos / Gastos / Pendiente, con etiqueta pequeña y monto en su color semántico.
-4. **Navegación**: barra inferior de vidrio con Inicio, Deudas, Fijos y Metas (ícono y etiqueta; la activa en `acento` con indicador al 15%). Se oculta en formularios.
+4. **Navegación**: barra inferior de vidrio con Inicio, Mes, Deudas, Fijos y Metas (ícono y etiqueta; la activa en `acento` con indicador al 15%). Se oculta en formularios.
 5. **Pagos de esta quincena** → un solo `SuperficiePlana` con filas. "Pagar" es un chip pequeño `acento`; "Pagado" es un check `ingreso` con texto. Los vencidos muestran un punto `pendiente` y "Vencido" en `pendiente`.
 6. **Movimientos** → un solo `SuperficiePlana` con filas.
 7. **Estados vacíos**: ícono de línea de 32dp en `textoSecundario`, más una frase corta. Sin tarjeta grande.
@@ -130,6 +130,12 @@ Los íconos son de `material-icons-extended` (agregar la dependencia), en estilo
 - Título de pantalla y botón volver. Cada elemento es una fila dentro de un `SuperficiePlana`.
 - Deuda: nombre, saldo grande a la derecha, y debajo "Pago día 16 · Corte día 27" en `detalle`.
 - Arriba de la lista, un resumen pequeño en `SuperficieVidrio` con el total adeudado.
+
+### Resumen del mes
+- Selector de mes; el mes abarca sus dos quincenas con fechas reales (puede empezar a fines del mes anterior).
+- `SuperficieVidrio` con "Gastos del mes" (`montoHero`), ingresos y balance.
+- Gastos por categoría como **barras horizontales ordenadas**, un solo color (`acento`), largo relativo a la mayor, con ícono, nombre, monto y % en cada fila. Nada de donas.
+- Por quincena: dos filas con su rango, ingresos y gastos.
 
 ### Metas (lista)
 - Resumen pequeño en `SuperficieVidrio` con el total ahorrado y filas dentro de un `SuperficiePlana`.

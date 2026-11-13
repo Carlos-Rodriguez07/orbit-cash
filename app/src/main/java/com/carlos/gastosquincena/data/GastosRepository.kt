@@ -5,6 +5,7 @@ import com.carlos.gastosquincena.data.entity.AdelantoQuincena
 import com.carlos.gastosquincena.data.entity.Categoria
 import com.carlos.gastosquincena.data.entity.Deuda
 import com.carlos.gastosquincena.data.entity.Frecuencia
+import com.carlos.gastosquincena.data.entity.GastoPorCategoria
 import com.carlos.gastosquincena.data.entity.Meta
 import com.carlos.gastosquincena.data.entity.MetaConSaldo
 import com.carlos.gastosquincena.data.entity.Movimiento
@@ -63,6 +64,10 @@ class GastosRepository(private val db: AppDatabase) {
             movimientoDao.observarTotal(TipoMovimiento.GASTO, desde, hasta)
         ) { ingresos, gastos -> ResumenQuincena(ingresos, gastos) }
     }
+
+    /** Gastos del rango por categoría, para el resumen del mes. */
+    fun gastosPorCategoria(desde: LocalDate, hasta: LocalDate): Flow<List<GastoPorCategoria>> =
+        movimientoDao.observarGastosPorCategoria(desde.toEpochDay(), hasta.toEpochDay())
 
     /**
      * Obligaciones y cuotas de deuda que vencen en la quincena, marcando cuáles ya se pagaron.

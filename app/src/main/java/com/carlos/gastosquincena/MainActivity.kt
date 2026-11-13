@@ -17,6 +17,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Home
@@ -43,6 +44,7 @@ import com.carlos.gastosquincena.ui.components.RaizApp
 import com.carlos.gastosquincena.ui.deuda.DeudaFormScreen
 import com.carlos.gastosquincena.ui.deuda.DeudasScreen
 import com.carlos.gastosquincena.ui.inicio.InicioScreen
+import com.carlos.gastosquincena.ui.mes.ResumenMesScreen
 import com.carlos.gastosquincena.ui.meta.MetaFormScreen
 import com.carlos.gastosquincena.ui.meta.MetasScreen
 import com.carlos.gastosquincena.ui.movimiento.NuevoMovimientoScreen
@@ -55,6 +57,7 @@ object Rutas {
     const val DEUDAS = "deudas"
     const val OBLIGACIONES = "obligaciones"
     const val METAS = "metas"
+    const val MES = "mes"
 
     const val ARG_ID = "id"
     /** Valor del argumento cuando el formulario se abre para agregar y no para editar. */
@@ -74,6 +77,7 @@ object Rutas {
 /** Secciones de la barra inferior. Los formularios se abren encima y la ocultan. */
 private val DestinosBarra = listOf(
     DestinoBarra(Rutas.INICIO, "Inicio", Icons.Outlined.Home),
+    DestinoBarra(Rutas.MES, "Mes", Icons.Outlined.BarChart),
     DestinoBarra(Rutas.DEUDAS, "Deudas", Icons.Outlined.CreditCard),
     DestinoBarra(Rutas.OBLIGACIONES, "Fijos", Icons.Outlined.EventRepeat),
     DestinoBarra(Rutas.METAS, "Metas", Icons.Outlined.Savings)
@@ -132,6 +136,9 @@ class MainActivity : ComponentActivity() {
                                         onNuevoMovimiento = { nav.navigate(Rutas.formMovimiento()) },
                                         onEditarMovimiento = { id -> nav.navigate(Rutas.formMovimiento(id)) }
                                     )
+                                }
+                                composable(Rutas.MES) {
+                                    ResumenMesScreen()
                                 }
                                 composable(Rutas.FORM_MOVIMIENTO, arguments = argumentosFormulario) {
                                     NuevoMovimientoScreen(onVolver = { nav.popBackStack() })

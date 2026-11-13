@@ -9,6 +9,7 @@ import androidx.room.Update
 import com.carlos.gastosquincena.data.entity.AdelantoQuincena
 import com.carlos.gastosquincena.data.entity.Categoria
 import com.carlos.gastosquincena.data.entity.Deuda
+import com.carlos.gastosquincena.data.entity.GastoPorCategoria
 import com.carlos.gastosquincena.data.entity.Meta
 import com.carlos.gastosquincena.data.entity.MetaConSaldo
 import com.carlos.gastosquincena.data.entity.Movimiento
@@ -78,6 +79,20 @@ interface MovimientoDao {
 
     @Query("SELECT * FROM movimientos WHERE deudaId = :id AND fecha BETWEEN :desde AND :hasta")
     suspend fun pagosDeDeuda(id: Long, desde: Long, hasta: Long): List<Movimiento>
+
+    /** Gastos del rango agrupados por categoría, del mayor al menor. GASTO_META no cuenta. */
+    @Query(
+        """
+        SELECT c.nombre AS nombre, c.icono AS icono, (m.metaId IS NOT NULL) AS esAhorro,
+               SUM(m.montoCentavos) AS totalCentavos
+        FROM movimientos m
+        LEFT JOIN categorias c ON c.id = m.categoriaId
+        WHERE m.tipo = 'GASTO' AND m.fecha BETWEEN :desde AND :hasta
+        GROUP BY m.categoriaId, esAhorro
+        ORDER BY totalCentavos DESC
+        """
+    )
+    fun observarGastosPorCategoria(desde: Long, hasta: Long): Flow<List<GastoPorCategoria>>
 
     /** Ids de obligaciones que ya tienen un pago registrado en el rango. */
     @Query(

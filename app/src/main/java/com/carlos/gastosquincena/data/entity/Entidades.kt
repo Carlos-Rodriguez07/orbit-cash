@@ -107,6 +107,14 @@ data class AdelantoQuincena(
     val inicio: Long
 )
 
+/** Total gastado por categoría en un rango. Los aportes a metas van aparte (esAhorro). */
+data class GastoPorCategoria(
+    val nombre: String?,
+    val icono: String?,
+    val esAhorro: Boolean,
+    val totalCentavos: Long
+)
+
 data class MetaConSaldo(
     @Embedded val meta: Meta,
     val saldoCentavos: Long
