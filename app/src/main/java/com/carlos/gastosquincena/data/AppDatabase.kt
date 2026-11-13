@@ -6,11 +6,13 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.carlos.gastosquincena.data.dao.AdelantoQuincenaDao
 import com.carlos.gastosquincena.data.dao.CategoriaDao
 import com.carlos.gastosquincena.data.dao.DeudaDao
 import com.carlos.gastosquincena.data.dao.MetaDao
 import com.carlos.gastosquincena.data.dao.MovimientoDao
 import com.carlos.gastosquincena.data.dao.ObligacionDao
+import com.carlos.gastosquincena.data.entity.AdelantoQuincena
 import com.carlos.gastosquincena.data.entity.Categoria
 import com.carlos.gastosquincena.data.entity.Deuda
 import com.carlos.gastosquincena.data.entity.Meta
@@ -18,8 +20,11 @@ import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.Obligacion
 
 @Database(
-    entities = [Categoria::class, Movimiento::class, Deuda::class, Obligacion::class, Meta::class],
-    version = 3,
+    entities = [
+        Categoria::class, Movimiento::class, Deuda::class, Obligacion::class, Meta::class,
+        AdelantoQuincena::class
+    ],
+    version = 4,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,6 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun deudaDao(): DeudaDao
     abstract fun obligacionDao(): ObligacionDao
     abstract fun metaDao(): MetaDao
+    abstract fun adelantoQuincenaDao(): AdelantoQuincenaDao
 
     companion object {
         const val CATEGORIA_DEUDAS = "Deudas"
@@ -82,6 +88,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v4: inicios de quincena adelantados a mano. SQL tomado de schemas/4.json. */
+        private val MIGRACION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `adelantos_quincena` (`anio` INTEGER NOT NULL, " +
+                        "`mes` INTEGER NOT NULL, `numero` INTEGER NOT NULL, `inicio` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`anio`, `mes`, `numero`))"
+                )
+            }
+        }
+
         @Volatile
         private var instancia: AppDatabase? = null
 
@@ -92,7 +109,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gastos_quincena.db"
                 )
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
                     .addCallback(precargarCategorias)
                     .build()
                     .also { instancia = it }

@@ -38,8 +38,23 @@ class QuincenaTest {
 
 class PagoPendienteTest {
 
-    private fun pagoQueVence(fecha: LocalDate) =
-        PagoPendiente(OrigenPago.OBLIGACION, 1, "Luz", 3_000, fecha, pagado = false)
+    /** Usa las fechas de calendario de la quincena, sin adelantos. */
+    private fun pagoQueVence(fecha: LocalDate) = Quincena.de(fecha).let { q ->
+        PagoPendiente(
+            OrigenPago.OBLIGACION, 1, "Luz", 3_000, fecha, pagado = false,
+            inicioQuincena = q.inicio, finQuincena = q.fin
+        )
+    }
+
+    @Test
+    fun `si la quincena cerro antes del vencimiento el pago queda dentro de ella`() {
+        // Vence el 14, pero la 1.ª quincena cerró el 12 porque se pagó el viernes 13.
+        val pago = PagoPendiente(
+            OrigenPago.OBLIGACION, 1, "Luz", 3_000, LocalDate.of(2026, 11, 14), pagado = false,
+            inicioQuincena = LocalDate.of(2026, 11, 1), finQuincena = LocalDate.of(2026, 11, 12)
+        )
+        assertEquals(LocalDate.of(2026, 11, 12), pago.fechaDeRegistro(LocalDate.of(2026, 11, 13)))
+    }
 
     @Test
     fun `una quincena futura no se puede pagar hasta su primer dia`() {

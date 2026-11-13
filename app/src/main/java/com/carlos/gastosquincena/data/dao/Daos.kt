@@ -3,8 +3,10 @@ package com.carlos.gastosquincena.data.dao
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import com.carlos.gastosquincena.data.entity.AdelantoQuincena
 import com.carlos.gastosquincena.data.entity.Categoria
 import com.carlos.gastosquincena.data.entity.Deuda
 import com.carlos.gastosquincena.data.entity.Meta
@@ -71,6 +73,12 @@ interface MovimientoDao {
     )
     fun observarDeudasPagadas(desde: Long, hasta: Long): Flow<List<Long>>
 
+    @Query("SELECT * FROM movimientos WHERE obligacionId = :id AND fecha BETWEEN :desde AND :hasta")
+    suspend fun pagosDeObligacion(id: Long, desde: Long, hasta: Long): List<Movimiento>
+
+    @Query("SELECT * FROM movimientos WHERE deudaId = :id AND fecha BETWEEN :desde AND :hasta")
+    suspend fun pagosDeDeuda(id: Long, desde: Long, hasta: Long): List<Movimiento>
+
     /** Ids de obligaciones que ya tienen un pago registrado en el rango. */
     @Query(
         """
@@ -111,6 +119,18 @@ interface MetaDao {
 
     @Query("SELECT $SALDO_META FROM movimientos m WHERE m.metaId = :id")
     suspend fun saldo(id: Long): Long
+}
+
+@Dao
+interface AdelantoQuincenaDao {
+    @Query("SELECT * FROM adelantos_quincena")
+    fun observarTodos(): Flow<List<AdelantoQuincena>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun guardar(adelanto: AdelantoQuincena)
+
+    @Query("DELETE FROM adelantos_quincena WHERE anio = :anio AND mes = :mes AND numero = :numero")
+    suspend fun eliminar(anio: Int, mes: Int, numero: Int)
 }
 
 @Dao

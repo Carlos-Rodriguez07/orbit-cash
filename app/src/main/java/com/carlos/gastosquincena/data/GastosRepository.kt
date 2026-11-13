@@ -1,6 +1,7 @@
 package com.carlos.gastosquincena.data
 
 import androidx.room.withTransaction
+import com.carlos.gastosquincena.data.entity.AdelantoQuincena
 import com.carlos.gastosquincena.data.entity.Categoria
 import com.carlos.gastosquincena.data.entity.Deuda
 import com.carlos.gastosquincena.data.entity.Frecuencia
@@ -10,12 +11,14 @@ import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.MovimientoConCategoria
 import com.carlos.gastosquincena.data.entity.Obligacion
 import com.carlos.gastosquincena.data.entity.TipoMovimiento
+import com.carlos.gastosquincena.domain.CalendarioQuincenas
 import com.carlos.gastosquincena.domain.OrigenPago
 import com.carlos.gastosquincena.domain.PagoPendiente
 import com.carlos.gastosquincena.domain.Quincena
 import com.carlos.gastosquincena.domain.ResumenQuincena
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 /** Punto único de acceso a los datos para los ViewModels. */
@@ -26,28 +29,50 @@ class GastosRepository(private val db: AppDatabase) {
     private val deudaDao = db.deudaDao()
     private val obligacionDao = db.obligacionDao()
     private val metaDao = db.metaDao()
+    private val adelantoDao = db.adelantoQuincenaDao()
 
     // ---------- Lectura ----------
 
     fun categorias(tipo: TipoMovimiento): Flow<List<Categoria>> =
         categoriaDao.observarPorTipo(tipo)
 
-    fun movimientos(q: Quincena): Flow<List<MovimientoConCategoria>> =
-        movimientoDao.observarEnRango(q.inicio.toEpochDay(), q.fin.toEpochDay())
+    /** Fechas reales de las quincenas, con los adelantos manuales guardados. */
+    fun calendario(): Flow<CalendarioQuincenas> = adelantoDao.observarTodos().map { adelantos ->
+        CalendarioQuincenas(
+            adelantos.associate { Quincena(it.anio, it.mes, it.numero) to LocalDate.ofEpochDay(it.inicio) }
+        )
+    }
 
-    fun resumen(q: Quincena): Flow<ResumenQuincena> {
-        val desde = q.inicio.toEpochDay()
-        val hasta = q.fin.toEpochDay()
+    /** Hace que la quincena empiece en [fecha], por ejemplo cuando el pago llega antes. */
+    suspend fun adelantarQuincena(q: Quincena, fecha: LocalDate) {
+        adelantoDao.guardar(AdelantoQuincena(q.anio, q.mes, q.numero, fecha.toEpochDay()))
+    }
+
+    suspend fun quitarAdelanto(q: Quincena) {
+        adelantoDao.eliminar(q.anio, q.mes, q.numero)
+    }
+
+    fun movimientos(q: Quincena, cal: CalendarioQuincenas): Flow<List<MovimientoConCategoria>> =
+        movimientoDao.observarEnRango(cal.inicio(q).toEpochDay(), cal.fin(q).toEpochDay())
+
+    fun resumen(q: Quincena, cal: CalendarioQuincenas): Flow<ResumenQuincena> {
+        val desde = cal.inicio(q).toEpochDay()
+        val hasta = cal.fin(q).toEpochDay()
         return combine(
             movimientoDao.observarTotal(TipoMovimiento.INGRESO, desde, hasta),
             movimientoDao.observarTotal(TipoMovimiento.GASTO, desde, hasta)
         ) { ingresos, gastos -> ResumenQuincena(ingresos, gastos) }
     }
 
-    /** Obligaciones y cuotas de deuda que vencen en la quincena, marcando cuáles ya se pagaron. */
-    fun pagosDeQuincena(q: Quincena): Flow<List<PagoPendiente>> {
-        val desde = q.inicio.toEpochDay()
-        val hasta = q.fin.toEpochDay()
+    /**
+     * Obligaciones y cuotas de deuda que vencen en la quincena, marcando cuáles ya se pagaron.
+     * Qué pago es de qué quincena se decide por fechas de calendario; si ya se pagó, por las reales.
+     */
+    fun pagosDeQuincena(q: Quincena, cal: CalendarioQuincenas): Flow<List<PagoPendiente>> {
+        val inicio = cal.inicio(q)
+        val fin = cal.fin(q)
+        val desde = inicio.toEpochDay()
+        val hasta = fin.toEpochDay()
         return combine(
             obligacionDao.observarActivas(),
             deudaDao.observarActivas(),
@@ -65,6 +90,8 @@ class GastosRepository(private val db: AppDatabase) {
                     montoCentavos = o.montoCentavos,
                     vence = vence,
                     pagado = o.id in obligacionesPagadas,
+                    inicioQuincena = inicio,
+                    finQuincena = fin,
                     categoriaNombre = categoriaPorId[o.categoriaId]?.nombre,
                     categoriaIcono = categoriaPorId[o.categoriaId]?.icono
                 )
@@ -79,6 +106,8 @@ class GastosRepository(private val db: AppDatabase) {
                     montoCentavos = d.pagoMinimoCentavos.coerceAtMost(d.saldoCentavos),
                     vence = vence,
                     pagado = d.id in deudasPagadas,
+                    inicioQuincena = inicio,
+                    finQuincena = fin,
                     categoriaNombre = AppDatabase.CATEGORIA_DEUDAS
                 )
             }
@@ -121,8 +150,40 @@ class GastosRepository(private val db: AppDatabase) {
         ) {
             return@withTransaction false
         }
-        movimientoDao.eliminar(movimiento)
+        eliminarConEfectos(movimiento)
         true
+    }
+
+    /**
+     * Deshace el pago de una obligación o deuda en su quincena: borra el gasto y, si es una deuda,
+     * le devuelve el monto al saldo. Todo en una transacción.
+     */
+    suspend fun quitarPago(pago: PagoPendiente) {
+        val desde = pago.inicioQuincena.toEpochDay()
+        val hasta = pago.finQuincena.toEpochDay()
+        db.withTransaction {
+            val gastos = when (pago.origen) {
+                OrigenPago.OBLIGACION -> movimientoDao.pagosDeObligacion(pago.refId, desde, hasta)
+                OrigenPago.DEUDA -> movimientoDao.pagosDeDeuda(pago.refId, desde, hasta)
+            }
+            gastos.forEach { eliminarConEfectos(it) }
+        }
+    }
+
+    /**
+     * Borra un movimiento. Si pagaba una deuda, el saldo vuelve a subir y, si la deuda había
+     * quedado saldada, se reactiva. Llamar dentro de una transacción.
+     */
+    private suspend fun eliminarConEfectos(movimiento: Movimiento) {
+        movimiento.deudaId?.let { deudaDao.obtener(it) }?.let { deuda ->
+            deudaDao.actualizar(
+                deuda.copy(
+                    saldoCentavos = deuda.saldoCentavos + movimiento.montoCentavos,
+                    activa = deuda.activa || deuda.saldoCentavos == 0L
+                )
+            )
+        }
+        movimientoDao.eliminar(movimiento)
     }
 
     // ---------- Metas ----------

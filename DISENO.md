@@ -57,7 +57,7 @@ Seguir el modo del sistema con `isSystemInDarkTheme()`. Desactivar el color din�
 
 | Estilo | Uso | Tamaño / peso |
 |---|---|---|
-| `montoHero` | Disponible después de pagos | 40sp / ExtraBold |
+| `montoHero` | Disponible de la quincena | 40sp / ExtraBold |
 | `tituloPantalla` | "Mis gastos", "Deudas" | 28sp / ExtraBold |
 | `tituloSeccion` | "Pagos de esta quincena" | 15sp / SemiBold, `textoSecundario` |
 | `cuerpo` | Nombres de movimientos | 16sp / Medium |
@@ -117,7 +117,7 @@ Los íconos son de `material-icons-extended` (agregar la dependencia), en estilo
 1. **Barra superior**: título "Mis gastos" (`tituloPantalla`) sobre el fondo, sin contenedor. Al hacer scroll se vuelve vidrio con Haze y el título se reduce a 20sp.
 2. **Selector de quincena**: fila simple con flechas y la etiqueta centrada. "Ir a la actual" como texto `acento` pequeño.
 3. **Tarjeta de resumen** → `SuperficieVidrio` (el protagonista):
-   - "Disponible después de pagos" (`detalle`) y el monto (`montoHero`). Si es negativo, va en `gasto`.
+   - "Disponible" (`detalle`) y el monto (`montoHero`): ingresos menos gastos; los pagos pendientes no restan hasta pagarse. Si es negativo, va en `gasto`.
    - Barra de progreso fina (6dp, cápsula): porción gastada del ingreso de la quincena, en `acento`. Si supera el 100%, en `gasto`.
    - Tres columnas iguales: Ingresos / Gastos / Pendiente, con etiqueta pequeña y monto en su color semántico.
 4. **Navegación**: barra inferior de vidrio con Inicio, Deudas, Fijos y Metas (ícono y etiqueta; la activa en `acento` con indicador al 15%). Se oculta en formularios.

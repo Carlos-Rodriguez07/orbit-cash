@@ -95,6 +95,7 @@ fun InicioScreen(
     val estado by vm.uiState.collectAsStateWithLifecycle()
     val aviso by vm.aviso.collectAsStateWithLifecycle()
     var aEliminar by remember { mutableStateOf<MovimientoConCategoria?>(null) }
+    var aQuitar by remember { mutableStateOf<PagoPendiente?>(null) }
 
     ContenidoInicio(
         estado = estado,
@@ -102,7 +103,10 @@ fun InicioScreen(
         onAnterior = vm::quincenaAnterior,
         onSiguiente = vm::quincenaSiguiente,
         onHoy = vm::irAQuincenaActual,
+        onIniciarHoy = vm::iniciarHoy,
+        onDeshacerAdelanto = vm::deshacerAdelanto,
         onPagar = vm::pagar,
+        onQuitarPago = { aQuitar = it },
         onEliminar = { aEliminar = it },
         onEditar = onEditarMovimiento
     )
@@ -115,7 +119,27 @@ fun InicioScreen(
             onCancelar = { aEliminar = null }
         ) {
             Text(
-                "\"${item.movimiento.descripcion}\" por ${Dinero.formatear(item.movimiento.montoCentavos)}",
+                "\"${item.movimiento.descripcion}\" por ${Dinero.formatear(item.movimiento.montoCentavos)}" +
+                    if (item.movimiento.deudaId != null) ". El saldo de la deuda vuelve a subir." else "",
+                style = EstilosTexto.cuerpo
+            )
+        }
+    }
+
+    aQuitar?.let { pago ->
+        DialogoVidrio(
+            titulo = "¿Quitar pago?",
+            textoConfirmar = "Quitar pago",
+            onConfirmar = { vm.quitarPago(pago); aQuitar = null },
+            onCancelar = { aQuitar = null }
+        ) {
+            Text(
+                "Se elimina el gasto de ${Dinero.formatear(pago.montoCentavos)} de \"${pago.nombre}\" " +
+                    if (pago.origen == OrigenPago.DEUDA) {
+                        "y el saldo de la deuda vuelve a subir."
+                    } else {
+                        "y vuelve a quedar pendiente."
+                    },
                 style = EstilosTexto.cuerpo
             )
         }
@@ -140,7 +164,10 @@ private fun ContenidoInicio(
     onAnterior: () -> Unit,
     onSiguiente: () -> Unit,
     onHoy: () -> Unit,
+    onIniciarHoy: () -> Unit,
+    onDeshacerAdelanto: () -> Unit,
     onPagar: (PagoPendiente) -> Unit,
+    onQuitarPago: (PagoPendiente) -> Unit,
     onEliminar: (MovimientoConCategoria) -> Unit,
     onEditar: (Long) -> Unit
 ) {
@@ -156,10 +183,10 @@ private fun ContenidoInicio(
             contentPadding = rellenoLista(relleno),
             verticalArrangement = Arrangement.spacedBy(SeparacionBloques)
         ) {
-            item { SelectorQuincena(estado.quincena, onAnterior, onSiguiente, onHoy) }
+            item { SelectorQuincena(estado, onAnterior, onSiguiente, onHoy, onIniciarHoy, onDeshacerAdelanto) }
             item { TarjetaResumen(estado) }
             item { TituloSeccion("Pagos de esta quincena") }
-            item { BloquePagos(estado.pagos, onPagar) }
+            item { BloquePagos(estado.pagos, onPagar, onQuitarPago) }
             item { TituloSeccion("Movimientos") }
             item { BloqueMovimientos(estado, onEliminar, onEditar) }
         }
@@ -168,10 +195,12 @@ private fun ContenidoInicio(
 
 @Composable
 private fun SelectorQuincena(
-    quincena: Quincena,
+    estado: InicioUiState,
     onAnterior: () -> Unit,
     onSiguiente: () -> Unit,
-    onHoy: () -> Unit
+    onHoy: () -> Unit,
+    onIniciarHoy: () -> Unit,
+    onDeshacerAdelanto: () -> Unit
 ) {
     val t = LocalTokens.current
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -183,19 +212,18 @@ private fun SelectorQuincena(
             )
         }
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(quincena.etiqueta(), style = EstilosTexto.cuerpo, color = t.textoPrincipal)
-            TextoDetalle(quincena.rango())
-            if (quincena != Quincena.actual()) {
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(percent = 50))
-                        .clickable(role = Role.Button, onClick = onHoy)
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Ir a la actual", style = EstilosTexto.detalle, color = t.acento)
-                }
+            Text(estado.quincena.etiqueta(), style = EstilosTexto.cuerpo, color = t.textoPrincipal)
+            TextoDetalle(estado.rango)
+            if (estado.puedeIniciarHoy) {
+                // Cuando el pago llega antes (feriado, Semana Santa, adelanto de la empresa).
+                TextoDetalle("¿Ya te pagaron?")
+                ChipAccion("Iniciar esta quincena hoy", onIniciarHoy)
+            }
+            if (estado.adelantoManual) {
+                EnlaceAccion("Deshacer inicio adelantado", onDeshacerAdelanto)
+            }
+            if (!estado.esActual) {
+                EnlaceAccion("Ir a la actual", onHoy)
             }
         }
         IconButton(onClick = onSiguiente) {
@@ -209,10 +237,24 @@ private fun SelectorQuincena(
 }
 
 @Composable
+private fun EnlaceAccion(texto: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(texto, style = EstilosTexto.detalle, color = LocalTokens.current.acento)
+    }
+}
+
+@Composable
 private fun TarjetaResumen(estado: InicioUiState) {
     val t = LocalTokens.current
     SuperficieVidrio(Modifier.fillMaxWidth()) {
-        TextoDetalle("Disponible después de pagos")
+        TextoDetalle("Disponible")
         MontoAnimado(
             Dinero.formatear(estado.disponibleCentavos),
             color = if (estado.disponibleCentavos < 0) t.gasto else t.textoPrincipal,
@@ -253,7 +295,11 @@ private fun TituloSeccion(texto: String) {
 }
 
 @Composable
-private fun BloquePagos(pagos: List<PagoPendiente>, onPagar: (PagoPendiente) -> Unit) {
+private fun BloquePagos(
+    pagos: List<PagoPendiente>,
+    onPagar: (PagoPendiente) -> Unit,
+    onQuitarPago: (PagoPendiente) -> Unit
+) {
     if (pagos.isEmpty()) {
         EstadoVacio(Icons.Outlined.EventAvailable, "Nada por pagar en esta quincena")
         return
@@ -262,14 +308,14 @@ private fun BloquePagos(pagos: List<PagoPendiente>, onPagar: (PagoPendiente) -> 
         pagos.forEachIndexed { i, pago ->
             key(pago.origen, pago.refId) {
                 if (i > 0) DivisorFila()
-                FilaPago(pago, onPagar = { onPagar(pago) })
+                FilaPago(pago, onPagar = { onPagar(pago) }, onQuitarPago = { onQuitarPago(pago) })
             }
         }
     }
 }
 
 @Composable
-private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit) {
+private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: () -> Unit) {
     val t = LocalTokens.current
     val hoy = LocalDate.now()
     val vencido = !pago.pagado && pago.vence.isBefore(hoy)
@@ -291,8 +337,13 @@ private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit) {
         Column(horizontalAlignment = Alignment.End) {
             TextoMonto("-" + Dinero.formatear(pago.montoCentavos), color = t.gasto)
             if (pago.pagado) {
+                // Tocar "Pagado" permite deshacer el pago.
                 Row(
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .clickable(onClickLabel = "Quitar pago", role = Role.Button, onClick = onQuitarPago)
+                        .heightIn(min = 48.dp)
+                        .padding(start = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -303,6 +354,8 @@ private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit) {
                     )
                     Spacer(Modifier.width(4.dp))
                     TextoDetalle("Pagado", color = t.ingreso)
+                    Spacer(Modifier.width(8.dp))
+                    TextoDetalle("Quitar", color = t.acento)
                 }
             } else if (pago.sePuedePagar(hoy)) {
                 ChipAccion("Pagar", onPagar)
@@ -381,10 +434,19 @@ private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
 // ---------- Previews ----------
 
 private val estadoEjemplo = InicioUiState(
+    rango = "13–30 nov",
     resumen = ResumenQuincena(ingresosCentavos = 75_000, gastosCentavos = 32_450),
     pagos = listOf(
-        PagoPendiente(OrigenPago.DEUDA, 1, "Tarjeta BAC", 12_000, LocalDate.now().minusDays(1), false, "Deudas"),
-        PagoPendiente(OrigenPago.OBLIGACION, 2, "Internet", 3_500, LocalDate.now(), true, "Servicios")
+        PagoPendiente(
+            OrigenPago.DEUDA, 1, "Tarjeta BAC", 12_000, LocalDate.now().minusDays(1), false,
+            inicioQuincena = LocalDate.now().minusDays(5), finQuincena = LocalDate.now().plusDays(5),
+            categoriaNombre = "Deudas"
+        ),
+        PagoPendiente(
+            OrigenPago.OBLIGACION, 2, "Internet", 3_500, LocalDate.now(), true,
+            inicioQuincena = LocalDate.now().minusDays(5), finQuincena = LocalDate.now().plusDays(5),
+            categoriaNombre = "Servicios"
+        )
     ),
     movimientos = listOf(
         MovimientoConCategoria(
@@ -404,7 +466,7 @@ private val estadoEjemplo = InicioUiState(
 private fun PreviewInicio() {
     GastosTheme {
         RaizApp {
-            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {})
+            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

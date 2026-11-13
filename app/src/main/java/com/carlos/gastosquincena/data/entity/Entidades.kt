@@ -98,6 +98,15 @@ data class Meta(
     val icono: String                  // clave de BibliotecaIconos
 )
 
+/** Inicio adelantado a mano de una quincena (cuando el pago llega antes). [inicio] es epochDay. */
+@Entity(tableName = "adelantos_quincena", primaryKeys = ["anio", "mes", "numero"])
+data class AdelantoQuincena(
+    val anio: Int,
+    val mes: Int,
+    val numero: Int,
+    val inicio: Long
+)
+
 data class MetaConSaldo(
     @Embedded val meta: Meta,
     val saldoCentavos: Long

@@ -7,6 +7,7 @@ import java.util.Locale
 
 /**
  * Una quincena del mes: la 1.ª va del día 1 al 15 y la 2.ª del 16 al último día.
+ * Estas son las fechas de calendario; las reales, con pagos adelantados, las da [CalendarioQuincenas].
  */
 data class Quincena(val anio: Int, val mes: Int, val numero: Int) {
 

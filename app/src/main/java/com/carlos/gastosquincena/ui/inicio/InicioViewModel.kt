@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.carlos.gastosquincena.GastosApp
 import com.carlos.gastosquincena.data.GastosRepository
 import com.carlos.gastosquincena.data.entity.MovimientoConCategoria
+import com.carlos.gastosquincena.domain.CalendarioQuincenas
 import com.carlos.gastosquincena.domain.PagoPendiente
 import com.carlos.gastosquincena.domain.Quincena
 import com.carlos.gastosquincena.domain.ResumenQuincena
@@ -21,9 +22,16 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 data class InicioUiState(
     val quincena: Quincena = Quincena.actual(),
+    /** Fechas reales, ej. "13–30 nov" si se adelantó. */
+    val rango: String = "",
+    val esActual: Boolean = true,
+    /** Es la quincena siguiente y todavía no empieza: se puede iniciar hoy si ya llegó el pago. */
+    val puedeIniciarHoy: Boolean = false,
+    val adelantoManual: Boolean = false,
     val resumen: ResumenQuincena = ResumenQuincena(0, 0),
     val pagos: List<PagoPendiente> = emptyList(),
     val movimientos: List<MovimientoConCategoria> = emptyList(),
@@ -32,8 +40,8 @@ data class InicioUiState(
     /** Lo que falta pagar de obligaciones y deudas en esta quincena. */
     val pendienteCentavos: Long get() = pagos.filterNot { it.pagado }.sumOf { it.montoCentavos }
 
-    /** Balance después de cubrir los pagos pendientes. */
-    val disponibleCentavos: Long get() = resumen.balanceCentavos - pendienteCentavos
+    /** Ingresos menos gastos. Los pagos pendientes no restan hasta que se pagan. */
+    val disponibleCentavos: Long get() = resumen.balanceCentavos
 
     /** Porción gastada del ingreso, solo para la barra: mayor que 1 si se gastó de más. */
     val fraccionGastada: Float get() = when {
@@ -46,26 +54,61 @@ data class InicioUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
 
-    private val quincena = MutableStateFlow(Quincena.actual())
+    /** Quincena elegida con las flechas; null = la actual según el calendario (con adelantos). */
+    private val seleccion = MutableStateFlow<Quincena?>(null)
 
-    val uiState: StateFlow<InicioUiState> = quincena
-        .flatMapLatest { q ->
+    val uiState: StateFlow<InicioUiState> = combine(repo.calendario(), seleccion, ::Pair)
+        .flatMapLatest { (cal, elegida) ->
+            val hoy = LocalDate.now()
+            val actual = cal.de(hoy)
+            val q = elegida ?: actual
             combine(
-                repo.resumen(q),
-                repo.pagosDeQuincena(q),
-                repo.movimientos(q)
+                repo.resumen(q, cal),
+                repo.pagosDeQuincena(q, cal),
+                repo.movimientos(q, cal)
             ) { resumen, pagos, movimientos ->
-                InicioUiState(q, resumen, pagos, movimientos, cargando = false)
+                InicioUiState(
+                    quincena = q,
+                    rango = cal.rango(q),
+                    esActual = q == actual,
+                    // Solo la quincena siguiente, en los días previos al pago y sin dejar vacía la actual.
+                    puedeIniciarHoy = q == actual.siguiente() &&
+                        hoy.isBefore(cal.inicio(q)) &&
+                        hoy.isAfter(cal.inicio(actual)) &&
+                        CalendarioQuincenas.adelantoPermitido(q, hoy),
+                    adelantoManual = cal.tieneAdelantoManual(q),
+                    resumen = resumen,
+                    pagos = pagos,
+                    movimientos = movimientos,
+                    cargando = false
+                )
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
 
-    fun quincenaAnterior() = quincena.update { it.anterior() }
-    fun quincenaSiguiente() = quincena.update { it.siguiente() }
-    fun irAQuincenaActual() = quincena.update { Quincena.actual() }
+    fun quincenaAnterior() = seleccion.update { uiState.value.quincena.anterior() }
+    fun quincenaSiguiente() = seleccion.update { uiState.value.quincena.siguiente() }
+    fun irAQuincenaActual() = seleccion.update { null }
+
+    /** La quincena que se está viendo empieza hoy; sigue seleccionada para ver el cambio. */
+    fun iniciarHoy() {
+        val q = uiState.value.quincena
+        seleccion.value = q
+        viewModelScope.launch { repo.adelantarQuincena(q, LocalDate.now()) }
+    }
+
+    fun deshacerAdelanto() {
+        val q = uiState.value.quincena
+        seleccion.value = q
+        viewModelScope.launch { repo.quitarAdelanto(q) }
+    }
 
     fun pagar(pago: PagoPendiente) {
         viewModelScope.launch { repo.registrarPago(pago) }
+    }
+
+    fun quitarPago(pago: PagoPendiente) {
+        viewModelScope.launch { repo.quitarPago(pago) }
     }
 
     private val _aviso = MutableStateFlow<String?>(null)
