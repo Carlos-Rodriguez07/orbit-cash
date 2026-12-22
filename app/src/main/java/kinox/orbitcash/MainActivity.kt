@@ -102,7 +102,7 @@ object Rutas {
 /** Secciones principales a los costados del botón +. Los formularios se abren encima y la ocultan. */
 private val DestinosIzquierda = listOf(
     DestinoBarra(Rutas.INICIO, "Inicio", Icons.Outlined.Home),
-    DestinoBarra(Rutas.MES, "Resumen del mes", Icons.Outlined.BarChart)
+    DestinoBarra(Rutas.MES, "Resumen", Icons.Outlined.BarChart)
 )
 private val DestinosDerecha = listOf(
     DestinoBarra(Rutas.METAS, "Metas", Icons.Outlined.Savings),

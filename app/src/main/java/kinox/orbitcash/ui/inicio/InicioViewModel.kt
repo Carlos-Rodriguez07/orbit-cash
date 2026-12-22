@@ -53,17 +53,6 @@ data class InicioUiState(
 
     /** Lo que de verdad se puede gastar: ingresos menos gastos y menos lo que falta por pagar. */
     val teQuedanCentavos: Long get() = resumen.balanceCentavos - pendienteCentavos
-
-    /** Porción del ingreso ya gastada o por pagar, solo para la barra: mayor que 1 si no alcanza. */
-    val fraccionUsada: Float
-        get() {
-            val usado = resumen.gastosCentavos + pendienteCentavos
-            return when {
-                resumen.ingresosCentavos > 0 -> usado.toFloat() / resumen.ingresosCentavos
-                usado > 0 -> Float.MAX_VALUE
-                else -> 0f
-            }
-        }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

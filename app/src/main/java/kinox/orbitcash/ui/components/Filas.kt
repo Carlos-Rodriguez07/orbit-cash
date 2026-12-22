@@ -77,18 +77,17 @@ private fun visualPrecargada(nombre: String?): VisualCategoria? = when (nombre) 
 
 private const val ALFA_CIRCULO = 0.15f
 
-/** Sangría del divisor: 20 de padding + 40 del círculo + 12 de separación. */
-private val SangriaDivisor = 72.dp
+/** Sangría del divisor: 20 de padding + 24 del ícono + 16 de separación. */
+private val SangriaDivisor = 60.dp
 
 @Composable
 fun IconoCategoria(visual: VisualCategoria, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .size(40.dp)
-            .gotaCristal(),
+            .size(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        Icon(visual.icono, contentDescription = null, tint = LocalTokens.current.icono, modifier = Modifier.size(20.dp))
+        Icon(visual.icono, contentDescription = null, tint = LocalTokens.current.icono, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -105,11 +104,11 @@ fun FilaLista(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconoCategoria(visual)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(titulo, style = EstilosTexto.cuerpo, color = t.textoPrincipal)
             detalle()

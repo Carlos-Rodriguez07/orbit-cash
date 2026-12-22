@@ -1,6 +1,7 @@
 package kinox.orbitcash.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -12,7 +13,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +33,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BarChart
@@ -50,43 +51,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.LocalTokens
 
-private val AltoPildora = 64.dp
-private val MargenInferior = 12.dp
-private val TamanoBotonCrear = 60.dp
-
-/** Cuánto sube el botón + por encima de la barra. */
-private val SalienteBoton = 18.dp
+private val AltoBarra = 68.dp
+private val TamanoBotonCrear = 50.dp
 
 /** Espacio que la barra ocupa sobre el contenido, sin contar la barra del sistema. */
-val EspacioBarraNavegacion = AltoPildora + MargenInferior + SalienteBoton
+val EspacioBarraNavegacion = AltoBarra
 
 private val FormaPildora = RoundedCornerShape(percent = 50)
 private val AnchoMenu = 272.dp
-private const val ALFA_INDICADOR = 0.15f
 
 /** Retraso entre una opción del menú y la siguiente, para que aparezcan en cascada. */
 private const val ESCALONADO_MS = 45
 
+/** [etiqueta] se ve debajo del ícono: debe ser corta. */
 data class DestinoBarra(val ruta: String, val etiqueta: String, val icono: ImageVector)
 
 data class AccionCrear(val etiqueta: String, val icono: ImageVector, val onClick: () -> Unit)
 
 /**
- * Píldora de vidrio flotante: secciones principales a los costados y un botón + al centro que abre
+ * Barra fija: secciones principales a los costados, con su nombre, y un botón + al centro que abre
  * el menú de creación. Las acciones van de arriba hacia abajo; la última queda junto al botón.
  */
 @Composable
@@ -100,13 +93,8 @@ fun BarraNavegacion(
     acciones: List<AccionCrear>,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(bottom = MargenInferior),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    val t = LocalTokens.current
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         MenuCrear(
             abierto = menuAbierto,
             acciones = acciones,
@@ -115,18 +103,14 @@ fun BarraNavegacion(
                 accion.onClick()
             }
         )
-        Spacer(Modifier.height(SalienteBoton + 12.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
+        Spacer(Modifier.height(16.dp))
+        Column(Modifier.fillMaxWidth().background(t.fondo)) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(t.divisor))
             Row(
                 modifier = Modifier
+                    .navigationBarsPadding()
                     .fillMaxWidth()
-                    .height(AltoPildora)
-                    .materialVidrio(FormaPildora)
+                    .height(AltoBarra - 1.dp)
                     .padding(horizontal = 8.dp)
                     .selectableGroup(),
                 verticalAlignment = Alignment.CenterVertically
@@ -134,21 +118,19 @@ fun BarraNavegacion(
                 izquierda.forEach { destino ->
                     ItemBarra(destino, destino.ruta == seleccionada, { onSeleccionar(destino) }, Modifier.weight(1f))
                 }
-                Spacer(Modifier.width(TamanoBotonCrear + 16.dp))
+                BotonCrear(
+                    abierto = menuAbierto,
+                    onClick = onAlternarMenu,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
                 derecha.forEach { destino ->
                     ItemBarra(destino, destino.ruta == seleccionada, { onSeleccionar(destino) }, Modifier.weight(1f))
                 }
             }
-            BotonCrear(
-                abierto = menuAbierto,
-                onClick = onAlternarMenu,
-                modifier = Modifier.offset(y = -SalienteBoton)
-            )
         }
     }
 }
 
-/** El indicador aparece con un rebote suave y el ícono crece un poco al seleccionarse. */
 @Composable
 private fun ItemBarra(
     destino: DestinoBarra,
@@ -157,50 +139,32 @@ private fun ItemBarra(
     modifier: Modifier = Modifier
 ) {
     val t = LocalTokens.current
-    val progreso by animateFloatAsState(
-        targetValue = if (seleccionado) 1f else 0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "seleccion"
-    )
-    val visible = progreso.coerceIn(0f, 1f)
-    Box(
+    val color by animateColorAsState(if (seleccionado) t.acento else t.textoSecundario, label = "seleccion")
+    Column(
         modifier = modifier
-            .height(AltoPildora)
+            .height(AltoBarra)
             .selectable(
                 selected = seleccionado,
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = false, radius = 28.dp),
+                indication = ripple(bounded = false, radius = 32.dp),
                 role = Role.Tab,
                 onClick = onClick
-            )
-            .semantics { contentDescription = destino.etiqueta },
-        contentAlignment = Alignment.Center
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
     ) {
-        Box(
-            Modifier
-                .size(width = 52.dp, height = 40.dp)
-                .graphicsLayer {
-                    scaleX = 0.6f + 0.4f * progreso
-                    scaleY = 0.6f + 0.4f * progreso
-                    alpha = visible
-                }
-                .background(t.acento.copy(alpha = ALFA_INDICADOR), CircleShape)
-        )
-        Icon(
-            destino.icono,
-            contentDescription = null,
-            tint = lerp(t.textoSecundario, t.acento, visible),
-            modifier = Modifier
-                .size(24.dp)
-                .graphicsLayer {
-                    scaleX = 1f + 0.12f * progreso
-                    scaleY = 1f + 0.12f * progreso
-                }
+        Icon(destino.icono, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+        // Se encoge antes que cortarse: el nombre es lo que explica el ícono.
+        BasicText(
+            destino.etiqueta,
+            style = EstilosTexto.detalle.copy(color = color),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp)
         )
     }
 }
 
-/** Círculo de acento con brillo; el + gira hasta convertirse en una × al abrir el menú. */
+/** Círculo de acento; el + gira hasta convertirse en una × al abrir el menú. */
 @Composable
 private fun BotonCrear(abierto: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
@@ -223,10 +187,8 @@ private fun BotonCrear(abierto: Boolean, onClick: () -> Unit, modifier: Modifier
                 scaleX = escala
                 scaleY = escala
             }
-            .shadow(16.dp, CircleShape, ambientColor = t.acento, spotColor = t.acento)
             .clip(CircleShape)
             .background(t.acento)
-            .border(1.dp, Brush.verticalGradient(listOf(t.vidrioBordeArriba, Color.Transparent)), CircleShape)
             .clickable(
                 interactionSource = interaccion,
                 indication = ripple(color = t.sobreAcento),
@@ -240,7 +202,7 @@ private fun BotonCrear(abierto: Boolean, onClick: () -> Unit, modifier: Modifier
             contentDescription = if (abierto) "Cerrar menú" else "Crear",
             tint = t.sobreAcento,
             modifier = Modifier
-                .size(30.dp)
+                .size(28.dp)
                 .graphicsLayer { rotationZ = giro }
         )
     }

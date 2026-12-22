@@ -77,8 +77,23 @@ class ContrasteTokensTest {
     }
 
     @Test
-    fun `el icono se distingue dentro de la gota`() = verificar("ícono") { t ->
-        listOf(t.gotaLuz, t.gotaSombra).map { t.icono to it.compositeOver(t.superficiePlana) }
+    fun `el icono se distingue sobre la tarjeta`() = verificar("ícono") { t -> listOf(t.icono to t.superficiePlana) }
+
+    @Test
+    fun `los textos de la cabecera se leen sobre la luz`() = verificar("luz") { t ->
+        // La luz se apaga hacia el fondo y en la esquina se le suma el reflejo.
+        val fondos = listOf(t.luz, t.luzFalta).flatMap { luz ->
+            listOf(1f, 0.85f, 0.38f, 0f).map { luz.copy(alpha = it).compositeOver(t.fondo) }
+        }
+        fondos.flatMap { listOf(t.textoPrincipal to it, t.sobreLuz to it) } +
+            fondos.map { t.textoPrincipal to t.luzReflejo.compositeOver(it) }
+    }
+
+    @Test
+    fun `las tarjetas de pago cumplen AA`() = verificar("tarjeta") { _ ->
+        listOf(TarjetasPago.ConTiempo, TarjetasPago.Pronto, TarjetasPago.Vencido).flatMap {
+            listOf(it.texto to it.arriba, it.texto to it.abajo, Color.White to it.texto)
+        }
     }
 
     @Test

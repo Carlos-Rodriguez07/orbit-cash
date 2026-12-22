@@ -13,7 +13,6 @@ class InicioUiStateTest {
     fun `lo pendiente ya no cuenta como dinero que te queda`() {
         val estado = InicioUiState(resumen = ResumenPeriodo(50_000, 10_000), pagos = listOf(pago(15_000)))
         assertEquals(25_000L, estado.teQuedanCentavos)
-        assertEquals(0.5f, estado.fraccionUsada)
     }
 
     @Test
@@ -23,7 +22,6 @@ class InicioUiStateTest {
             resumen = ResumenPeriodo(50_000, 25_000), pagos = listOf(pago(15_000).copy(pagado = true))
         )
         assertEquals(antes.teQuedanCentavos, despues.teQuedanCentavos)
-        assertEquals(antes.fraccionUsada, despues.fraccionUsada)
     }
 
     @Test

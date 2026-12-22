@@ -28,9 +28,11 @@ data class TokensColor(
     val gasto: Color,
     val pendiente: Color,
     val icono: Color,
-    /** Gota de los íconos: es transparente, solo se dibujan su luz y su sombra. */
-    val gotaLuz: Color,
-    val gotaSombra: Color
+    /** Luz de la cabecera de Inicio, su reflejo en la esquina y el color que toma si no alcanza. */
+    val luz: Color,
+    val luzReflejo: Color,
+    val luzFalta: Color,
+    val sobreLuz: Color
 )
 
 private fun blanco(alfa: Float) = Color.White.copy(alpha = alfa)
@@ -59,8 +61,10 @@ val TokensClaros = TokensColor(
     gasto = Color(0xFFA83236),
     pendiente = Color(0xFF7D4E10),
     icono = Color(0xFF46524D),
-    gotaLuz = Color.White,
-    gotaSombra = Color(0xFF1E3029).copy(alpha = 0.16f)
+    luz = Color(0xFF8FD0B8),
+    luzReflejo = Color(0xFFFE9F87).copy(alpha = 0.50f),
+    luzFalta = Color(0xFFFDB3A6),
+    sobreLuz = Color(0xFF34463F)
 )
 
 val TokensOscuros = TokensColor(
@@ -88,8 +92,21 @@ val TokensOscuros = TokensColor(
     gasto = Color(0xFFFF9190),
     pendiente = Color(0xFFF5D3A2),
     icono = Color(0xFFD5DEDA),
-    gotaLuz = blanco(0.26f),
-    gotaSombra = negro(0.38f)
+    luz = Color(0xFF1F6E56),
+    luzReflejo = Color(0xFFFE9F87).copy(alpha = 0.22f),
+    luzFalta = Color(0xFF8A3534),
+    sobreLuz = Color(0xFFE6F4EE)
 )
 
 val LocalTokens = staticCompositionLocalOf { TokensOscuros }
+
+/** Tarjeta de un pago: degradado de fondo y color del texto, que también es el fondo de su botón. */
+@Immutable
+data class ColoresTarjeta(val arriba: Color, val abajo: Color, val texto: Color)
+
+/** Iguales en ambos modos: son los colores de la paleta tal cual, con texto oscuro encima. */
+object TarjetasPago {
+    val ConTiempo = ColoresTarjeta(Color(0xFF8ACFB5), Color(0xFF62B296), Color(0xFF0B2A21))
+    val Pronto = ColoresTarjeta(Color(0xFFF8DEB8), Color(0xFFEFC38A), Color(0xFF3D270B))
+    val Vencido = ColoresTarjeta(Color(0xFFFE9F87), Color(0xFFFA7877), Color(0xFF3F0C0C))
+}

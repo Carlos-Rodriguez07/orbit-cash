@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -47,7 +48,7 @@ import kinox.orbitcash.ui.theme.GastosTheme
 import kinox.orbitcash.ui.theme.LocalTokens
 
 private val TamanoTituloCompacto = 20.sp
-private val MargenPantalla = 20.dp
+internal val MargenPantalla = 20.dp
 
 /** Alto que ocupa la barra inferior sobre el contenido; 0 en pantallas sin barra (formularios). */
 val LocalEspacioBarraInferior = compositionLocalOf { 0.dp }
@@ -59,6 +60,8 @@ fun BarraSuperior(
     onVolver: (() -> Unit)? = null,
     conVidrio: Boolean = false,
     modifier: Modifier = Modifier,
+    /** Reemplaza al título, por ejemplo con un selector. */
+    enLugarDelTitulo: (@Composable RowScope.() -> Unit)? = null,
     accion: @Composable () -> Unit = {}
 ) {
     val t = LocalTokens.current
@@ -89,7 +92,7 @@ fun BarraSuperior(
                     )
                 }
             }
-            Text(
+            if (enLugarDelTitulo != null) enLugarDelTitulo() else Text(
                 titulo,
                 color = t.textoPrincipal,
                 maxLines = 1,
@@ -110,6 +113,7 @@ fun PantallaApp(
     titulo: String,
     onVolver: (() -> Unit)? = null,
     conVidrio: Boolean = false,
+    enLugarDelTitulo: (@Composable RowScope.() -> Unit)? = null,
     accion: @Composable () -> Unit = {},
     fab: (@Composable () -> Unit)? = null,
     avisoInferior: @Composable () -> Unit = {},
@@ -120,7 +124,7 @@ fun PantallaApp(
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = t.textoPrincipal,
-        topBar = { BarraSuperior(titulo, onVolver, conVidrio, accion = accion) },
+        topBar = { BarraSuperior(titulo, onVolver, conVidrio, enLugarDelTitulo = enLugarDelTitulo, accion = accion) },
         floatingActionButton = {
             // Sin FAB no se emite nada: un hueco vacío empujaría hacia arriba el aviso inferior.
             if (fab != null) Box(Modifier.padding(bottom = LocalEspacioBarraInferior.current)) { fab() }
