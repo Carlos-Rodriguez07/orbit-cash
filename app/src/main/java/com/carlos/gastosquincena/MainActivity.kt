@@ -55,6 +55,7 @@ import com.carlos.gastosquincena.ui.deuda.DeudasScreen
 import com.carlos.gastosquincena.ui.inicio.InicioScreen
 import com.carlos.gastosquincena.ui.mas.MasScreen
 import com.carlos.gastosquincena.ui.mas.PeriodoScreen
+import com.carlos.gastosquincena.ui.mas.RecordatoriosScreen
 import com.carlos.gastosquincena.ui.mes.ResumenMesScreen
 import com.carlos.gastosquincena.ui.meta.MetaFormScreen
 import com.carlos.gastosquincena.ui.meta.MetasScreen
@@ -72,6 +73,7 @@ object Rutas {
     const val MES = "mes"
     const val MAS = "mas"
     const val PERIODO = "periodo"
+    const val RECORDATORIOS = "recordatorios"
     const val RESPALDO = "respaldo"
 
     const val ARG_ID = "id"
@@ -177,8 +179,12 @@ class MainActivity : ComponentActivity() {
                                         onVolver = { nav.popBackStack() },
                                         onAbrirPeriodo = { nav.navigate(Rutas.PERIODO) },
                                         onAbrirPagosFijos = { nav.navigate(Rutas.OBLIGACIONES) },
+                                        onAbrirRecordatorios = { nav.navigate(Rutas.RECORDATORIOS) },
                                         onAbrirRespaldo = { nav.navigate(Rutas.RESPALDO) }
                                     )
+                                }
+                                composable(Rutas.RECORDATORIOS) {
+                                    RecordatoriosScreen(onVolver = { nav.popBackStack() })
                                 }
                                 composable(Rutas.PERIODO) {
                                     PeriodoScreen(onVolver = { nav.popBackStack() })

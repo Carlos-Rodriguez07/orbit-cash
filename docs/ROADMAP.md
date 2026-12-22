@@ -70,7 +70,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [x] `feat: canal de notificaciones y permiso (Android 13+)`
 - [x] `feat: revisión diaria de vencimientos con WorkManager`
 - [x] `feat: notificación de pago próximo y vencido (con acción "Pagar")`
-- [ ] `feat: ajustes de recordatorios (activar, hora, días antes)`
+- [x] `feat: ajustes de recordatorios (activar, hora, días antes)`
 
 ## Fase G · Primer uso
 - [ ] `build: agregar Splash Screen API`

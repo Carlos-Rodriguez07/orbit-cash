@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EventRepeat
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -38,6 +39,7 @@ fun MasScreen(
     onVolver: () -> Unit,
     onAbrirPeriodo: () -> Unit,
     onAbrirPagosFijos: () -> Unit,
+    onAbrirRecordatorios: () -> Unit,
     onAbrirRespaldo: () -> Unit,
     vm: MasViewModel = viewModel(factory = MasViewModel.Factory)
 ) {
@@ -61,6 +63,11 @@ fun MasScreen(
                         DivisorFila()
                         FilaAjuste(
                             Icons.Outlined.EventRepeat, "Pagos fijos", "Luz, internet, alquiler…", onAbrirPagosFijos
+                        )
+                        DivisorFila()
+                        FilaAjuste(
+                            Icons.Outlined.Notifications, "Recordatorios", actuales.recordatorios.descripcion(),
+                            onAbrirRecordatorios
                         )
                         DivisorFila()
                         FilaAjuste(
