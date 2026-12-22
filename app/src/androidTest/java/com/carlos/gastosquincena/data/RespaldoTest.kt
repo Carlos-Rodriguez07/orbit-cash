@@ -1,0 +1,85 @@
+package com.carlos.gastosquincena.data
+
+import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.carlos.gastosquincena.data.entity.Movimiento
+import com.carlos.gastosquincena.data.entity.TipoMovimiento
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+@RunWith(AndroidJUnit4::class)
+class RespaldoTest {
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val copia = File(context.cacheDir, "copia-prueba.db")
+    private lateinit var db: AppDatabase
+
+    @Before
+    fun abrir() {
+        context.deleteDatabase(NOMBRE)
+        db = Room.databaseBuilder(context, AppDatabase::class.java, NOMBRE)
+            .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+            .build()
+    }
+
+    @After
+    fun cerrar() {
+        db.close()
+        context.deleteDatabase(NOMBRE)
+        copia.delete()
+    }
+
+    @Test
+    fun laCopiaIncluyeLoRecienGuardado() = runBlocking {
+        repeat(3) { guardar() }
+        assertTrue("La prueba necesita datos sin pasar al .db", File(rutaBase() + "-wal").length() > 0)
+
+        RespaldoRepository(context, db).exportar(Uri.fromFile(copia))
+
+        assertEquals(3L, movimientosEnLaCopia())
+    }
+
+    @Test
+    fun laCopiaQuedaSanaAunqueSeEsteEscribiendo() = runBlocking {
+        val escritura = launch(Dispatchers.IO) { repeat(200) { guardar() } }
+        RespaldoRepository(context, db).exportar(Uri.fromFile(copia))
+        escritura.join()
+
+        assertTrue(movimientosEnLaCopia() in 0L..200L)
+        assertEquals(200L, contar(db.openHelper.writableDatabase.path!!))
+    }
+
+    private suspend fun guardar() = db.movimientoDao().insertar(
+        Movimiento(
+            tipo = TipoMovimiento.GASTO, montoCentavos = 300, descripcion = "Café",
+            fecha = 20_000, categoriaId = null
+        )
+    )
+
+    private fun rutaBase() = context.getDatabasePath(NOMBRE).path
+
+    private fun movimientosEnLaCopia(): Long = contar(copia.path)
+
+    private fun contar(ruta: String): Long =
+        SQLiteDatabase.openDatabase(ruta, null, SQLiteDatabase.OPEN_READWRITE).use { abierta ->
+            assertTrue(abierta.isDatabaseIntegrityOk)
+            assertEquals(4, abierta.version)
+            abierta.compileStatement("SELECT COUNT(*) FROM movimientos").use { it.simpleQueryForLong() }
+        }
+
+    private companion object {
+        const val NOMBRE = "respaldo-prueba.db"
+    }
+}
