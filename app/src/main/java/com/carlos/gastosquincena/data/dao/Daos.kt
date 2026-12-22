@@ -57,6 +57,15 @@ interface MovimientoDao {
     @Delete
     suspend fun eliminar(movimiento: Movimiento)
 
+    /** true si el usuario ya ha guardado algo, sea lo que sea. */
+    @Query(
+        """
+        SELECT EXISTS(SELECT 1 FROM movimientos) OR EXISTS(SELECT 1 FROM deudas)
+            OR EXISTS(SELECT 1 FROM obligaciones) OR EXISTS(SELECT 1 FROM metas)
+        """
+    )
+    suspend fun hayDatos(): Boolean
+
     @Query("SELECT * FROM movimientos WHERE id = :id")
     suspend fun obtener(id: Long): Movimiento?
 

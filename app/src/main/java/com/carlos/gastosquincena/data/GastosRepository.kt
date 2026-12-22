@@ -49,6 +49,8 @@ class GastosRepository(
     fun categorias(tipo: TipoMovimiento, hoy: LocalDate = LocalDate.now()): Flow<List<Categoria>> =
         categoriaDao.observarPorUso(tipo, hoy.minusDays(DIAS_DE_USO).toEpochDay())
 
+    suspend fun hayDatos(): Boolean = movimientoDao.hayDatos()
+
     suspend fun categoriaPorNombre(nombre: String): Categoria? = categoriaDao.buscarPorNombre(nombre)
 
     suspend fun nombreDeCategoria(id: Long): String = categoriaDao.obtener(id)?.nombre ?: "Sin descripción"

@@ -5,29 +5,52 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.carlos.gastosquincena.data.GastosRepository
 import com.carlos.gastosquincena.data.PreferenciasRepository
-import kotlinx.coroutines.flow.SharingStarted
+import com.carlos.gastosquincena.domain.Pista
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Decide si la app abre en la bienvenida o en Inicio. */
-class ArranqueViewModel(private val ajustes: PreferenciasRepository) : ViewModel() {
+class ArranqueViewModel(
+    private val ajustes: PreferenciasRepository,
+    private val repo: GastosRepository
+) : ViewModel() {
 
-    /** null mientras se leen los ajustes: la pantalla de apertura sigue a la vista. */
-    val esPrimerUso: StateFlow<Boolean?> = ajustes.preferencias
-        .map { !it.onboardingCompletado }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val _esPrimerUso = MutableStateFlow<Boolean?>(null)
+
+    /** null mientras se averigua: la pantalla de apertura sigue a la vista. */
+    val esPrimerUso: StateFlow<Boolean?> = _esPrimerUso.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val completado = ajustes.preferencias.first().onboardingCompletado
+            // Quien ya usaba la app o restauró una copia tiene datos: no necesita la bienvenida.
+            if (!completado && repo.hayDatos()) {
+                ajustes.marcarPistaVista(Pista.PRIMER_GASTO)
+                ajustes.guardarOnboardingCompletado(true)
+                _esPrimerUso.value = false
+            } else {
+                _esPrimerUso.value = !completado
+            }
+        }
+    }
 
     fun terminarBienvenida() {
-        viewModelScope.launch { ajustes.guardarOnboardingCompletado(true) }
+        viewModelScope.launch {
+            ajustes.guardarOnboardingCompletado(true)
+            _esPrimerUso.value = false
+        }
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                ArranqueViewModel((this[APPLICATION_KEY] as GastosApp).preferencias)
+                val app = this[APPLICATION_KEY] as GastosApp
+                ArranqueViewModel(app.preferencias, app.repositorio)
             }
         }
     }

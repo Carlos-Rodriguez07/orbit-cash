@@ -79,7 +79,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [x] `feat: ingreso habitual y primer pago fijo (opcionales)`
 - [x] `feat: pistas en contexto que aparecen una sola vez`
 - [x] `feat: "Ver tutorial de nuevo" en Más`
-- [ ] `fix: usuarios con datos existentes no ven la bienvenida`
+- [x] `fix: usuarios con datos existentes no ven la bienvenida`
 
 ## Fase H · Extras rápidos (propuestos, pendientes de aprobar)
 - [ ] `feat: atajo en el ícono de la app ("Registrar gasto")`

@@ -9,6 +9,7 @@ Se agrega una línea al terminar cada fase de `docs/ROADMAP.md`.
 - Fase D: periodo quincenal o mensual con días de pago propios, y pantalla Más
 - Fase E: "Te quedan" en Inicio, actividad por día, registro rápido con teclado grande y categorías más usadas primero
 - Fase F: recordatorios de pagos próximos y vencidos, con botón "Pagar" en la notificación
+- Fase G: bienvenida con configuración inicial, pistas en Inicio y tutorial desde Más
 
 ## 0.1.0 — base antes de la hoja de ruta
 - Resumen por quincena, con inicio según el día de pago y adelanto manual

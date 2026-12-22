@@ -32,6 +32,16 @@ class PagosDelPeriodoTest {
     fun cerrar() = db.close()
 
     @Test
+    fun unaBaseNuevaNoTieneDatosYUnPagoFijoYaCuenta() = runBlocking {
+        assertEquals(false, repo.hayDatos())
+        db.obligacionDao().insertar(
+            Obligacion(nombre = "Luz", montoCentavos = 1, diaVencimiento = 1,
+                frecuencia = Frecuencia.MENSUAL, categoriaId = null)
+        )
+        assertEquals(true, repo.hayDatos())
+    }
+
+    @Test
     fun siVenceDosVecesCadaPagoSeMarcaYSeQuitaPorSeparado() = runBlocking {
         db.obligacionDao().insertar(
             Obligacion(nombre = "Gimnasio", montoCentavos = 1_000, diaVencimiento = 5,
