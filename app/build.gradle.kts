@@ -26,7 +26,18 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // Solo para las pruebas en el celular: se instala como una app aparte. Gradle desinstala la
+        // app probada al terminar, y con el id normal borraría los datos reales del usuario.
+        create("pruebas") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".pruebas"
+            matchingFallbacks += "debug"
+        }
     }
+    testBuildType = "pruebas"
+
+    // MigrationTestHelper lee de aquí los esquemas exportados por Room
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -38,6 +49,11 @@ android {
     buildFeatures {
         compose = true
     }
+}
+
+androidComponents {
+    // Las pruebas unitarias ya corren en debug y release
+    beforeVariants(selector().withBuildType("pruebas")) { it.enableUnitTest = false }
 }
 
 ksp {
@@ -70,4 +86,7 @@ dependencies {
 
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }

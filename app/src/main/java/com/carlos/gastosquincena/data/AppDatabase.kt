@@ -99,6 +99,8 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRACIONES = arrayOf(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+
         @Volatile
         private var instancia: AppDatabase? = null
 
@@ -109,7 +111,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gastos_quincena.db"
                 )
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+                    .addMigrations(*MIGRACIONES)
                     .addCallback(precargarCategorias)
                     .build()
                     .also { instancia = it }
