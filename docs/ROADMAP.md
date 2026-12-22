@@ -34,7 +34,7 @@ Detalle de cada función y principios de UX: ver `docs/PLAN.md` (o el plan del P
 ## Fase B · Editar y ocultar
 - [x] `feat: abrir un movimiento en modo edición (ruta con id opcional)`
 - [x] `feat: guardar cambios de un movimiento`
-- [ ] `refactor: extraer a domain/ el ajuste de saldo de deuda` + pruebas
+- [x] `refactor: extraer a domain/ el ajuste de saldo de deuda` + pruebas
 - [x] `feat: al eliminar un pago de deuda, ajustar el saldo` (editar pagos está bloqueado a propósito: ver CLAUDE.md)
 - [ ] `feat: "Deshacer" al borrar` (deslizar ya existe; hoy confirma con un diálogo)
 - [x] `feat: ocultar y reactivar deudas`

@@ -17,6 +17,8 @@ import com.carlos.gastosquincena.domain.OrigenPago
 import com.carlos.gastosquincena.domain.PagoPendiente
 import com.carlos.gastosquincena.domain.Quincena
 import com.carlos.gastosquincena.domain.ResumenQuincena
+import com.carlos.gastosquincena.domain.conPago
+import com.carlos.gastosquincena.domain.sinPago
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -181,12 +183,7 @@ class GastosRepository(private val db: AppDatabase) {
      */
     private suspend fun eliminarConEfectos(movimiento: Movimiento) {
         movimiento.deudaId?.let { deudaDao.obtener(it) }?.let { deuda ->
-            deudaDao.actualizar(
-                deuda.copy(
-                    saldoCentavos = deuda.saldoCentavos + movimiento.montoCentavos,
-                    activa = deuda.activa || deuda.saldoCentavos == 0L
-                )
-            )
+            deudaDao.actualizar(deuda.sinPago(movimiento.montoCentavos))
         }
         movimientoDao.eliminar(movimiento)
     }
@@ -326,8 +323,7 @@ class GastosRepository(private val db: AppDatabase) {
                             deudaId = deuda.id
                         )
                     )
-                    val nuevoSaldo = (deuda.saldoCentavos - pago.montoCentavos).coerceAtLeast(0)
-                    deudaDao.actualizar(deuda.copy(saldoCentavos = nuevoSaldo, activa = nuevoSaldo > 0))
+                    deudaDao.actualizar(deuda.conPago(pago.montoCentavos))
                 }
             }
         }
