@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 
 /** Punto único de acceso a los datos para los ViewModels. */
@@ -165,6 +167,23 @@ class GastosRepository(
     suspend fun obtenerObligacion(id: Long): Obligacion? = obligacionDao.obtener(id)
 
     // ---------- Escritura ----------
+
+    private val pagoDesdeAviso = Mutex()
+
+    /**
+     * Paga lo que vence en esa fecha solo si sigue pendiente: el aviso pudo quedar viejo o tocarse
+     * dos veces. Devuelve el pago hecho, o null si no había nada que pagar.
+     */
+    suspend fun pagarSiPendiente(
+        origen: OrigenPago,
+        refId: Long,
+        vence: LocalDate,
+        hoy: LocalDate = LocalDate.now()
+    ): PagoPendiente? = pagoDesdeAviso.withLock {
+        pagosCercanos(hoy)
+            .find { it.origen == origen && it.refId == refId && it.vence == vence && !it.pagado && it.sePuedePagar(hoy) }
+            ?.also { registrarPago(it, hoy) }
+    }
 
     suspend fun agregarCategoria(categoria: Categoria): Long = categoriaDao.insertar(categoria)
 

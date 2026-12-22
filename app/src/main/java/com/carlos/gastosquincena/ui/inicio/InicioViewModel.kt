@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.carlos.gastosquincena.GastosApp
+import com.carlos.gastosquincena.avisos.AvisosDePago
 import com.carlos.gastosquincena.data.GastosRepository
 import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.MovimientoConCategoria
@@ -62,7 +63,10 @@ data class InicioUiState(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
+class InicioViewModel(
+    private val repo: GastosRepository,
+    private val avisos: AvisosDePago
+) : ViewModel() {
 
     /** Quincena elegida con las flechas; null = la actual según el calendario (con adelantos). */
     private val seleccion = MutableStateFlow<Periodo?>(null)
@@ -117,7 +121,10 @@ class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
     fun pagar(pago: PagoPendiente) {
         // Deshacer después de volver a pagar dejaría el pago duplicado.
         olvidarBorrado()
-        viewModelScope.launch { repo.registrarPago(pago) }
+        viewModelScope.launch {
+            repo.registrarPago(pago)
+            avisos.quitar(pago)
+        }
     }
 
     fun quitarPago(pago: PagoPendiente) {
@@ -178,7 +185,8 @@ class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                InicioViewModel((this[APPLICATION_KEY] as GastosApp).repositorio)
+                val app = this[APPLICATION_KEY] as GastosApp
+                InicioViewModel(app.repositorio, app.avisos)
             }
         }
     }
