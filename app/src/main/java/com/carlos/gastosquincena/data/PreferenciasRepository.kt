@@ -8,7 +8,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.carlos.gastosquincena.domain.Pista
 import com.carlos.gastosquincena.domain.Recordatorios
 import com.carlos.gastosquincena.domain.TipoPeriodo
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +26,8 @@ data class Preferencias(
     val onboardingCompletado: Boolean = false,
     val ultimoRespaldo: Long? = null,   // epochDay; null si nunca se ha hecho un respaldo
     val tipoPeriodo: TipoPeriodo = TipoPeriodo.Quincenal(),
-    val recordatorios: Recordatorios = Recordatorios()
+    val recordatorios: Recordatorios = Recordatorios(),
+    val pistasVistas: Set<Pista> = emptySet()
 )
 
 /** Único punto de acceso a los ajustes. Los datos de dinero viven en Room, no aquí. */
@@ -38,6 +41,8 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
                 onboardingCompletado = guardadas[ONBOARDING_COMPLETADO] ?: false,
                 ultimoRespaldo = guardadas[ULTIMO_RESPALDO],
                 tipoPeriodo = leerTipoPeriodo(guardadas),
+                pistasVistas = guardadas[PISTAS_VISTAS].orEmpty()
+                    .mapNotNull { nombre -> Pista.entries.find { it.name == nombre } }.toSet(),
                 recordatorios = Recordatorios().let { base ->
                     Recordatorios(
                         activos = guardadas[RECORDATORIOS] ?: base.activos,
@@ -79,6 +84,10 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    suspend fun marcarPistaVista(pista: Pista) {
+        dataStore.edit { it[PISTAS_VISTAS] = it[PISTAS_VISTAS].orEmpty() + pista.name }
+    }
+
     /** Un solo día guardado es mensual; dos, quincenal. Si no son válidos se usa el de siempre. */
     private fun leerTipoPeriodo(guardadas: Preferences): TipoPeriodo {
         val dia1 = guardadas[DIA_PAGO_1]
@@ -94,6 +103,7 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         val RECORDATORIOS = booleanPreferencesKey("recordatorios")
         val RECORDATORIOS_HORA = intPreferencesKey("recordatorios_hora")
         val RECORDATORIOS_DIAS = intPreferencesKey("recordatorios_dias_antes")
+        val PISTAS_VISTAS = stringSetPreferencesKey("pistas_vistas")
         val DIA_PAGO_1 = intPreferencesKey("dia_pago_1")
         val DIA_PAGO_2 = intPreferencesKey("dia_pago_2")
         val ONBOARDING_COMPLETADO = booleanPreferencesKey("onboarding_completado")

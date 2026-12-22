@@ -8,12 +8,16 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.carlos.gastosquincena.GastosApp
 import com.carlos.gastosquincena.avisos.AvisosDePago
 import com.carlos.gastosquincena.data.GastosRepository
+import com.carlos.gastosquincena.data.PreferenciasRepository
 import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.MovimientoConCategoria
+import com.carlos.gastosquincena.data.entity.TipoMovimiento
 import com.carlos.gastosquincena.domain.CalendarioPeriodos
 import com.carlos.gastosquincena.domain.PagoPendiente
 import com.carlos.gastosquincena.domain.Periodo
+import com.carlos.gastosquincena.domain.Pista
 import com.carlos.gastosquincena.domain.ResumenPeriodo
+import com.carlos.gastosquincena.domain.pistaPara
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -65,7 +69,8 @@ data class InicioUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class InicioViewModel(
     private val repo: GastosRepository,
-    private val avisos: AvisosDePago
+    private val avisos: AvisosDePago,
+    private val ajustes: PreferenciasRepository
 ) : ViewModel() {
 
     /** Quincena elegida con las flechas; null = la actual según el calendario (con adelantos). */
@@ -100,6 +105,23 @@ class InicioViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
+
+    val pista: StateFlow<Pista?> = combine(uiState, ajustes.preferencias) { estado, preferencias ->
+        val hoy = LocalDate.now()
+        pistaPara(
+            // Un gasto anotado a mano, no un pago ni un aporte a una meta.
+            hayGastos = estado.movimientos.any {
+                val m = it.movimiento
+                m.tipo == TipoMovimiento.GASTO && m.deudaId == null && m.obligacionId == null && m.metaId == null
+            },
+            hayPagosPorHacer = estado.pagos.any { !it.pagado && it.sePuedePagar(hoy) },
+            vistas = preferencias.pistasVistas
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun cerrarPista(pista: Pista) {
+        viewModelScope.launch { ajustes.marcarPistaVista(pista) }
+    }
 
     fun periodoAnterior() = seleccion.update { uiState.value.periodo.anterior() }
     fun periodoSiguiente() = seleccion.update { uiState.value.periodo.siguiente() }
@@ -186,7 +208,7 @@ class InicioViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as GastosApp
-                InicioViewModel(app.repositorio, app.avisos)
+                InicioViewModel(app.repositorio, app.avisos, app.preferencias)
             }
         }
     }

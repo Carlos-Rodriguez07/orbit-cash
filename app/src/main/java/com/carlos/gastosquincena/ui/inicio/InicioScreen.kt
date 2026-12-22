@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,6 +67,7 @@ import com.carlos.gastosquincena.domain.Dinero
 import com.carlos.gastosquincena.domain.OrigenPago
 import com.carlos.gastosquincena.domain.PagoPendiente
 import com.carlos.gastosquincena.domain.Periodo
+import com.carlos.gastosquincena.domain.Pista
 import com.carlos.gastosquincena.domain.ResumenPeriodo
 import com.carlos.gastosquincena.domain.porDia
 import com.carlos.gastosquincena.domain.tituloDelDia
@@ -111,6 +113,7 @@ fun InicioScreen(
     vm: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
     val estado by vm.uiState.collectAsStateWithLifecycle()
+    val pista by vm.pista.collectAsStateWithLifecycle()
     val aviso by vm.aviso.collectAsStateWithLifecycle()
     val borrado by vm.borrado.collectAsStateWithLifecycle()
     // Con TalkBack u otras ayudas, el sistema puede pedir más tiempo para alcanzar el botón.
@@ -132,6 +135,8 @@ fun InicioScreen(
         onEditar = onEditarMovimiento,
         onAbrirMas = onAbrirMas,
         onNuevoPagoFijo = onNuevoPagoFijo,
+        pista = pista,
+        onCerrarPista = vm::cerrarPista,
         avisoInferior = {
             AvisoDeshacer(
                 mensaje = borrado?.let {
@@ -191,6 +196,8 @@ private fun ContenidoInicio(
     onEditar: (Long) -> Unit,
     onAbrirMas: () -> Unit,
     onNuevoPagoFijo: () -> Unit,
+    pista: Pista? = null,
+    onCerrarPista: (Pista) -> Unit = {},
     avisoInferior: @Composable () -> Unit = {}
 ) {
     val lista = rememberLazyListState()
@@ -217,6 +224,7 @@ private fun ContenidoInicio(
         ) {
             item { SelectorPeriodo(estado, onAnterior, onSiguiente, onHoy, onIniciarHoy, onDeshacerAdelanto) }
             item { TarjetaResumen(estado) }
+            pista?.let { item(key = "pista") { TarjetaPista(it, onCerrar = { onCerrarPista(it) }) } }
             item { TituloSeccion("Próximos pagos") }
             item { BloquePagos(estado, onPagar, onQuitarPago, onNuevoPagoFijo) }
             item { TituloSeccion("Actividad") }
@@ -328,6 +336,19 @@ private fun ColumnaDato(etiqueta: String, centavos: Long, color: Color, modifier
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp)
         )
+    }
+}
+
+@Composable
+private fun TarjetaPista(pista: Pista, onCerrar: () -> Unit) {
+    val t = LocalTokens.current
+    SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues(start = 20.dp, end = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = t.acento, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f).padding(vertical = 12.dp)) { TextoDetalle(pista.texto, color = t.textoPrincipal) }
+            EnlaceAccion("Entendido", onCerrar)
+        }
     }
 }
 
