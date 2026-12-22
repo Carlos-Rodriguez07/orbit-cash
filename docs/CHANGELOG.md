@@ -5,6 +5,7 @@ Se agrega una línea al terminar cada fase de `docs/ROADMAP.md`.
 ## Sin publicar
 - Fase A: hoja de ruta, pruebas de las migraciones 1→4 y ajustes de la app en DataStore (sin cambios visibles)
 - Fase B: borrar deslizando con "Deshacer", ver y reactivar pagos fijos ocultos, y textos más simples
+- Fase C: guardar y restaurar copias de los datos, y exportar la actividad a CSV
 
 ## 0.1.0 — base antes de la hoja de ruta
 - Resumen por quincena, con inicio según el día de pago y adelanto manual
