@@ -57,6 +57,19 @@ interface MovimientoDao {
     )
     fun observarEnRango(desde: Long, hasta: Long): Flow<List<MovimientoConCategoria>>
 
+    /** Toda la actividad, de la más reciente a la más antigua, para exportarla. */
+    @Query(
+        """
+        SELECT m.*, c.nombre AS categoriaNombre, c.icono AS categoriaIcono,
+               mt.nombre AS metaNombre, mt.icono AS metaIcono
+        FROM movimientos m
+        LEFT JOIN categorias c ON c.id = m.categoriaId
+        LEFT JOIN metas mt ON mt.id = m.metaId
+        ORDER BY m.fecha DESC, m.id DESC
+        """
+    )
+    suspend fun obtenerTodos(): List<MovimientoConCategoria>
+
     @Query(
         """
         SELECT COALESCE(SUM(montoCentavos), 0) FROM movimientos

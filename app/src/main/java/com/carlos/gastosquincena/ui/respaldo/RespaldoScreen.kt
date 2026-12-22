@@ -42,6 +42,9 @@ fun RespaldoScreen(
     val elegirDestino = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { destino -> destino?.let(vm::exportar) }
+    val elegirDestinoCsv = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { destino -> destino?.let(vm::exportarCsv) }
     val elegirCopia = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { origen -> origen?.let(vm::elegirCopia) }
@@ -72,9 +75,6 @@ fun RespaldoScreen(
                     habilitado = !estado.ocupado
                 )
             }
-            if (estado.copiaGuardada) {
-                item { TextoDetalle("Copia guardada.", color = LocalTokens.current.ingreso) }
-            }
             item {
                 BotonSecundario(
                     "Restaurar una copia",
@@ -94,10 +94,22 @@ fun RespaldoScreen(
                     )
                 }
             }
+            item {
+                BotonSecundario(
+                    "Exportar actividad a CSV",
+                    onClick = { elegirDestinoCsv.launch("orbitcash-actividad-${LocalDate.now()}.csv") },
+                    modifier = Modifier.fillMaxWidth(),
+                    habilitado = !estado.ocupado
+                )
+            }
+            estado.mensaje?.let { mensaje ->
+                item { TextoDetalle(mensaje, color = LocalTokens.current.ingreso) }
+            }
             estado.error?.let { mensaje -> item { MensajeError(mensaje) } }
             item {
                 TextoDetalle(
-                    "Guárdala fuera del teléfono, por ejemplo en Drive. No tiene contraseña: " +
+                    "Guarda la copia fuera del teléfono, por ejemplo en Drive. El CSV es para ver tu " +
+                        "actividad en Excel o Google Sheets, no para restaurar. Ninguno tiene contraseña: " +
                         "quien abra el archivo puede ver tus datos."
                 )
             }

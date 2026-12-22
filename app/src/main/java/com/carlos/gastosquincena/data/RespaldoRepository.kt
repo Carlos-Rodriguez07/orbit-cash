@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
 import androidx.room.withTransaction
+import com.carlos.gastosquincena.domain.ActividadCsv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -12,6 +13,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 
 /** Copias de seguridad de la base de datos completa. */
 class RespaldoRepository(private val context: Context, private val db: AppDatabase) {
@@ -32,13 +34,22 @@ class RespaldoRepository(private val context: Context, private val db: AppDataba
         val temporal = File.createTempFile("respaldo", ".db", context.cacheDir)
         try {
             copiarBase(temporal)
-            val salida = context.contentResolver.openOutputStream(destino, "wt")
-                ?: throw IOException("No se pudo abrir el archivo elegido")
-            salida.use { temporal.inputStream().use { entrada -> entrada.copyTo(it) } }
+            escribirEn(destino).use { temporal.inputStream().use { entrada -> entrada.copyTo(it) } }
         } finally {
             temporal.delete()
         }
     }
+
+    /** Toda la actividad en una tabla, para verla en una hoja de cálculo. No sirve para restaurar. */
+    suspend fun exportarCsv(destino: Uri) = withContext(Dispatchers.IO + NonCancellable) {
+        val csv = ActividadCsv.generar(db.movimientoDao().obtenerTodos())
+        escribirEn(destino).use { it.write(csv.toByteArray()) }
+    }
+
+    /** "wt" borra lo que hubiera antes, por si el usuario eligió reemplazar un archivo más largo. */
+    private fun escribirEn(destino: Uri): OutputStream =
+        context.contentResolver.openOutputStream(destino, "wt")
+            ?: throw IOException("No se pudo abrir el archivo elegido")
 
     /** Trae y revisa la copia elegida, sin tocar los datos actuales. */
     suspend fun prepararImportacion(origen: Uri): RevisionRespaldo = preparar {

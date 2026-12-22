@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 data class RespaldoUiState(
     val ocupado: Boolean = false,
-    val copiaGuardada: Boolean = false,
+    val mensaje: String? = null,
     val error: String? = null,
     /** La copia elegida ya se revisó y falta que el usuario acepte reemplazar sus datos. */
     val porConfirmar: Boolean = false,
@@ -41,7 +41,13 @@ class RespaldoViewModel(private val respaldo: RespaldoRepository) : ViewModel() 
     fun exportar(destino: Uri) =
         ejecutar("No se pudo guardar la copia. Si quedó un archivo, bórralo: está incompleto.") {
             respaldo.exportar(destino)
-            _estado.update { it.copy(copiaGuardada = true) }
+            _estado.update { it.copy(mensaje = "Copia guardada.") }
+        }
+
+    fun exportarCsv(destino: Uri) =
+        ejecutar("No se pudo exportar. Si quedó un archivo, bórralo: está incompleto.") {
+            respaldo.exportarCsv(destino)
+            _estado.update { it.copy(mensaje = "Actividad exportada.") }
         }
 
     fun elegirCopia(origen: Uri) = revisar { respaldo.prepararImportacion(origen) }
@@ -76,7 +82,7 @@ class RespaldoViewModel(private val respaldo: RespaldoRepository) : ViewModel() 
 
     private fun ejecutar(mensajeError: String, accion: suspend () -> Unit) {
         if (_estado.value.ocupado) return
-        _estado.update { it.copy(ocupado = true, copiaGuardada = false, error = null) }
+        _estado.update { it.copy(ocupado = true, mensaje = null, error = null) }
         viewModelScope.launch {
             try {
                 accion()

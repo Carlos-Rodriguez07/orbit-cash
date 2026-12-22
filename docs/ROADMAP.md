@@ -47,7 +47,7 @@ Detalle de cada función y principios de UX: ver `docs/PLAN.md` (o el plan del P
 - [x] `feat: exportar respaldo (.db) con el selector de archivos`
 - [x] `feat: validar archivo de respaldo` + pruebas
 - [x] `feat: importar respaldo con copia automática previa y reinicio`
-- [ ] `feat: exportar actividad a CSV` + pruebas del formato
+- [x] `feat: exportar actividad a CSV` + pruebas del formato
 - [ ] `feat: mostrar fecha del último respaldo`
 
 ## Fase D · Periodo configurable
