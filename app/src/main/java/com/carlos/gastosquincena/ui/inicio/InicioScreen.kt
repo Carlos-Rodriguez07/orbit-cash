@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -93,6 +94,7 @@ private const val MILIS_PARA_DESHACER = 6_000L
 @Composable
 fun InicioScreen(
     onEditarMovimiento: (Long) -> Unit,
+    onAbrirRespaldo: () -> Unit,
     vm: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
     val estado by vm.uiState.collectAsStateWithLifecycle()
@@ -115,6 +117,7 @@ fun InicioScreen(
         onQuitarPago = { aQuitar = it },
         onEliminar = { vm.eliminar(it, milisParaDeshacer) },
         onEditar = onEditarMovimiento,
+        onAbrirRespaldo = onAbrirRespaldo,
         avisoInferior = {
             AvisoDeshacer(
                 mensaje = borrado?.let {
@@ -172,12 +175,22 @@ private fun ContenidoInicio(
     onQuitarPago: (PagoPendiente) -> Unit,
     onEliminar: (MovimientoConCategoria) -> Unit,
     onEditar: (Long) -> Unit,
+    onAbrirRespaldo: () -> Unit,
     avisoInferior: @Composable () -> Unit = {}
 ) {
     val lista = rememberLazyListState()
     PantallaApp(
         titulo = "Mis gastos",
         conVidrio = lista.estaDesplazada(),
+        accion = {
+            IconButton(onClick = onAbrirRespaldo) {
+                Icon(
+                    Icons.Outlined.Settings,
+                    contentDescription = "Respaldo",
+                    tint = LocalTokens.current.textoSecundario
+                )
+            }
+        },
         avisoInferior = avisoInferior
     ) { relleno ->
         LazyColumn(
@@ -469,7 +482,7 @@ private val estadoEjemplo = InicioUiState(
 private fun PreviewInicio() {
     GastosTheme {
         RaizApp {
-            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

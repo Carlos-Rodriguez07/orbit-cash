@@ -58,7 +58,8 @@ fun BarraSuperior(
     titulo: String,
     onVolver: (() -> Unit)? = null,
     conVidrio: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    accion: @Composable () -> Unit = {}
 ) {
     val t = LocalTokens.current
     val progreso by animateFloatAsState(if (conVidrio) 1f else 0f, label = "barra")
@@ -93,10 +94,12 @@ fun BarraSuperior(
                 color = t.textoPrincipal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
                 style = EstilosTexto.tituloPantalla.copy(
                     fontSize = lerp(EstilosTexto.tituloPantalla.fontSize, TamanoTituloCompacto, progreso)
                 )
             )
+            accion()
         }
     }
 }
@@ -107,6 +110,7 @@ fun PantallaApp(
     titulo: String,
     onVolver: (() -> Unit)? = null,
     conVidrio: Boolean = false,
+    accion: @Composable () -> Unit = {},
     fab: (@Composable () -> Unit)? = null,
     avisoInferior: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
@@ -116,7 +120,7 @@ fun PantallaApp(
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = t.textoPrincipal,
-        topBar = { BarraSuperior(titulo, onVolver, conVidrio) },
+        topBar = { BarraSuperior(titulo, onVolver, conVidrio, accion = accion) },
         floatingActionButton = {
             // Sin FAB no se emite nada: un hueco vacío empujaría hacia arriba el aviso inferior.
             if (fab != null) Box(Modifier.padding(bottom = LocalEspacioBarraInferior.current)) { fab() }

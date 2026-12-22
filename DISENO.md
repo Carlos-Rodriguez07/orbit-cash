@@ -114,7 +114,7 @@ Los íconos son de `material-icons-extended` (agregar la dependencia), en estilo
 ## 6. Pantallas
 
 ### Inicio
-1. **Barra superior**: título "Mis gastos" (`tituloPantalla`) sobre el fondo, sin contenedor. Al hacer scroll se vuelve vidrio con Haze y el título se reduce a 20sp.
+1. **Barra superior**: título "Mis gastos" (`tituloPantalla`) sobre el fondo, sin contenedor, y un ícono de ajustes a la derecha que abre Respaldo. Al hacer scroll se vuelve vidrio con Haze y el título se reduce a 20sp.
 2. **Selector de quincena**: fila simple con flechas y la etiqueta centrada. "Ir a la actual" como texto `acento` pequeño.
 3. **Tarjeta de resumen** → `SuperficieVidrio` (el protagonista):
    - "Disponible" (`detalle`) y el monto (`montoHero`): ingresos menos gastos; los pagos pendientes no restan hasta pagarse. Si es negativo, va en `gasto`.

@@ -43,7 +43,7 @@ Detalle de cada función y principios de UX: ver `docs/PLAN.md` (o el plan del P
 - [x] `chore: textos simples (Pagos fijos, Actividad, Ocultar)` ("Te quedan" espera a la decisión sobre el monto grande)
 
 ## Fase C · Respaldo
-- [ ] `feat: pantalla Respaldo`
+- [x] `feat: pantalla Respaldo` (se abre desde el ícono de ajustes en Inicio)
 - [ ] `feat: exportar respaldo (.db) con el selector de archivos`
 - [ ] `feat: validar archivo de respaldo` + pruebas
 - [ ] `feat: importar respaldo con copia automática previa y reinicio`

@@ -59,6 +59,7 @@ import com.carlos.gastosquincena.ui.meta.MetasScreen
 import com.carlos.gastosquincena.ui.movimiento.NuevoMovimientoScreen
 import com.carlos.gastosquincena.ui.obligacion.ObligacionFormScreen
 import com.carlos.gastosquincena.ui.obligacion.ObligacionesScreen
+import com.carlos.gastosquincena.ui.respaldo.RespaldoScreen
 import com.carlos.gastosquincena.ui.theme.GastosTheme
 
 object Rutas {
@@ -67,6 +68,7 @@ object Rutas {
     const val OBLIGACIONES = "obligaciones"
     const val METAS = "metas"
     const val MES = "mes"
+    const val RESPALDO = "respaldo"
 
     const val ARG_ID = "id"
     /** Valor del argumento cuando el formulario se abre para agregar y no para editar. */
@@ -161,8 +163,12 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 composable(Rutas.INICIO) {
                                     InicioScreen(
-                                        onEditarMovimiento = { id -> nav.navigate(Rutas.formMovimiento(id)) }
+                                        onEditarMovimiento = { id -> nav.navigate(Rutas.formMovimiento(id)) },
+                                        onAbrirRespaldo = { nav.navigate(Rutas.RESPALDO) }
                                     )
+                                }
+                                composable(Rutas.RESPALDO) {
+                                    RespaldoScreen(onVolver = { nav.popBackStack() })
                                 }
                                 composable(Rutas.MES) {
                                     ResumenMesScreen()
