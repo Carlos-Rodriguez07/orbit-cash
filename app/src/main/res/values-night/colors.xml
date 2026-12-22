@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Igual que TokensOscuros.fondo, para que la apertura no cambie de color. -->
-    <color name="fondo_apertura">#0A0B10</color>
+    <color name="fondo_apertura">#0A100F</color>
 </resources>

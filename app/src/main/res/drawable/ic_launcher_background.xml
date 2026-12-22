@@ -9,7 +9,7 @@
 
     <!-- Base casi negra -->
     <path
-        android:fillColor="#0A0B10"
+        android:fillColor="#0A100F"
         android:pathData="M0,0h108v108h-108z" />
 
     <!-- Resplandor violeta arriba a la izquierda -->
@@ -20,8 +20,8 @@
                 android:centerX="19.4"
                 android:centerY="13"
                 android:gradientRadius="81"
-                android:startColor="#997C4DFF"
-                android:endColor="#007C4DFF" />
+                android:startColor="#80FE9F87"
+                android:endColor="#00FE9F87" />
         </aapt:attr>
     </path>
 
@@ -33,8 +33,8 @@
                 android:centerX="99.4"
                 android:centerY="103.7"
                 android:gradientRadius="75.6"
-                android:startColor="#8000B8D9"
-                android:endColor="#0000B8D9" />
+                android:startColor="#8070C1A4"
+                android:endColor="#0070C1A4" />
         </aapt:attr>
     </path>
 </vector>

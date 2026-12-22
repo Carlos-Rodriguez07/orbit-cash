@@ -36,8 +36,8 @@
                     android:startY="22"
                     android:endX="50"
                     android:endY="78"
-                    android:startColor="#C9BBFF"
-                    android:endColor="#7C6BFF" />
+                    android:startColor="#F5D3A2"
+                    android:endColor="#FA7877" />
             </aapt:attr>
         </path>
 
@@ -52,8 +52,8 @@
                     android:startY="22"
                     android:endX="50"
                     android:endY="78"
-                    android:startColor="#9EF0FF"
-                    android:endColor="#5CF2B0" />
+                    android:startColor="#A0BEA6"
+                    android:endColor="#70C1A4" />
             </aapt:attr>
         </path>
 
@@ -66,7 +66,7 @@
 
         <!-- Planeta -->
         <path
-            android:fillColor="#5CF2B0"
+            android:fillColor="#70C1A4"
             android:pathData="M77.37,23a4.8,4.8 0,1 0,9.6 0a4.8,4.8 0,1 0,-9.6 0" />
         <path
             android:fillColor="#D9FFFFFF"
