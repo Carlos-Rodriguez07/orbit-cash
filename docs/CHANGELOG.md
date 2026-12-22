@@ -11,6 +11,7 @@ Se agrega una línea al terminar cada fase de `docs/ROADMAP.md`.
 - Fase F: recordatorios de pagos próximos y vencidos, con botón "Pagar" en la notificación
 - Fase G: bienvenida con configuración inicial, pistas en Inicio y tutorial desde Más
 - Fase H: atajo "Registrar gasto", ocultar las cifras con un toque y enviar comentarios
+- Fase I (en curso): firma preparada, app reducida con R8 y política de privacidad
 
 ## 0.1.0 — base antes de la hoja de ruta
 - Resumen por quincena, con inicio según el día de pago y adelanto manual
