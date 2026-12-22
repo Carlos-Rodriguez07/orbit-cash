@@ -74,7 +74,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 
 ## Fase G · Primer uso
 - [x] `build: agregar Splash Screen API`
-- [ ] `feat: decidir pantalla inicial según bandera de primer uso`
+- [x] `feat: decidir pantalla inicial según bandera de primer uso`
 - [ ] `feat: bienvenida y elección de periodo`
 - [ ] `feat: ingreso habitual y primer pago fijo (opcionales)`
 - [ ] `feat: pistas en contexto que aparecen una sola vez`

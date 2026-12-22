@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +39,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -44,6 +47,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.carlos.gastosquincena.ui.bienvenida.BienvenidaScreen
 import com.carlos.gastosquincena.ui.components.AccionCrear
 import com.carlos.gastosquincena.ui.components.BarraNavegacion
 import com.carlos.gastosquincena.ui.components.DestinoBarra
@@ -113,8 +117,11 @@ private val argumentosFormulario = listOf(
 )
 
 class MainActivity : ComponentActivity() {
+    private val arranque: ArranqueViewModel by viewModels { ArranqueViewModel.Factory }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        // La apertura se queda hasta saber qué pantalla toca, para que no parpadee Inicio.
+        installSplashScreen().setKeepOnScreenCondition { arranque.esPrimerUso.value == null }
         super.onCreate(savedInstanceState)
         // Barras transparentes; el color de sus iconos sigue el modo claro u oscuro del sistema.
         enableEdgeToEdge(
@@ -122,141 +129,151 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         )
         setContent {
+            val primerUso by arranque.esPrimerUso.collectAsStateWithLifecycle()
             GastosTheme {
                 RaizApp {
-                    val nav = rememberNavController()
-                    val entrada by nav.currentBackStackEntryAsState()
-                    val rutaActual = entrada?.destination?.route
-                    val conBarra = rutaActual in RutasConBarra
-                    var menuAbierto by rememberSaveable { mutableStateOf(false) }
-                    // Cambiar de pantalla o pulsar Atrás cierra el menú del botón +.
-                    LaunchedEffect(rutaActual) { menuAbierto = false }
-                    BackHandler(enabled = menuAbierto) { menuAbierto = false }
-                    val acciones = listOf(
-                        AccionCrear("Ver pagos fijos", Icons.AutoMirrored.Outlined.List) {
-                            nav.navigate(Rutas.OBLIGACIONES)
-                        },
-                        AccionCrear("Nuevo pago fijo", Icons.Outlined.EventRepeat) {
-                            nav.navigate(Rutas.formObligacion())
-                        },
-                        AccionCrear("Nueva deuda", Icons.Outlined.CreditCard) { nav.navigate(Rutas.formDeuda()) },
-                        AccionCrear("Nueva meta", Icons.Outlined.Savings) { nav.navigate(Rutas.formMeta()) },
-                        AccionCrear("Nuevo gasto o ingreso", Icons.Outlined.Payments) {
-                            nav.navigate(Rutas.formMovimiento())
-                        }
-                    )
-                    val desplazamiento = with(LocalDensity.current) { 24.dp.roundToPx() }
-                    val curva = tween<Float>(DURACION_TRANSICION_MS)
-                    val curvaDesplazamiento = tween<IntOffset>(DURACION_TRANSICION_MS)
-
-                    Box(Modifier.fillMaxSize()) {
-                        CompositionLocalProvider(
-                            LocalEspacioBarraInferior provides if (conBarra) EspacioBarraNavegacion else 0.dp
-                        ) {
-                            NavHost(
-                                navController = nav,
-                                startDestination = Rutas.INICIO,
-                                enterTransition = {
-                                    fadeIn(curva) + slideInHorizontally(curvaDesplazamiento) { desplazamiento }
-                                },
-                                exitTransition = {
-                                    fadeOut(curva) + slideOutHorizontally(curvaDesplazamiento) { -desplazamiento }
-                                },
-                                popEnterTransition = {
-                                    fadeIn(curva) + slideInHorizontally(curvaDesplazamiento) { -desplazamiento }
-                                },
-                                popExitTransition = {
-                                    fadeOut(curva) + slideOutHorizontally(curvaDesplazamiento) { desplazamiento }
-                                }
-                            ) {
-                                composable(Rutas.INICIO) {
-                                    InicioScreen(
-                                        onEditarMovimiento = { id -> nav.navigate(Rutas.formMovimiento(id)) },
-                                        onAbrirMas = { nav.navigate(Rutas.MAS) },
-                                        onNuevoPagoFijo = { nav.navigate(Rutas.formObligacion()) }
-                                    )
-                                }
-                                composable(Rutas.MAS) {
-                                    MasScreen(
-                                        onVolver = { nav.popBackStack() },
-                                        onAbrirPeriodo = { nav.navigate(Rutas.PERIODO) },
-                                        onAbrirPagosFijos = { nav.navigate(Rutas.OBLIGACIONES) },
-                                        onAbrirRecordatorios = { nav.navigate(Rutas.RECORDATORIOS) },
-                                        onAbrirRespaldo = { nav.navigate(Rutas.RESPALDO) }
-                                    )
-                                }
-                                composable(Rutas.RECORDATORIOS) {
-                                    RecordatoriosScreen(onVolver = { nav.popBackStack() })
-                                }
-                                composable(Rutas.PERIODO) {
-                                    PeriodoScreen(onVolver = { nav.popBackStack() })
-                                }
-                                composable(Rutas.RESPALDO) {
-                                    RespaldoScreen(onVolver = { nav.popBackStack() })
-                                }
-                                composable(Rutas.MES) {
-                                    ResumenMesScreen()
-                                }
-                                composable(Rutas.FORM_MOVIMIENTO, arguments = argumentosFormulario) {
-                                    NuevoMovimientoScreen(onVolver = { nav.popBackStack() })
-                                }
-                                composable(Rutas.DEUDAS) {
-                                    DeudasScreen(
-                                        onEditar = { id -> nav.navigate(Rutas.formDeuda(id)) }
-                                    )
-                                }
-                                composable(Rutas.FORM_DEUDA, arguments = argumentosFormulario) {
-                                    DeudaFormScreen(onVolver = { nav.popBackStack() })
-                                }
-                                composable(Rutas.OBLIGACIONES) {
-                                    ObligacionesScreen(
-                                        onVolver = { nav.popBackStack() },
-                                        onNueva = { nav.navigate(Rutas.formObligacion()) },
-                                        onEditar = { id -> nav.navigate(Rutas.formObligacion(id)) }
-                                    )
-                                }
-                                composable(Rutas.FORM_OBLIGACION, arguments = argumentosFormulario) {
-                                    ObligacionFormScreen(onVolver = { nav.popBackStack() })
-                                }
-                                composable(Rutas.METAS) {
-                                    MetasScreen(
-                                        onEditar = { id -> nav.navigate(Rutas.formMeta(id)) }
-                                    )
-                                }
-                                composable(Rutas.FORM_META, arguments = argumentosFormulario) {
-                                    MetaFormScreen(onVolver = { nav.popBackStack() })
-                                }
-                            }
-                        }
-
-                        VeloMenu(visible = menuAbierto && conBarra, onCerrar = { menuAbierto = false })
-
-                        AnimatedVisibility(
-                            visible = conBarra,
-                            modifier = Modifier.align(Alignment.BottomCenter),
-                            enter = slideInVertically { it },
-                            exit = slideOutVertically { it }
-                        ) {
-                            BarraNavegacion(
-                                izquierda = DestinosIzquierda,
-                                derecha = DestinosDerecha,
-                                seleccionada = rutaActual,
-                                menuAbierto = menuAbierto,
-                                onAlternarMenu = { menuAbierto = !menuAbierto },
-                                acciones = acciones,
-                                onSeleccionar = { destino ->
-                                    // Patrón estándar: una sola copia de cada sección y su estado se conserva.
-                                    nav.navigate(destino.ruta) {
-                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            )
-                        }
+                    when (primerUso) {
+                        null -> Unit
+                        true -> BienvenidaScreen(onTerminar = arranque::terminarBienvenida)
+                        false -> Navegacion()
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun Navegacion() {
+    val nav = rememberNavController()
+    val entrada by nav.currentBackStackEntryAsState()
+    val rutaActual = entrada?.destination?.route
+    val conBarra = rutaActual in RutasConBarra
+    var menuAbierto by rememberSaveable { mutableStateOf(false) }
+    // Cambiar de pantalla o pulsar Atrás cierra el menú del botón +.
+    LaunchedEffect(rutaActual) { menuAbierto = false }
+    BackHandler(enabled = menuAbierto) { menuAbierto = false }
+    val acciones = listOf(
+        AccionCrear("Ver pagos fijos", Icons.AutoMirrored.Outlined.List) {
+            nav.navigate(Rutas.OBLIGACIONES)
+        },
+        AccionCrear("Nuevo pago fijo", Icons.Outlined.EventRepeat) {
+            nav.navigate(Rutas.formObligacion())
+        },
+        AccionCrear("Nueva deuda", Icons.Outlined.CreditCard) { nav.navigate(Rutas.formDeuda()) },
+        AccionCrear("Nueva meta", Icons.Outlined.Savings) { nav.navigate(Rutas.formMeta()) },
+        AccionCrear("Nuevo gasto o ingreso", Icons.Outlined.Payments) {
+            nav.navigate(Rutas.formMovimiento())
+        }
+    )
+    val desplazamiento = with(LocalDensity.current) { 24.dp.roundToPx() }
+    val curva = tween<Float>(DURACION_TRANSICION_MS)
+    val curvaDesplazamiento = tween<IntOffset>(DURACION_TRANSICION_MS)
+
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(
+            LocalEspacioBarraInferior provides if (conBarra) EspacioBarraNavegacion else 0.dp
+        ) {
+            NavHost(
+                navController = nav,
+                startDestination = Rutas.INICIO,
+                enterTransition = {
+                    fadeIn(curva) + slideInHorizontally(curvaDesplazamiento) { desplazamiento }
+                },
+                exitTransition = {
+                    fadeOut(curva) + slideOutHorizontally(curvaDesplazamiento) { -desplazamiento }
+                },
+                popEnterTransition = {
+                    fadeIn(curva) + slideInHorizontally(curvaDesplazamiento) { -desplazamiento }
+                },
+                popExitTransition = {
+                    fadeOut(curva) + slideOutHorizontally(curvaDesplazamiento) { desplazamiento }
+                }
+            ) {
+                composable(Rutas.INICIO) {
+                    InicioScreen(
+                        onEditarMovimiento = { id -> nav.navigate(Rutas.formMovimiento(id)) },
+                        onAbrirMas = { nav.navigate(Rutas.MAS) },
+                        onNuevoPagoFijo = { nav.navigate(Rutas.formObligacion()) }
+                    )
+                }
+                composable(Rutas.MAS) {
+                    MasScreen(
+                        onVolver = { nav.popBackStack() },
+                        onAbrirPeriodo = { nav.navigate(Rutas.PERIODO) },
+                        onAbrirPagosFijos = { nav.navigate(Rutas.OBLIGACIONES) },
+                        onAbrirRecordatorios = { nav.navigate(Rutas.RECORDATORIOS) },
+                        onAbrirRespaldo = { nav.navigate(Rutas.RESPALDO) }
+                    )
+                }
+                composable(Rutas.RECORDATORIOS) {
+                    RecordatoriosScreen(onVolver = { nav.popBackStack() })
+                }
+                composable(Rutas.PERIODO) {
+                    PeriodoScreen(onVolver = { nav.popBackStack() })
+                }
+                composable(Rutas.RESPALDO) {
+                    RespaldoScreen(onVolver = { nav.popBackStack() })
+                }
+                composable(Rutas.MES) {
+                    ResumenMesScreen()
+                }
+                composable(Rutas.FORM_MOVIMIENTO, arguments = argumentosFormulario) {
+                    NuevoMovimientoScreen(onVolver = { nav.popBackStack() })
+                }
+                composable(Rutas.DEUDAS) {
+                    DeudasScreen(
+                        onEditar = { id -> nav.navigate(Rutas.formDeuda(id)) }
+                    )
+                }
+                composable(Rutas.FORM_DEUDA, arguments = argumentosFormulario) {
+                    DeudaFormScreen(onVolver = { nav.popBackStack() })
+                }
+                composable(Rutas.OBLIGACIONES) {
+                    ObligacionesScreen(
+                        onVolver = { nav.popBackStack() },
+                        onNueva = { nav.navigate(Rutas.formObligacion()) },
+                        onEditar = { id -> nav.navigate(Rutas.formObligacion(id)) }
+                    )
+                }
+                composable(Rutas.FORM_OBLIGACION, arguments = argumentosFormulario) {
+                    ObligacionFormScreen(onVolver = { nav.popBackStack() })
+                }
+                composable(Rutas.METAS) {
+                    MetasScreen(
+                        onEditar = { id -> nav.navigate(Rutas.formMeta(id)) }
+                    )
+                }
+                composable(Rutas.FORM_META, arguments = argumentosFormulario) {
+                    MetaFormScreen(onVolver = { nav.popBackStack() })
+                }
+            }
+        }
+
+        VeloMenu(visible = menuAbierto && conBarra, onCerrar = { menuAbierto = false })
+
+        AnimatedVisibility(
+            visible = conBarra,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically { it },
+            exit = slideOutVertically { it }
+        ) {
+            BarraNavegacion(
+                izquierda = DestinosIzquierda,
+                derecha = DestinosDerecha,
+                seleccionada = rutaActual,
+                menuAbierto = menuAbierto,
+                onAlternarMenu = { menuAbierto = !menuAbierto },
+                acciones = acciones,
+                onSeleccionar = { destino ->
+                    // Patrón estándar: una sola copia de cada sección y su estado se conserva.
+                    nav.navigate(destino.ruta) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            )
         }
     }
 }
