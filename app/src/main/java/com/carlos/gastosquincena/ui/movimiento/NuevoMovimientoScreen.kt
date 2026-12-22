@@ -1,8 +1,12 @@
 package com.carlos.gastosquincena.ui.movimiento
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.DatePicker
@@ -18,6 +22,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -29,6 +36,9 @@ import com.carlos.gastosquincena.ui.components.ChipSeleccion
 import com.carlos.gastosquincena.ui.components.FormularioApp
 import com.carlos.gastosquincena.ui.components.MensajeError
 import com.carlos.gastosquincena.ui.components.SelectorCategoria
+import com.carlos.gastosquincena.ui.components.TecladoNumerico
+import com.carlos.gastosquincena.ui.theme.EstilosTexto
+import com.carlos.gastosquincena.ui.theme.LocalTokens
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -36,7 +46,23 @@ import java.util.Locale
 
 private val formatoFecha = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM yyyy", Locale("es"))
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** El monto que se va escribiendo con el teclado numérico. */
+@Composable
+private fun MontoEscrito(monto: String) {
+    val t = LocalTokens.current
+    Text(
+        if (monto.isEmpty()) "$0" else "$$monto",
+        style = EstilosTexto.montoHero,
+        color = if (monto.isEmpty()) t.textoSecundario else t.textoPrincipal,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "Monto: ${monto.ifEmpty { "0" }}" }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun NuevoMovimientoScreen(
     onVolver: () -> Unit,
@@ -44,6 +70,8 @@ fun NuevoMovimientoScreen(
 ) {
     val form by vm.form.collectAsStateWithLifecycle()
     val categorias by vm.categorias.collectAsStateWithLifecycle()
+    // Registrar usa el teclado grande; al editar se corrige el monto con el del sistema.
+    val conTecladoPropio = !vm.esEdicion
     var mostrarCalendario by remember { mutableStateOf(false) }
 
     LaunchedEffect(form.guardado) {
@@ -55,9 +83,23 @@ fun NuevoMovimientoScreen(
             if (form.tipo == TipoMovimiento.INGRESO) "ingreso" else "gasto",
         onVolver = onVolver,
         onGuardar = vm::guardar,
-        guardarHabilitado = !form.cargando && !form.guardando
+        guardarHabilitado = !form.cargando && !form.guardando,
+        sobreGuardar = {
+            // Al escribir la descripción sale el teclado del sistema y este le deja el espacio.
+            if (conTecladoPropio && !WindowInsets.isImeVisible) {
+                TecladoNumerico(
+                    onTecla = vm::presionarTecla,
+                    onBorrar = vm::borrarTecla,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
+                )
+            }
+        }
     ) {
-        CampoMonto(valor = form.monto, onCambio = vm::cambiarMonto, etiqueta = "Monto")
+        if (conTecladoPropio) {
+            MontoEscrito(form.monto)
+        } else {
+            CampoMonto(valor = form.monto, onCambio = vm::cambiarMonto, etiqueta = "Monto")
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ChipSeleccion(
@@ -72,14 +114,17 @@ fun NuevoMovimientoScreen(
             )
         }
 
+        SelectorCategoria(categorias, form.categoriaId, vm::cambiarCategoria, vm::crearCategoria)
+
+        // El error va cerca de lo que hay que corregir y no debajo de todo, donde lo taparía el teclado.
+        form.error?.let { MensajeError(it) }
+
         CampoTexto(
             valor = form.descripcion,
             onCambio = vm::cambiarDescripcion,
-            etiqueta = "Descripción",
+            etiqueta = "Descripción (opcional)",
             placeholder = "Ej. Almuerzo, pasaje, salario…"
         )
-
-        SelectorCategoria(categorias, form.categoriaId, vm::cambiarCategoria, vm::crearCategoria)
 
         BotonSecundario(
             form.fecha.format(formatoFecha).replaceFirstChar { it.uppercase() },
@@ -87,8 +132,6 @@ fun NuevoMovimientoScreen(
             modifier = Modifier.fillMaxWidth(),
             icono = Icons.Outlined.DateRange
         )
-
-        form.error?.let { MensajeError(it) }
     }
 
     if (mostrarCalendario) {

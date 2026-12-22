@@ -23,6 +23,9 @@ interface CategoriaDao {
     @Query("SELECT * FROM categorias WHERE tipo = :tipo ORDER BY nombre")
     fun observarPorTipo(tipo: TipoMovimiento): Flow<List<Categoria>>
 
+    @Query("SELECT * FROM categorias WHERE id = :id")
+    suspend fun obtener(id: Long): Categoria?
+
     @Query("SELECT * FROM categorias WHERE nombre = :nombre LIMIT 1")
     suspend fun buscarPorNombre(nombre: String): Categoria?
 

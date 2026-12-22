@@ -170,6 +170,8 @@ fun FormularioApp(
     onVolver: () -> Unit,
     onGuardar: () -> Unit,
     guardarHabilitado: Boolean = true,
+    /** Queda fijo encima de "Guardar", por ejemplo un teclado numérico. */
+    sobreGuardar: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
     val desplazamiento = rememberScrollState()
@@ -196,6 +198,7 @@ fun FormularioApp(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 content = content
             )
+            sobreGuardar()
             BotonPrincipal(
                 "Guardar",
                 onGuardar,

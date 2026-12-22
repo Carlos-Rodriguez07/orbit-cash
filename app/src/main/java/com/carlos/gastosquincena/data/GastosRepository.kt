@@ -45,6 +45,8 @@ class GastosRepository(
     fun categorias(tipo: TipoMovimiento): Flow<List<Categoria>> =
         categoriaDao.observarPorTipo(tipo)
 
+    suspend fun nombreDeCategoria(id: Long): String = categoriaDao.obtener(id)?.nombre ?: "Sin descripción"
+
     /** Fechas reales de los periodos, con los adelantos manuales guardados. */
     fun calendario(): Flow<CalendarioPeriodos> =
         combine(adelantoDao.observarTodos(), tipoPeriodo.distinctUntilChanged()) { adelantos, tipo ->

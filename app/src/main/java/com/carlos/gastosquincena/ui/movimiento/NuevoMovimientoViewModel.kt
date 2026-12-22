@@ -13,6 +13,7 @@ import com.carlos.gastosquincena.data.entity.Categoria
 import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.TipoMovimiento
 import com.carlos.gastosquincena.domain.Dinero
+import com.carlos.gastosquincena.domain.TecladoMonto
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -83,9 +84,14 @@ class NuevoMovimientoViewModel(
     fun cambiarTipo(tipo: TipoMovimiento) =
         _form.update { if (it.tipo == tipo) it else it.copy(tipo = tipo, categoriaId = null) }
 
+    fun presionarTecla(tecla: Char) =
+        _form.update { it.copy(monto = TecladoMonto.agregar(it.monto, tecla), error = null) }
+
+    fun borrarTecla() = _form.update { it.copy(monto = TecladoMonto.borrar(it.monto), error = null) }
+
     fun cambiarMonto(valor: String) = _form.update { it.copy(monto = valor, error = null) }
     fun cambiarDescripcion(valor: String) = _form.update { it.copy(descripcion = valor, error = null) }
-    fun cambiarCategoria(id: Long) = _form.update { it.copy(categoriaId = id) }
+    fun cambiarCategoria(id: Long) = _form.update { it.copy(categoriaId = id, error = null) }
     fun cambiarFecha(fecha: LocalDate) = _form.update { it.copy(fecha = fecha) }
 
     fun crearCategoria(nombre: String, icono: String) {
@@ -104,7 +110,6 @@ class NuevoMovimientoViewModel(
         val centavos = Dinero.aCentavos(f.monto)
         val error = when {
             centavos == null -> "Escribe un monto válido mayor que 0"
-            f.descripcion.isBlank() -> "Escribe una descripción"
             f.categoriaId == null -> "Elige una categoría"
             else -> null
         }
@@ -114,13 +119,15 @@ class NuevoMovimientoViewModel(
         }
         _form.update { it.copy(guardando = true) }
         viewModelScope.launch {
+            // Sin descripción se usa el nombre de la categoría.
+            val descripcion = f.descripcion.trim().ifEmpty { repo.nombreDeCategoria(f.categoriaId!!) }
             val existente = original
             if (existente == null) {
                 repo.agregarMovimiento(
                     Movimiento(
                         tipo = f.tipo,
                         montoCentavos = centavos!!,
-                        descripcion = f.descripcion.trim(),
+                        descripcion = descripcion,
                         fecha = f.fecha.toEpochDay(),
                         categoriaId = f.categoriaId
                     )
@@ -130,7 +137,7 @@ class NuevoMovimientoViewModel(
                     existente.copy(
                         tipo = f.tipo,
                         montoCentavos = centavos!!,
-                        descripcion = f.descripcion.trim(),
+                        descripcion = descripcion,
                         fecha = f.fecha.toEpochDay(),
                         categoriaId = f.categoriaId
                     )
