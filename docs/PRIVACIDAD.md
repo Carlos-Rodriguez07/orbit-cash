@@ -20,8 +20,7 @@ Solo en estos casos:
 - **Iniciar con el teléfono y mantenerlo activo un momento:** para que los recordatorios sigan funcionando
   después de reiniciarlo.
 - **Ver el estado de la red y servicio en primer plano:** los agrega el componente de Android que programa
-  los recordatorios. No
-  permiten conectarse a internet.
+  los recordatorios. No permiten conectarse a internet.
 
 ## Borrar tus datos
 Desinstala la app o borra sus datos en los ajustes del teléfono. Las copias que hayas guardado en otro
