@@ -83,6 +83,7 @@ import com.carlos.gastosquincena.ui.theme.LocalTokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
 private val formatoDia = DateTimeFormatter.ofPattern("EEE d", Locale("es"))
 private val formatoDisponible = DateTimeFormatter.ofPattern("d MMM", Locale("es"))
@@ -95,6 +96,7 @@ private const val MILIS_PARA_DESHACER = 6_000L
 fun InicioScreen(
     onEditarMovimiento: (Long) -> Unit,
     onAbrirMas: () -> Unit,
+    onNuevoPagoFijo: () -> Unit,
     vm: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
     val estado by vm.uiState.collectAsStateWithLifecycle()
@@ -118,6 +120,7 @@ fun InicioScreen(
         onEliminar = { vm.eliminar(it, milisParaDeshacer) },
         onEditar = onEditarMovimiento,
         onAbrirMas = onAbrirMas,
+        onNuevoPagoFijo = onNuevoPagoFijo,
         avisoInferior = {
             AvisoDeshacer(
                 mensaje = borrado?.let {
@@ -176,6 +179,7 @@ private fun ContenidoInicio(
     onEliminar: (MovimientoConCategoria) -> Unit,
     onEditar: (Long) -> Unit,
     onAbrirMas: () -> Unit,
+    onNuevoPagoFijo: () -> Unit,
     avisoInferior: @Composable () -> Unit = {}
 ) {
     val lista = rememberLazyListState()
@@ -201,8 +205,8 @@ private fun ContenidoInicio(
         ) {
             item { SelectorPeriodo(estado, onAnterior, onSiguiente, onHoy, onIniciarHoy, onDeshacerAdelanto) }
             item { TarjetaResumen(estado) }
-            item { TituloSeccion("Pagos de ${estado.periodo.tipo.este}") }
-            item { BloquePagos(estado.pagos, estado.periodo.tipo.este, onPagar, onQuitarPago) }
+            item { TituloSeccion("Próximos pagos") }
+            item { BloquePagos(estado, onPagar, onQuitarPago, onNuevoPagoFijo) }
             item { TituloSeccion("Actividad") }
             item { BloqueMovimientos(estado, onEliminar, onEditar) }
         }
@@ -270,23 +274,25 @@ private fun EnlaceAccion(texto: String, onClick: () -> Unit) {
 private fun TarjetaResumen(estado: InicioUiState) {
     val t = LocalTokens.current
     SuperficieVidrio(Modifier.fillMaxWidth()) {
-        TextoDetalle("Disponible")
+        val falta = estado.teQuedanCentavos < 0
+        TextoDetalle(if (falta) "Te faltan" else "Te quedan")
         MontoAnimado(
-            Dinero.formatear(estado.disponibleCentavos),
-            color = if (estado.disponibleCentavos < 0) t.gasto else t.textoPrincipal,
+            Dinero.formatear(abs(estado.teQuedanCentavos)),
+            color = if (falta) t.gasto else t.textoPrincipal,
             estilo = EstilosTexto.montoHero
         )
+        TextoDetalle(if (estado.pendienteCentavos > 0) "después de pagar lo pendiente" else "después de tus gastos")
         Spacer(Modifier.height(12.dp))
-        // Porción gastada del ingreso; pasa a color de gasto cuando se supera el 100 %.
+        // Porción del ingreso ya comprometida; pasa a color de gasto cuando no alcanza.
         BarraProgreso(
-            estado.fraccionGastada,
-            color = if (estado.fraccionGastada > 1f) t.gasto else t.acento
+            estado.fraccionUsada,
+            color = if (estado.fraccionUsada > 1f) t.gasto else t.acento
         )
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ColumnaDato("Ingresos", estado.resumen.ingresosCentavos, t.ingreso, Modifier.weight(1f))
             ColumnaDato("Gastos", estado.resumen.gastosCentavos, t.gasto, Modifier.weight(1f))
-            ColumnaDato("Pendiente", estado.pendienteCentavos, t.pendiente, Modifier.weight(1f))
+            ColumnaDato("Por pagar", estado.pendienteCentavos, t.pendiente, Modifier.weight(1f))
         }
     }
 }
@@ -312,13 +318,18 @@ private fun TituloSeccion(texto: String) {
 
 @Composable
 private fun BloquePagos(
-    pagos: List<PagoPendiente>,
-    esteTexto: String,
+    estado: InicioUiState,
     onPagar: (PagoPendiente) -> Unit,
-    onQuitarPago: (PagoPendiente) -> Unit
+    onQuitarPago: (PagoPendiente) -> Unit,
+    onNuevoPagoFijo: () -> Unit
 ) {
+    val pagos = estado.pagos
     if (pagos.isEmpty()) {
-        EstadoVacio(Icons.Outlined.EventAvailable, "Nada por pagar en $esteTexto")
+        if (estado.cargando) return
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            EstadoVacio(Icons.Outlined.EventAvailable, "Nada por pagar en ${estado.periodo.tipo.este}")
+            EnlaceAccion("Agregar un pago fijo", onNuevoPagoFijo)
+        }
         return
     }
     SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
@@ -392,7 +403,7 @@ private fun BloqueMovimientos(
     onEditar: (Long) -> Unit
 ) {
     if (estado.movimientos.isEmpty()) {
-        if (!estado.cargando) EstadoVacio(Icons.AutoMirrored.Outlined.ReceiptLong, "Aún no hay actividad")
+        if (!estado.cargando) EstadoVacio(Icons.AutoMirrored.Outlined.ReceiptLong, "Aún no hay actividad. Toca + para registrar un gasto.")
         return
     }
     SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
@@ -483,7 +494,7 @@ private val estadoEjemplo = InicioUiState(
 private fun PreviewInicio() {
     GastosTheme {
         RaizApp {
-            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

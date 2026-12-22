@@ -59,7 +59,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [x] `feat: pantalla Más con ajuste de periodo`
 
 ## Fase E · Inicio tipo feed y registro rápido
-- [ ] `feat: Inicio en un solo scroll ("Te quedan" → próximos pagos → actividad)`
+- [x] `feat: Inicio en un solo scroll ("Te quedan" → próximos pagos → actividad)`
 - [ ] `feat: actividad agrupada por día (Hoy, Ayer, fecha)`
 - [ ] `feat: registro rápido con teclado numérico grande`
 - [ ] `feat: ordenar categorías por uso` (los íconos ya existen)
@@ -97,7 +97,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 ---
 
 ## Decisiones pendientes
-- **¿Qué muestra el monto grande?** El plan dice "Te quedan" = después de pagar lo pendiente; la app hoy muestra "Disponible" = ingresos − gastos, sin restar pendientes. Decidir antes de la Fase E.
+- _(ninguna)_
 
 ---
 

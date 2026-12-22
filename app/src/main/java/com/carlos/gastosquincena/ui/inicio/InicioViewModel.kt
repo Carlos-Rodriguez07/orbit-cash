@@ -46,15 +46,19 @@ data class InicioUiState(
     /** Lo que falta pagar de obligaciones y deudas en esta quincena. */
     val pendienteCentavos: Long get() = pagos.filterNot { it.pagado }.sumOf { it.montoCentavos }
 
-    /** Ingresos menos gastos. Los pagos pendientes no restan hasta que se pagan. */
-    val disponibleCentavos: Long get() = resumen.balanceCentavos
+    /** Lo que de verdad se puede gastar: ingresos menos gastos y menos lo que falta por pagar. */
+    val teQuedanCentavos: Long get() = resumen.balanceCentavos - pendienteCentavos
 
-    /** Porción gastada del ingreso, solo para la barra: mayor que 1 si se gastó de más. */
-    val fraccionGastada: Float get() = when {
-        resumen.ingresosCentavos > 0 -> resumen.gastosCentavos.toFloat() / resumen.ingresosCentavos
-        resumen.gastosCentavos > 0 -> Float.MAX_VALUE
-        else -> 0f
-    }
+    /** Porción del ingreso ya gastada o por pagar, solo para la barra: mayor que 1 si no alcanza. */
+    val fraccionUsada: Float
+        get() {
+            val usado = resumen.gastosCentavos + pendienteCentavos
+            return when {
+                resumen.ingresosCentavos > 0 -> usado.toFloat() / resumen.ingresosCentavos
+                usado > 0 -> Float.MAX_VALUE
+                else -> 0f
+            }
+        }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

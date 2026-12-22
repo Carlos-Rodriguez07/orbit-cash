@@ -168,7 +168,8 @@ class MainActivity : ComponentActivity() {
                                 composable(Rutas.INICIO) {
                                     InicioScreen(
                                         onEditarMovimiento = { id -> nav.navigate(Rutas.formMovimiento(id)) },
-                                        onAbrirMas = { nav.navigate(Rutas.MAS) }
+                                        onAbrirMas = { nav.navigate(Rutas.MAS) },
+                                        onNuevoPagoFijo = { nav.navigate(Rutas.formObligacion()) }
                                     )
                                 }
                                 composable(Rutas.MAS) {
