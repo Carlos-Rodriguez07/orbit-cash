@@ -8,10 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -78,8 +76,7 @@ internal fun TarjetasDePago(
         Modifier
             .hastaElBorde(MargenPantalla)
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = MargenPantalla)
-            .height(IntrinsicSize.Max),
+            .padding(horizontal = MargenPantalla),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         pagos.porUrgencia().forEach { pago ->
@@ -116,7 +113,6 @@ private fun TarjetaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: 
     Column(
         Modifier
             .width(AnchoTarjeta)
-            .fillMaxHeight()
             .clip(FormaTarjetaPago)
             .background(Brush.linearGradient(listOf(arriba, abajo)))
             .then(if (pago.pagado) Modifier.border(1.dp, t.bordePlano, FormaTarjetaPago) else Modifier)
