@@ -63,7 +63,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [x] `feat: actividad agrupada por día (Hoy, Ayer, fecha)`
 - [x] `feat: registro rápido con teclado numérico grande`
 - [x] `feat: ordenar categorías por uso` (los íconos ya existen)
-- [ ] `feat: pagar con un toque, animación y vibración`
+- [x] `feat: pagar con un toque, animación y vibración`
 - [x] `feat: barra inferior` (quedó Inicio · Mes · + · Metas · Deudas; "Más" se abre desde el ícono de ajustes de Inicio)
 
 ## Fase F · Recordatorios

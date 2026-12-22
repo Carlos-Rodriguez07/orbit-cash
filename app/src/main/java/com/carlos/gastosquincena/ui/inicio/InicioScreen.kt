@@ -1,5 +1,10 @@
 package com.carlos.gastosquincena.ui.inicio
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +49,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -361,6 +368,8 @@ private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: () 
     val hoy = LocalDate.now()
     val vencido = !pago.pagado && pago.vence.isBefore(hoy)
     val tipo = if (pago.origen == OrigenPago.DEUDA) "Deuda" else "Fijo"
+    val vibracion = LocalHapticFeedback.current
+    var enviado by remember(pago.pagado) { mutableStateOf(false) }
     FilaLista(
         visual = visualDeCategoria(pago.categoriaNombre, pago.categoriaIcono),
         titulo = pago.nombre,
@@ -377,35 +386,51 @@ private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: () 
     ) {
         Column(horizontalAlignment = Alignment.End) {
             TextoMonto("-" + Dinero.formatear(pago.montoCentavos), color = t.gasto)
-            if (pago.pagado) {
-                // Tocar "Pagado" permite deshacer el pago.
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(percent = 50))
-                        .clickable(onClickLabel = "Quitar pago", role = Role.Button, onClick = onQuitarPago)
-                        .heightIn(min = 48.dp)
-                        .padding(start = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Outlined.Check,
-                        contentDescription = null,
-                        tint = t.ingreso,
-                        modifier = Modifier.size(16.dp)
+            AnimatedContent(
+                targetState = pago.pagado,
+                transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.7f)) togetherWith fadeOut() },
+                contentAlignment = Alignment.CenterEnd,
+                label = "pago"
+            ) { pagado ->
+                when {
+                    pagado -> EtiquetaPagado(onQuitarPago)
+                    pago.sePuedePagar(hoy) -> ChipAccion(
+                        "Pagar",
+                        // Mientras se anima, este botón sigue en pantalla: un segundo toque no debe pagar otra vez.
+                        onClick = {
+                            if (!pago.pagado && !enviado) {
+                                enviado = true
+                                vibracion.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onPagar()
+                            }
+                        }
                     )
-                    Spacer(Modifier.width(4.dp))
-                    TextoDetalle("Pagado", color = t.ingreso)
-                    Spacer(Modifier.width(8.dp))
-                    TextoDetalle("Quitar", color = t.acento)
-                }
-            } else if (pago.sePuedePagar(hoy)) {
-                ChipAccion("Pagar", onPagar)
-            } else {
-                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                    TextoDetalle("Disponible el ${pago.disponibleDesde.format(formatoDisponible).replace(".", "")}")
+                    else -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                        TextoDetalle("Disponible el ${pago.disponibleDesde.format(formatoDisponible).replace(".", "")}")
+                    }
                 }
             }
         }
+    }
+}
+
+/** Tocar "Pagado" permite deshacer el pago. */
+@Composable
+private fun EtiquetaPagado(onQuitarPago: () -> Unit) {
+    val t = LocalTokens.current
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .clickable(onClickLabel = "Quitar pago", role = Role.Button, onClick = onQuitarPago)
+            .heightIn(min = 48.dp)
+            .padding(start = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Outlined.Check, contentDescription = null, tint = t.ingreso, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
+        TextoDetalle("Pagado", color = t.ingreso)
+        Spacer(Modifier.width(8.dp))
+        TextoDetalle("Quitar", color = t.acento)
     }
 }
 
