@@ -18,7 +18,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.carlos.gastosquincena"
+        applicationId = "kinox.orbitcash"
         minSdk = 26          // java.time disponible sin desugaring
         targetSdk = 35
         versionCode = 2

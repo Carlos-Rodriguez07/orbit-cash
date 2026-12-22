@@ -87,7 +87,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [x] `feat: "Enviar comentario" en Más (versión de la app incluida)`
 
 ## Fase I · Preparar el release
-- [ ] `chore: definir applicationId final` (decidirlo conmigo antes)
+- [x] `chore: definir applicationId final` → `kinox.orbitcash`
 - [x] `build: firma de release (keystore.properties fuera del repo)`
 - [x] `build: activar R8 y reglas necesarias` + probar la versión release
 - [x] `build: versionName 1.0.0 y versionCode`
