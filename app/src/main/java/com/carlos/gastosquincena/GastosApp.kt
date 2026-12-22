@@ -27,6 +27,7 @@ class GastosApp : Application() {
     override fun onCreate() {
         super.onCreate()
         avisos.crearCanal()
+        AtajoRegistrar.publicar(this)
     }
 
     /** Guarda los recordatorios y programa la revisión diaria con los ajustes nuevos. */

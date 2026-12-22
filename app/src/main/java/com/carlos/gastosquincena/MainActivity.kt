@@ -1,5 +1,6 @@
 package com.carlos.gastosquincena
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -124,6 +125,8 @@ class MainActivity : ComponentActivity() {
         // La apertura se queda hasta saber qué pantalla toca, para que no parpadee Inicio.
         installSplashScreen().setKeepOnScreenCondition { arranque.esPrimerUso.value == null }
         super.onCreate(savedInstanceState)
+        // Al recrearse (por ejemplo, al girar) el intent es el mismo de antes y ya se atendió.
+        if (savedInstanceState == null && AtajoRegistrar.esAtajo(intent)) arranque.pedirRegistro()
         // Barras transparentes; el color de sus iconos sigue el modo claro u oscuro del sistema.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
@@ -131,21 +134,27 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val primerUso by arranque.esPrimerUso.collectAsStateWithLifecycle()
+            val registrarGasto by arranque.registrarGasto.collectAsStateWithLifecycle()
             GastosTheme {
                 RaizApp {
                     when (primerUso) {
                         null -> Unit
                         true -> BienvenidaScreen(onTerminar = arranque::terminarBienvenida)
-                        false -> Navegacion()
+                        false -> Navegacion(registrarGasto, arranque::registroAbierto)
                     }
                 }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (AtajoRegistrar.esAtajo(intent)) arranque.pedirRegistro()
+    }
 }
 
 @Composable
-private fun Navegacion() {
+private fun Navegacion(registrarGasto: Boolean, onRegistroAbierto: () -> Unit) {
     val nav = rememberNavController()
     val entrada by nav.currentBackStackEntryAsState()
     val rutaActual = entrada?.destination?.route
@@ -167,6 +176,12 @@ private fun Navegacion() {
             nav.navigate(Rutas.formMovimiento())
         }
     )
+    LaunchedEffect(registrarGasto) {
+        if (registrarGasto) {
+            nav.navigate(Rutas.formMovimiento()) { launchSingleTop = true }
+            onRegistroAbierto()
+        }
+    }
     val desplazamiento = with(LocalDensity.current) { 24.dp.roundToPx() }
     val curva = tween<Float>(DURACION_TRANSICION_MS)
     val curvaDesplazamiento = tween<IntOffset>(DURACION_TRANSICION_MS)

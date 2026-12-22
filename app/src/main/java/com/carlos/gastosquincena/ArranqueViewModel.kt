@@ -25,6 +25,19 @@ class ArranqueViewModel(
     /** null mientras se averigua: la pantalla de apertura sigue a la vista. */
     val esPrimerUso: StateFlow<Boolean?> = _esPrimerUso.asStateFlow()
 
+    private val _registrarGasto = MutableStateFlow(false)
+
+    /** Se abrió desde el atajo: hay que ir directo al registro. Espera si falta la bienvenida. */
+    val registrarGasto: StateFlow<Boolean> = _registrarGasto.asStateFlow()
+
+    fun pedirRegistro() {
+        _registrarGasto.value = true
+    }
+
+    fun registroAbierto() {
+        _registrarGasto.value = false
+    }
+
     init {
         viewModelScope.launch {
             val completado = ajustes.preferencias.first().onboardingCompletado
