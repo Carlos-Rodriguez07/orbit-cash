@@ -60,7 +60,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 
 ## Fase E · Inicio tipo feed y registro rápido
 - [x] `feat: Inicio en un solo scroll ("Te quedan" → próximos pagos → actividad)`
-- [ ] `feat: actividad agrupada por día (Hoy, Ayer, fecha)`
+- [x] `feat: actividad agrupada por día (Hoy, Ayer, fecha)`
 - [ ] `feat: registro rápido con teclado numérico grande`
 - [ ] `feat: ordenar categorías por uso` (los íconos ya existen)
 - [ ] `feat: pagar con un toque, animación y vibración`

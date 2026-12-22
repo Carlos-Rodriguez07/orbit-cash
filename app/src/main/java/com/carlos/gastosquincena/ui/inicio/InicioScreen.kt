@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,11 +54,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.MovimientoConCategoria
 import com.carlos.gastosquincena.data.entity.TipoMovimiento
+import com.carlos.gastosquincena.domain.DiaDeActividad
 import com.carlos.gastosquincena.domain.Dinero
 import com.carlos.gastosquincena.domain.OrigenPago
 import com.carlos.gastosquincena.domain.PagoPendiente
 import com.carlos.gastosquincena.domain.Periodo
 import com.carlos.gastosquincena.domain.ResumenPeriodo
+import com.carlos.gastosquincena.domain.porDia
+import com.carlos.gastosquincena.domain.tituloDelDia
 import com.carlos.gastosquincena.ui.components.AvisoDeshacer
 import com.carlos.gastosquincena.ui.components.BarraProgreso
 import com.carlos.gastosquincena.ui.components.ChipAccion
@@ -183,6 +187,7 @@ private fun ContenidoInicio(
     avisoInferior: @Composable () -> Unit = {}
 ) {
     val lista = rememberLazyListState()
+    val dias = remember(estado.movimientos) { estado.movimientos.porDia() }
     PantallaApp(
         titulo = "Mis gastos",
         conVidrio = lista.estaDesplazada(),
@@ -208,7 +213,15 @@ private fun ContenidoInicio(
             item { TituloSeccion("Próximos pagos") }
             item { BloquePagos(estado, onPagar, onQuitarPago, onNuevoPagoFijo) }
             item { TituloSeccion("Actividad") }
-            item { BloqueMovimientos(estado, onEliminar, onEditar) }
+            if (dias.isEmpty() && !estado.cargando) {
+                item {
+                    EstadoVacio(
+                        Icons.AutoMirrored.Outlined.ReceiptLong,
+                        "Aún no hay actividad. Toca + para registrar un gasto."
+                    )
+                }
+            }
+            items(dias, key = { it.fecha.toEpochDay() }) { dia -> BloqueDia(dia, onEliminar, onEditar) }
         }
     }
 }
@@ -397,21 +410,20 @@ private fun FilaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: () 
 }
 
 @Composable
-private fun BloqueMovimientos(
-    estado: InicioUiState,
+private fun BloqueDia(
+    dia: DiaDeActividad,
     onEliminar: (MovimientoConCategoria) -> Unit,
     onEditar: (Long) -> Unit
 ) {
-    if (estado.movimientos.isEmpty()) {
-        if (!estado.cargando) EstadoVacio(Icons.AutoMirrored.Outlined.ReceiptLong, "Aún no hay actividad. Toca + para registrar un gasto.")
-        return
-    }
-    SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
-        estado.movimientos.forEachIndexed { i, item ->
-            key(item.movimiento.id) {
-                if (i > 0) DivisorFila()
-                FilaDeslizable("Eliminar ${item.movimiento.descripcion}", onEliminar = { onEliminar(item) }) {
-                    FilaMovimiento(item, onEditar = { onEditar(item.movimiento.id) })
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextoDetalle(tituloDelDia(dia.fecha, LocalDate.now()))
+        SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
+            dia.movimientos.forEachIndexed { i, item ->
+                key(item.movimiento.id) {
+                    if (i > 0) DivisorFila()
+                    FilaDeslizable("Eliminar ${item.movimiento.descripcion}", onEliminar = { onEliminar(item) }) {
+                        FilaMovimiento(item, onEditar = { onEditar(item.movimiento.id) })
+                    }
                 }
             }
         }
@@ -423,7 +435,6 @@ private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
     val t = LocalTokens.current
     val m = item.movimiento
     val esIngreso = m.tipo == TipoMovimiento.INGRESO
-    val fecha = LocalDate.ofEpochDay(m.fecha).format(formatoDia)
     // Un pago o un movimiento de meta no se edita: cambiarlo descuadraría el saldo de la deuda o
     // de la meta, o su estado de pagado.
     val editable = m.deudaId == null && m.obligacionId == null && m.metaId == null
@@ -445,7 +456,7 @@ private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
         } else {
             Modifier
         },
-        detalle = { TextoDetalle("$origen · $fecha") }
+        detalle = { TextoDetalle(origen) }
     ) {
         // Lo gastado desde una meta ya se descontó al aportarlo: se muestra sin color de gasto.
         TextoMonto(
