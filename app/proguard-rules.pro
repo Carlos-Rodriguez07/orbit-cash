@@ -1,1 +1,5 @@
-# Reglas de ProGuard del proyecto (por ahora la minificación está desactivada).
+# Room, WorkManager, DataStore y Compose ya traen sus propias reglas.
+
+# Conserva archivo y línea para poder leer los errores que manden los usuarios.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

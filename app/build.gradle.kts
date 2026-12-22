@@ -37,10 +37,16 @@ android {
         }
     }
 
+    lint {
+        // Esta regla falla con Kotlin 2.2 y solo revisa LiveData, que la app no usa.
+        disable += "NullSafeMutableLiveData"
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -52,6 +58,13 @@ android {
             initWith(getByName("debug"))
             applicationIdSuffix = ".pruebas"
             matchingFallbacks += "debug"
+        }
+        // El release tal cual (con R8), para probarlo en el celular sin la clave y sin tocar la app real.
+        create("ensayo") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".pruebas"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
     testBuildType = "pruebas"
@@ -74,6 +87,7 @@ android {
 androidComponents {
     // Las pruebas unitarias ya corren en debug y release
     beforeVariants(selector().withBuildType("pruebas")) { it.enableUnitTest = false }
+    beforeVariants(selector().withBuildType("ensayo")) { it.enableUnitTest = false }
 }
 
 ksp {
