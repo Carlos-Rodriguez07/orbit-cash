@@ -90,7 +90,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [ ] `chore: definir applicationId final` (decidirlo conmigo antes)
 - [x] `build: firma de release (keystore.properties fuera del repo)`
 - [x] `build: activar R8 y reglas necesarias` + probar la versión release
-- [ ] `build: versionName 1.0.0 y versionCode`
+- [x] `build: versionName 1.0.0 y versionCode`
 - [ ] `docs: política de privacidad`
 - [ ] `docs: CHANGELOG 1.0.0` → etiqueta `v1.0.0`
 
