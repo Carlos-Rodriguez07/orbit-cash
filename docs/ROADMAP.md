@@ -26,7 +26,7 @@ Detalle de cada función y principios de UX: ver `docs/PLAN.md` (o el plan del P
 
 ## Fase A · Preparar el terreno
 - [x] `chore: agregar ROADMAP, PLAN y CHANGELOG en docs/`
-- [ ] `docs: reglas de trabajo por commits en CLAUDE.md`
+- [x] `docs: reglas de trabajo por commits en CLAUDE.md` (Git ignora ese archivo: el cambio queda solo en local)
 - [ ] `test: preparar MigrationTestHelper y probar las migraciones 1→4` (los esquemas 1 a 4 ya están exportados)
 - [ ] `build: agregar DataStore Preferences`
 - [ ] `feat: PreferenciasRepository (lectura y escritura de ajustes)`
