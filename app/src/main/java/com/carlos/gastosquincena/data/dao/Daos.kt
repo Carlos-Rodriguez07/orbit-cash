@@ -23,6 +23,19 @@ interface CategoriaDao {
     @Query("SELECT * FROM categorias WHERE tipo = :tipo ORDER BY nombre")
     fun observarPorTipo(tipo: TipoMovimiento): Flow<List<Categoria>>
 
+    /** Primero las que más se han usado a mano desde [desde]; los pagos no cuentan. */
+    @Query(
+        """
+        SELECT c.* FROM categorias c
+        LEFT JOIN movimientos m ON m.categoriaId = c.id AND m.fecha >= :desde
+            AND m.deudaId IS NULL AND m.obligacionId IS NULL
+        WHERE c.tipo = :tipo
+        GROUP BY c.id
+        ORDER BY COUNT(m.id) DESC, c.nombre
+        """
+    )
+    fun observarPorUso(tipo: TipoMovimiento, desde: Long): Flow<List<Categoria>>
+
     @Query("SELECT * FROM categorias WHERE id = :id")
     suspend fun obtener(id: Long): Categoria?
 

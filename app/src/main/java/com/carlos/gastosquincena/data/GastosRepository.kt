@@ -42,8 +42,9 @@ class GastosRepository(
 
     // ---------- Lectura ----------
 
-    fun categorias(tipo: TipoMovimiento): Flow<List<Categoria>> =
-        categoriaDao.observarPorTipo(tipo)
+    /** Las más usadas en los últimos meses van primero. */
+    fun categorias(tipo: TipoMovimiento, hoy: LocalDate = LocalDate.now()): Flow<List<Categoria>> =
+        categoriaDao.observarPorUso(tipo, hoy.minusDays(DIAS_DE_USO).toEpochDay())
 
     suspend fun nombreDeCategoria(id: Long): String = categoriaDao.obtener(id)?.nombre ?: "Sin descripción"
 
@@ -380,5 +381,9 @@ class GastosRepository(
                 }
             }
         }
+    }
+
+    private companion object {
+        const val DIAS_DE_USO = 90L
     }
 }
