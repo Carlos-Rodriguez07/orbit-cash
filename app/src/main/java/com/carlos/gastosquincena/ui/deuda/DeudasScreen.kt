@@ -4,19 +4,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.carlos.gastosquincena.data.AppDatabase
 import com.carlos.gastosquincena.data.entity.Deuda
 import com.carlos.gastosquincena.domain.Dinero
+import com.carlos.gastosquincena.ui.components.BloquePlegable
 import com.carlos.gastosquincena.ui.components.CampoTexto
 import com.carlos.gastosquincena.ui.components.ChipAccion
 import com.carlos.gastosquincena.ui.components.DialogoVidrio
@@ -182,34 +177,11 @@ private fun BloqueInactivas(
     onAlternar: () -> Unit,
     onReactivar: (Deuda) -> Unit
 ) {
-    val t = LocalTokens.current
-    SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onAlternar)
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "Saldadas / archivadas (${deudas.size})",
-                style = EstilosTexto.cuerpo,
-                color = t.textoPrincipal,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                if (visibles) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
-                contentDescription = if (visibles) "Ocultar" else "Mostrar",
-                tint = t.textoSecundario
-            )
-        }
-        if (visibles) {
-            deudas.forEach { deuda ->
-                key(deuda.id) {
-                    DivisorFila()
-                    FilaDeudaInactiva(deuda, onReactivar = { onReactivar(deuda) })
-                }
+    BloquePlegable("Saldadas / archivadas (${deudas.size})", visibles, onAlternar) {
+        deudas.forEach { deuda ->
+            key(deuda.id) {
+                DivisorFila()
+                FilaDeudaInactiva(deuda, onReactivar = { onReactivar(deuda) })
             }
         }
     }
