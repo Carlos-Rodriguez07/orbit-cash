@@ -10,3 +10,7 @@
 /captures/
 .externalNativeBuild/
 .cxx/
+# Claves para firmar la app: nunca se suben
+/keystore.properties
+*.jks
+*.keystore

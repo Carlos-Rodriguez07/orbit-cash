@@ -88,7 +88,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 
 ## Fase I · Preparar el release
 - [ ] `chore: definir applicationId final` (decidirlo conmigo antes)
-- [ ] `build: firma de release (keystore.properties fuera del repo)`
+- [x] `build: firma de release (keystore.properties fuera del repo)`
 - [ ] `build: activar R8 y reglas necesarias` + probar la versión release
 - [ ] `build: versionName 1.0.0 y versionCode`
 - [ ] `docs: política de privacidad`
