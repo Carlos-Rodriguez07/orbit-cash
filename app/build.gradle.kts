@@ -14,7 +14,7 @@ val firma = Properties().apply {
 }
 
 android {
-    namespace = "com.carlos.gastosquincena"
+    namespace = "kinox.orbitcash"
     compileSdk = 35
 
     defaultConfig {

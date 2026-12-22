@@ -17,7 +17,7 @@ Pruebas unitarias: clic derecho en `app/src/test` → *Run Tests*, o `./gradlew 
 ## Estructura
 
 ```
-app/src/main/java/com/carlos/gastosquincena/
+app/src/main/java/kinox/orbitcash/
 ├── GastosApp.kt              # Crea la base de datos y el repositorio (DI manual)
 ├── MainActivity.kt           # Navegación entre pantallas
 ├── data/
