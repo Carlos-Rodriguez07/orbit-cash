@@ -46,4 +46,11 @@ class SaldoDeudaTest {
 
         assertEquals(archivada.copy(saldoCentavos = 12_500), archivada.sinPago(2_500))
     }
+
+    @Test
+    fun `volver a aplicar un pago no reactiva una deuda archivada con saldo`() {
+        val archivada = deuda.copy(activa = false)
+
+        assertEquals(archivada, archivada.sinPago(2_500).conPago(2_500))
+    }
 }

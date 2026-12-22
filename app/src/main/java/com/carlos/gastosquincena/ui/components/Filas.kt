@@ -149,8 +149,8 @@ fun DivisorFila() {
 }
 
 /**
- * Deslizar a la izquierda pide eliminar y la fila regresa a su sitio: quien la usa decide si
- * confirma. La acción de accesibilidad cubre a quien no puede hacer el gesto.
+ * Deslizar a la izquierda pide eliminar y la fila regresa a su sitio: quien la usa la quita de la
+ * lista. La acción de accesibilidad cubre a quien no puede hacer el gesto.
  */
 @Composable
 fun FilaDeslizable(

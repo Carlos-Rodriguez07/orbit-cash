@@ -7,12 +7,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.carlos.gastosquincena.GastosApp
 import com.carlos.gastosquincena.data.GastosRepository
+import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.MovimientoConCategoria
 import com.carlos.gastosquincena.domain.CalendarioQuincenas
 import com.carlos.gastosquincena.domain.PagoPendiente
 import com.carlos.gastosquincena.domain.Quincena
 import com.carlos.gastosquincena.domain.ResumenQuincena
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +26,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+
+/** Mensaje cuando una acción no se pudo hacer. */
+data class Aviso(val titulo: String, val mensaje: String)
 
 data class InicioUiState(
     val quincena: Quincena = Quincena.actual(),
@@ -104,6 +110,8 @@ class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
     }
 
     fun pagar(pago: PagoPendiente) {
+        // Deshacer después de volver a pagar dejaría el pago duplicado.
+        olvidarBorrado()
         viewModelScope.launch { repo.registrarPago(pago) }
     }
 
@@ -111,18 +119,51 @@ class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
         viewModelScope.launch { repo.quitarPago(pago) }
     }
 
-    private val _aviso = MutableStateFlow<String?>(null)
+    private val _aviso = MutableStateFlow<Aviso?>(null)
+    val aviso: StateFlow<Aviso?> = _aviso.asStateFlow()
 
-    /** Mensaje cuando una acción no se pudo hacer. */
-    val aviso: StateFlow<String?> = _aviso.asStateFlow()
+    private val _borrado = MutableStateFlow<Movimiento?>(null)
 
-    fun eliminar(item: MovimientoConCategoria) {
+    /** Último movimiento borrado, mientras todavía se puede deshacer. */
+    val borrado: StateFlow<Movimiento?> = _borrado.asStateFlow()
+    private var cierreBorrado: Job? = null
+
+    /** Borra al instante y permite deshacerlo durante [milisParaDeshacer]. */
+    fun eliminar(item: MovimientoConCategoria, milisParaDeshacer: Long) {
         viewModelScope.launch {
-            if (!repo.eliminarMovimiento(item.movimiento)) {
-                _aviso.value = "Ya retiraste parte de ese dinero de la meta. " +
-                    "Elimina primero el retiro para poder quitar este aporte."
+            if (repo.eliminarMovimiento(item.movimiento)) {
+                cierreBorrado?.cancel()
+                _borrado.value = item.movimiento
+                cierreBorrado = launch {
+                    delay(milisParaDeshacer)
+                    _borrado.value = null
+                }
+            } else {
+                _aviso.value = Aviso(
+                    "No se pudo eliminar",
+                    "Ya retiraste parte de ese dinero de la meta. " +
+                        "Elimina primero el retiro para poder quitar este aporte."
+                )
             }
         }
+    }
+
+    fun deshacerBorrado() {
+        val movimiento = _borrado.value ?: return
+        olvidarBorrado()
+        viewModelScope.launch {
+            if (!repo.restaurarMovimiento(movimiento)) {
+                _aviso.value = Aviso(
+                    "No se pudo deshacer",
+                    "La meta de este movimiento cambió y ya no tiene saldo suficiente para recuperarlo."
+                )
+            }
+        }
+    }
+
+    private fun olvidarBorrado() {
+        cierreBorrado?.cancel()
+        _borrado.value = null
     }
 
     fun cerrarAviso() {

@@ -162,6 +162,28 @@ class GastosRepository(private val db: AppDatabase) {
     }
 
     /**
+     * Deshace [eliminarMovimiento]: lo guarda igual que estaba y, si pagaba una deuda, vuelve a
+     * descontarla. Devuelve false si su meta ya no existe o si ese retiro la dejaría en negativo.
+     */
+    suspend fun restaurarMovimiento(movimiento: Movimiento): Boolean = db.withTransaction {
+        if (movimientoDao.obtener(movimiento.id) != null) return@withTransaction true
+        val metaId = movimiento.metaId
+        if (metaId != null) {
+            val esRetiro = movimiento.tipo != TipoMovimiento.GASTO
+            if (metaDao.obtener(metaId) == null ||
+                esRetiro && metaDao.saldo(metaId) < movimiento.montoCentavos
+            ) {
+                return@withTransaction false
+            }
+        }
+        movimientoDao.insertar(movimiento)
+        movimiento.deudaId?.let { deudaDao.obtener(it) }?.let { deuda ->
+            deudaDao.actualizar(deuda.conPago(movimiento.montoCentavos))
+        }
+        true
+    }
+
+    /**
      * Deshace el pago de una obligación o deuda en su quincena: borra el gasto y, si es una deuda,
      * le devuelve el monto al saldo. Todo en una transacción.
      */
@@ -182,6 +204,8 @@ class GastosRepository(private val db: AppDatabase) {
      * quedado saldada, se reactiva. Llamar dentro de una transacción.
      */
     private suspend fun eliminarConEfectos(movimiento: Movimiento) {
+        // Si el gesto de borrar llega dos veces, el saldo de la deuda no debe subir dos veces.
+        if (movimientoDao.obtener(movimiento.id) == null) return
         movimiento.deudaId?.let { deudaDao.obtener(it) }?.let { deuda ->
             deudaDao.actualizar(deuda.sinPago(movimiento.montoCentavos))
         }

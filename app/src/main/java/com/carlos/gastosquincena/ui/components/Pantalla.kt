@@ -107,7 +107,8 @@ fun PantallaApp(
     titulo: String,
     onVolver: (() -> Unit)? = null,
     conVidrio: Boolean = false,
-    fab: @Composable () -> Unit = {},
+    fab: (@Composable () -> Unit)? = null,
+    avisoInferior: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     val t = LocalTokens.current
@@ -117,7 +118,11 @@ fun PantallaApp(
         contentColor = t.textoPrincipal,
         topBar = { BarraSuperior(titulo, onVolver, conVidrio) },
         floatingActionButton = {
-            Box(Modifier.padding(bottom = LocalEspacioBarraInferior.current)) { fab() }
+            // Sin FAB no se emite nada: un hueco vacío empujaría hacia arriba el aviso inferior.
+            if (fab != null) Box(Modifier.padding(bottom = LocalEspacioBarraInferior.current)) { fab() }
+        },
+        snackbarHost = {
+            Box(Modifier.padding(bottom = LocalEspacioBarraInferior.current)) { avisoInferior() }
         }
     ) { relleno ->
         Box(

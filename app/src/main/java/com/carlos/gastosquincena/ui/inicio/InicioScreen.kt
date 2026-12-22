@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -56,6 +57,7 @@ import com.carlos.gastosquincena.domain.OrigenPago
 import com.carlos.gastosquincena.domain.PagoPendiente
 import com.carlos.gastosquincena.domain.Quincena
 import com.carlos.gastosquincena.domain.ResumenQuincena
+import com.carlos.gastosquincena.ui.components.AvisoDeshacer
 import com.carlos.gastosquincena.ui.components.BarraProgreso
 import com.carlos.gastosquincena.ui.components.ChipAccion
 import com.carlos.gastosquincena.ui.components.DialogoVidrio
@@ -86,6 +88,8 @@ private val formatoDisponible = DateTimeFormatter.ofPattern("d MMM", Locale("es"
 
 private val SeparacionBloques = 16.dp
 
+private const val MILIS_PARA_DESHACER = 6_000L
+
 @Composable
 fun InicioScreen(
     onEditarMovimiento: (Long) -> Unit,
@@ -93,7 +97,11 @@ fun InicioScreen(
 ) {
     val estado by vm.uiState.collectAsStateWithLifecycle()
     val aviso by vm.aviso.collectAsStateWithLifecycle()
-    var aEliminar by remember { mutableStateOf<MovimientoConCategoria?>(null) }
+    val borrado by vm.borrado.collectAsStateWithLifecycle()
+    // Con TalkBack u otras ayudas, el sistema puede pedir más tiempo para alcanzar el botón.
+    val milisParaDeshacer = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
+        MILIS_PARA_DESHACER, containsText = true, containsControls = true
+    ) ?: MILIS_PARA_DESHACER
     var aQuitar by remember { mutableStateOf<PagoPendiente?>(null) }
 
     ContenidoInicio(
@@ -105,24 +113,17 @@ fun InicioScreen(
         onDeshacerAdelanto = vm::deshacerAdelanto,
         onPagar = vm::pagar,
         onQuitarPago = { aQuitar = it },
-        onEliminar = { aEliminar = it },
-        onEditar = onEditarMovimiento
-    )
-
-    aEliminar?.let { item ->
-        DialogoVidrio(
-            titulo = "¿Eliminar movimiento?",
-            textoConfirmar = "Eliminar",
-            onConfirmar = { vm.eliminar(item); aEliminar = null },
-            onCancelar = { aEliminar = null }
-        ) {
-            Text(
-                "\"${item.movimiento.descripcion}\" por ${Dinero.formatear(item.movimiento.montoCentavos)}" +
-                    if (item.movimiento.deudaId != null) ". El saldo de la deuda vuelve a subir." else "",
-                style = EstilosTexto.cuerpo
+        onEliminar = { vm.eliminar(it, milisParaDeshacer) },
+        onEditar = onEditarMovimiento,
+        avisoInferior = {
+            AvisoDeshacer(
+                mensaje = borrado?.let {
+                    if (it.deudaId != null) "Pago eliminado. El saldo de la deuda subió." else "Movimiento eliminado"
+                },
+                onDeshacer = vm::deshacerBorrado
             )
         }
-    }
+    )
 
     aQuitar?.let { pago ->
         DialogoVidrio(
@@ -143,14 +144,14 @@ fun InicioScreen(
         }
     }
 
-    aviso?.let { mensaje ->
+    aviso?.let {
         DialogoVidrio(
-            titulo = "No se pudo eliminar",
+            titulo = it.titulo,
             textoConfirmar = "Entendido",
             onConfirmar = vm::cerrarAviso,
             onCancelar = vm::cerrarAviso
         ) {
-            Text(mensaje, style = EstilosTexto.cuerpo)
+            Text(it.mensaje, style = EstilosTexto.cuerpo)
         }
     }
 }
@@ -166,12 +167,14 @@ private fun ContenidoInicio(
     onPagar: (PagoPendiente) -> Unit,
     onQuitarPago: (PagoPendiente) -> Unit,
     onEliminar: (MovimientoConCategoria) -> Unit,
-    onEditar: (Long) -> Unit
+    onEditar: (Long) -> Unit,
+    avisoInferior: @Composable () -> Unit = {}
 ) {
     val lista = rememberLazyListState()
     PantallaApp(
         titulo = "Mis gastos",
-        conVidrio = lista.estaDesplazada()
+        conVidrio = lista.estaDesplazada(),
+        avisoInferior = avisoInferior
     ) { relleno ->
         LazyColumn(
             state = lista,

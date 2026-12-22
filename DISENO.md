@@ -102,7 +102,7 @@ Sin MAYÚSCULAS forzadas. Los títulos van en tipo oración.
 - Ícono de categoría en un círculo de 40dp con el color de la categoría al 15% y el ícono en el color pleno.
 - Nombre (`cuerpo`) y "Categoría · fecha" (`detalle`) a la izquierda. Monto (`montoLista`) a la derecha, con signo y color semántico.
 - Divisor de 1dp `divisor` entre filas, con sangría de 72dp.
-- Eliminar: **deslizar a la izquierda** con confirmación. Se quita el ícono de basura visible.
+- Eliminar: **deslizar a la izquierda** borra al instante y muestra un aviso plano con "Deshacer" sobre la barra inferior. Se quita el ícono de basura visible.
 
 ### Colores por categoría (círculo del ícono)
 Vivienda `#5B8DEF` · Comida `#F59E0B` · Transporte `#10B981` · Servicios `#06B6D4` · Deudas `#EF4444` ·
