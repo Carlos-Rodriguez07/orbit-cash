@@ -2,12 +2,14 @@ package com.carlos.gastosquincena.ui.mas
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EventRepeat
@@ -17,8 +19,11 @@ import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +51,7 @@ fun MasScreen(
     vm: MasViewModel = viewModel(factory = MasViewModel.Factory)
 ) {
     val preferencias by vm.preferencias.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val lista = rememberLazyListState()
 
     PantallaApp("Más", onVolver, conVidrio = lista.estaDesplazada()) { relleno ->
@@ -87,6 +93,15 @@ fun MasScreen(
                             vm.repetirPistas()
                             onVerTutorial()
                         }
+                        DivisorFila()
+                        FilaAjuste(
+                            Icons.AutoMirrored.Outlined.Chat, "Enviar comentario", "Cuéntame qué falla o qué te gustaría"
+                        ) { enviarComentario(context) }
+                    }
+                }
+                item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        TextoDetalle("OrbitCash ${remember { versionDeLaApp(context) }}")
                     }
                 }
             }
