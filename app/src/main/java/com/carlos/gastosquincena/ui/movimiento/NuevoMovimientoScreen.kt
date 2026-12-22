@@ -114,10 +114,12 @@ fun NuevoMovimientoScreen(
             )
         }
 
-        SelectorCategoria(categorias, form.categoriaId, vm::cambiarCategoria, vm::crearCategoria)
-
-        // El error va cerca de lo que hay que corregir y no debajo de todo, donde lo taparía el teclado.
+        // El error va arriba, junto a lo que hay que corregir y donde el teclado no lo deja fuera de vista.
         form.error?.let { MensajeError(it) }
+
+        SelectorCategoria(
+            categorias, form.categoriaId, vm::cambiarCategoria, vm::crearCategoria, enFilas = conTecladoPropio
+        )
 
         CampoTexto(
             valor = form.descripcion,

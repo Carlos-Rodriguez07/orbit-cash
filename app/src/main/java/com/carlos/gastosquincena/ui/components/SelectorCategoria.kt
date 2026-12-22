@@ -42,12 +42,15 @@ private const val LARGO_MAXIMO_NOMBRE = 24
 private const val ALFA_SELECCION_ICONO = 0.15f
 
 /** Fila de categorías con la opción de crear una nueva, que queda seleccionada al guardarla. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SelectorCategoria(
     categorias: List<Categoria>,
     seleccionadaId: Long?,
     onSeleccionar: (Long) -> Unit,
-    onCrear: (nombre: String, icono: String) -> Unit
+    onCrear: (nombre: String, icono: String) -> Unit,
+    /** Todas a la vista en varias filas, para elegir sin deslizar. */
+    enFilas: Boolean = false
 ) {
     var creando by rememberSaveable { mutableStateOf(false) }
     val lista = rememberLazyListState()
@@ -55,22 +58,20 @@ fun SelectorCategoria(
     // El índice suma 1 porque "Nueva" ocupa la primera posición de la fila.
     LaunchedEffect(seleccionadaId, categorias) {
         val indice = categorias.indexOfFirst { it.id == seleccionadaId }
-        if (indice >= 0) lista.animateScrollToItem(indice + 1)
+        if (indice >= 0 && !enFilas) lista.animateScrollToItem(indice + 1)
     }
 
     Column {
         EtiquetaCampo("Categoría")
-        LazyRow(state = lista, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item(key = "nueva") {
-                ChipAccion("Nueva", { creando = true }, destacado = false, icono = Icons.Outlined.Add)
+        if (enFilas) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                categorias.forEach { c -> ChipCategoria(c, seleccionadaId == c.id, onSeleccionar) }
+                ChipNueva { creando = true }
             }
-            items(categorias, key = { it.id }) { c ->
-                ChipSeleccion(
-                    seleccionado = seleccionadaId == c.id,
-                    onClick = { onSeleccionar(c.id) },
-                    texto = c.nombre,
-                    icono = visualDeCategoria(c.nombre, c.icono).icono
-                )
+        } else {
+            LazyRow(state = lista, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item(key = "nueva") { ChipNueva { creando = true } }
+                items(categorias, key = { it.id }) { c -> ChipCategoria(c, seleccionadaId == c.id, onSeleccionar) }
             }
         }
     }
@@ -85,6 +86,21 @@ fun SelectorCategoria(
             onCancelar = { creando = false }
         )
     }
+}
+
+@Composable
+private fun ChipNueva(onClick: () -> Unit) {
+    ChipAccion("Nueva", onClick, destacado = false, icono = Icons.Outlined.Add)
+}
+
+@Composable
+private fun ChipCategoria(categoria: Categoria, seleccionada: Boolean, onSeleccionar: (Long) -> Unit) {
+    ChipSeleccion(
+        seleccionado = seleccionada,
+        onClick = { onSeleccionar(categoria.id) },
+        texto = categoria.nombre,
+        icono = visualDeCategoria(categoria.nombre, categoria.icono).icono
+    )
 }
 
 @Composable
