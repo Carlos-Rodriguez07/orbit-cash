@@ -22,6 +22,16 @@ sealed interface TipoPeriodo {
         override val este get() = "esta quincena"
     }
 
+    /** Un pago al mes. Por defecto el último día, así el periodo es el mes del calendario. */
+    data class Mensual(val diaPago: Int = ULTIMO_DIA) : TipoPeriodo {
+        init {
+            require(diaValido(diaPago)) { "Día de pago no válido: $diaPago" }
+        }
+
+        override val nombre get() = "mes"
+        override val este get() = "este mes"
+    }
+
     companion object {
         /** Con menos días entre pagos, un pago adelantado podría dejar vacía una quincena. */
         const val DIAS_MINIMOS_ENTRE_PAGOS = 8

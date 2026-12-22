@@ -97,6 +97,58 @@ class PeriodoQuincenalPersonalizadoTest {
     }
 }
 
+class PeriodoMensualTest {
+
+    @Test
+    fun `con pago el ultimo dia es el mes del calendario`() {
+        val febrero = Periodo.de(LocalDate.of(2027, 2, 14), TipoPeriodo.Mensual())
+        assertEquals(LocalDate.of(2027, 2, 1), febrero.inicio)
+        assertEquals(LocalDate.of(2027, 2, 28), febrero.fin)
+        assertEquals("Febrero 2027", febrero.etiqueta())
+        assertEquals("Diciembre 2026", febrero.anterior().anterior().etiqueta())
+    }
+
+    @Test
+    fun `lleva el nombre del mes en que caen casi todos sus dias`() {
+        val pagoEl5 = Periodo.de(LocalDate.of(2026, 12, 20), TipoPeriodo.Mensual(5))
+        assertEquals("Diciembre 2026", pagoEl5.etiqueta())
+        assertEquals(LocalDate.of(2026, 12, 6), pagoEl5.inicio)
+        assertEquals(LocalDate.of(2027, 1, 5), pagoEl5.fin)
+
+        val pagoEl25 = Periodo.de(LocalDate.of(2026, 12, 20), TipoPeriodo.Mensual(25))
+        assertEquals("Diciembre 2026", pagoEl25.etiqueta())
+        assertEquals(LocalDate.of(2026, 11, 26), pagoEl25.inicio)
+    }
+
+    @Test
+    fun `cada dia cae en un solo mes, sin huecos`() {
+        for (diaPago in (1..27) + ULTIMO_DIA) {
+            val tipo = TipoPeriodo.Mensual(diaPago)
+            var dia = LocalDate.of(2027, 1, 1)
+            while (dia.year < 2029) {
+                val p = Periodo.de(dia, tipo)
+                assertTrue("$diaPago $dia", p.contiene(dia))
+                assertFalse(p.siguiente().contiene(dia) || p.anterior().contiene(dia))
+                dia = dia.plusDays(1)
+            }
+        }
+    }
+
+    @Test
+    fun `un mes tiene un periodo mensual o dos quincenas`() {
+        val mes = YearMonth.of(2026, 12)
+        assertEquals(1, Periodo.delMes(mes, TipoPeriodo.Mensual(5)).size)
+        assertEquals(listOf(1, 2), Periodo.delMes(mes, TipoPeriodo.Quincenal()).map { it.numero })
+    }
+
+    @Test
+    fun `si los pagos caen en fin de semana el mes empieza y termina antes`() {
+        // Domingo 31 de enero de 2027: se paga el viernes 29.
+        val cal = CalendarioPeriodos(tipo = TipoPeriodo.Mensual())
+        assertEquals("29 ene – 25 feb", cal.rango(cal.de(LocalDate.of(2027, 1, 30))))
+    }
+}
+
 class PagoPendienteTest {
 
     /** Usa las fechas de calendario de la quincena, sin adelantos. */

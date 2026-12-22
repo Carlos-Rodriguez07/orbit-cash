@@ -36,8 +36,18 @@ class VencimientosTest {
     }
 
     @Test
+    fun `en un periodo mensual un pago quincenal vence dos veces`() {
+        assertEquals(
+            listOf(LocalDate.of(2027, 2, 5), LocalDate.of(2027, 2, 20)),
+            vencimientosEn(Periodo(2027, 2, 1, TipoPeriodo.Mensual()), Frecuencia.QUINCENAL, 5)
+        )
+    }
+
+    @Test
     fun `en un año no se pierde ni se repite ningun vencimiento`() {
-        for (tipo in listOf(TipoPeriodo.Quincenal(), TipoPeriodo.Quincenal(10, 25), TipoPeriodo.Quincenal(7, 27))) {
+        for (tipo in listOf(TipoPeriodo.Quincenal(), TipoPeriodo.Quincenal(10, 25), TipoPeriodo.Quincenal(7, 27)) +
+            ((1..27) + ULTIMO_DIA).map { TipoPeriodo.Mensual(it) }
+        ) {
             for (dia in 1..31) {
                 assertEquals("$tipo día $dia", 12, vencimientosDe2027(tipo, Frecuencia.MENSUAL, dia))
             }
