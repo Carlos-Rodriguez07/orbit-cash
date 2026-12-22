@@ -28,9 +28,7 @@ data class TokensColor(
     val gasto: Color,
     val pendiente: Color,
     val icono: Color,
-    /** Círculo de los íconos: el cuerpo va de la esquina con luz a la que tiene sombra. */
-    val gotaClara: Color,
-    val gotaOscura: Color,
+    /** Gota de los íconos: es transparente, solo se dibujan su luz y su sombra. */
     val gotaLuz: Color,
     val gotaSombra: Color
 )
@@ -61,10 +59,8 @@ val TokensClaros = TokensColor(
     gasto = Color(0xFFA83236),
     pendiente = Color(0xFF7D4E10),
     icono = Color(0xFF46524D),
-    gotaClara = Color(0xFFFCFAF6),
-    gotaOscura = Color(0xFFE9E4DA),
     gotaLuz = Color.White,
-    gotaSombra = Color(0xFF8A7F6C).copy(alpha = 0.38f)
+    gotaSombra = Color(0xFF1E3029).copy(alpha = 0.16f)
 )
 
 val TokensOscuros = TokensColor(
@@ -92,10 +88,8 @@ val TokensOscuros = TokensColor(
     gasto = Color(0xFFFF9190),
     pendiente = Color(0xFFF5D3A2),
     icono = Color(0xFFD5DEDA),
-    gotaClara = Color(0xFF2C3734),
-    gotaOscura = Color(0xFF161E1C),
-    gotaLuz = blanco(0.30f),
-    gotaSombra = negro(0.60f)
+    gotaLuz = blanco(0.26f),
+    gotaSombra = negro(0.38f)
 )
 
 val LocalTokens = staticCompositionLocalOf { TokensOscuros }

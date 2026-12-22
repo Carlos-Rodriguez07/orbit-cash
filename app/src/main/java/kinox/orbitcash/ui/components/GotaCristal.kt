@@ -4,61 +4,76 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import kinox.orbitcash.ui.theme.LocalTokens
 
 /**
- * Círculo en relieve, como una gota sobre la tarjeta. La luz viene de arriba a la izquierda:
- * sombra suave abajo, borde iluminado arriba y un reflejo pequeño. Son solo degradados, sin blur,
- * para que las listas largas no se traben.
+ * Gota de agua sobre la tarjeta: no tiene relleno, se ve lo que hay detrás. La delatan el borde,
+ * la sombra que deja afuera, la luz que junta abajo a la derecha y un brillo arriba a la izquierda.
+ * Son solo degradados, sin blur, para que las listas largas no se traben.
  */
 fun Modifier.gotaCristal(): Modifier = composed {
     val t = LocalTokens.current
     drawWithCache {
+        fun Color.por(factor: Float) = copy(alpha = alpha * factor)
         val radio = size.minDimension / 2
         val centro = Offset(size.width / 2, size.height / 2)
-        val esquinaLuz = centro - Offset(radio, radio) * 0.7f
-        val esquinaSombra = centro + Offset(radio, radio) * 0.7f
-        val borde = 1.2.dp.toPx()
+        val diagonal = Offset(radio, radio) * 0.7f
+        val borde = 1.dp.toPx()
+        val contorno = Path().apply { addOval(Rect(centro, radio)) }
 
-        val centroSombra = centro + Offset(1.5.dp.toPx(), 3.dp.toPx())
-        val radioSombra = radio * 1.28f
+        val centroSombra = centro + Offset(1.dp.toPx(), 2.dp.toPx())
+        val radioSombra = radio * 1.2f
         val sombra = Brush.radialGradient(
-            0.65f to t.gotaSombra,
-            1f to t.gotaSombra.copy(alpha = 0f),
+            0.75f to t.gotaSombra,
+            1f to t.gotaSombra.por(0f),
             center = centroSombra,
             radius = radioSombra
         )
-        val cuerpo = Brush.linearGradient(listOf(t.gotaClara, t.gotaOscura), esquinaLuz, esquinaSombra)
-        // Oscurece el borde de abajo por dentro: es lo que da el volumen.
-        val volumen = Brush.radialGradient(
-            0.72f to Color.Transparent,
-            1f to t.gotaSombra.copy(alpha = t.gotaSombra.alpha * 0.55f),
-            center = centro - Offset(radio, radio) * 0.16f,
-            radius = radio * 1.22f
+        // Dentro de una gota la sombra queda del lado de la luz, y la luz se junta en el opuesto.
+        val sombraInterior = Brush.radialGradient(
+            0.70f to t.gotaSombra.por(0f),
+            1f to t.gotaSombra.por(0.6f),
+            center = centro + diagonal * 0.25f,
+            radius = radio * 1.2f
         )
-        val filo = Brush.linearGradient(
-            listOf(t.gotaLuz, t.gotaLuz.copy(alpha = t.gotaLuz.alpha * 0.15f)),
-            esquinaLuz,
-            esquinaSombra
+        val luzInterior = Brush.radialGradient(
+            0.70f to t.gotaLuz.por(0f),
+            1f to t.gotaLuz.por(0.45f),
+            center = centro - diagonal * 0.25f,
+            radius = radio * 1.2f
         )
-        val tamanoReflejo = Size(radio * 1.15f, radio * 0.6f)
-        val origenReflejo = Offset(centro.x - tamanoReflejo.width / 2, centro.y - radio * 0.88f)
-        val reflejo = Brush.verticalGradient(
-            listOf(t.gotaLuz.copy(alpha = t.gotaLuz.alpha * 0.35f), t.gotaLuz.copy(alpha = 0f)),
-            startY = origenReflejo.y,
-            endY = origenReflejo.y + tamanoReflejo.height
+        val filoSombra = Brush.linearGradient(
+            listOf(t.gotaSombra.por(0.9f), t.gotaSombra.por(0.5f)), centro - diagonal, centro + diagonal
         )
+        val filoLuz = Brush.linearGradient(
+            listOf(t.gotaLuz.por(0.7f), t.gotaLuz.por(0.15f), t.gotaLuz.por(0.6f)), centro - diagonal, centro + diagonal
+        )
+        val tamanoBrillo = Size(radio * 0.34f, radio * 0.17f)
+        val centroBrillo = centro - diagonal * 0.9f
         onDrawBehind {
-            drawCircle(sombra, radioSombra, centroSombra)
-            drawCircle(cuerpo, radio, centro)
-            drawCircle(volumen, radio, centro)
-            drawOval(reflejo, origenReflejo, tamanoReflejo)
-            drawCircle(filo, radio - borde / 2, centro, style = Stroke(borde))
+            // Solo por fuera: si no, oscurecería el interior transparente.
+            clipPath(contorno, ClipOp.Difference) { drawCircle(sombra, radioSombra, centroSombra) }
+            drawCircle(sombraInterior, radio, centro)
+            drawCircle(luzInterior, radio, centro)
+            drawCircle(filoSombra, radio - borde / 2, centro, style = Stroke(borde))
+            drawCircle(filoLuz, radio - borde / 2, centro, style = Stroke(borde))
+            rotate(-45f, centroBrillo) {
+                drawOval(
+                    t.gotaLuz,
+                    centroBrillo - Offset(tamanoBrillo.width / 2, tamanoBrillo.height / 2),
+                    tamanoBrillo
+                )
+            }
         }
     }
 }

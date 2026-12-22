@@ -77,8 +77,8 @@ class ContrasteTokensTest {
     }
 
     @Test
-    fun `el icono se distingue sobre su circulo`() = verificar("ícono") { t ->
-        listOf(t.icono to t.gotaClara, t.icono to t.gotaOscura)
+    fun `el icono se distingue dentro de la gota`() = verificar("ícono") { t ->
+        listOf(t.gotaLuz, t.gotaSombra).map { t.icono to it.compositeOver(t.superficiePlana) }
     }
 
     @Test
