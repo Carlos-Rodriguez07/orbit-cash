@@ -48,44 +48,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kinox.orbitcash.ui.theme.ColoresCategoria
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.LocalTokens
 
-data class VisualCategoria(val icono: ImageVector, val color: Color)
+data class VisualCategoria(val icono: ImageVector)
 
-private val VisualOtros = VisualCategoria(Icons.Outlined.Category, ColoresCategoria.Otros)
-
-/** Colores para las categorías creadas por el usuario. */
-private val ColoresPersonalizados = listOf(
-    ColoresCategoria.Vivienda,
-    ColoresCategoria.Comida,
-    ColoresCategoria.Transporte,
-    ColoresCategoria.Servicios,
-    ColoresCategoria.Educacion,
-    ColoresCategoria.Entretenimiento,
-    ColoresCategoria.OtrosIngresos
-)
+private val VisualOtros = VisualCategoria(Icons.Outlined.Category)
 
 /** El ícono elegido manda; sin él se usa el de la categoría precargada o el de "Otros". */
-fun visualDeCategoria(nombre: String?, icono: String? = null): VisualCategoria {
-    val elegido = icono?.let(::iconoPorClave) ?: return visualPrecargada(nombre) ?: VisualOtros
-    val color = visualPrecargada(nombre)?.color
-        ?: ColoresPersonalizados[Math.floorMod(elegido.clave.hashCode(), ColoresPersonalizados.size)]
-    return VisualCategoria(elegido.vector, color)
-}
+fun visualDeCategoria(nombre: String?, icono: String? = null): VisualCategoria =
+    icono?.let(::iconoPorClave)?.let { VisualCategoria(it.vector) }
+        ?: visualPrecargada(nombre)
+        ?: VisualOtros
 
 /** Las categorías se precargan con estos nombres en AppDatabase. */
 private fun visualPrecargada(nombre: String?): VisualCategoria? = when (nombre) {
-    "Vivienda" -> VisualCategoria(Icons.Outlined.Home, ColoresCategoria.Vivienda)
-    "Comida" -> VisualCategoria(Icons.Outlined.Restaurant, ColoresCategoria.Comida)
-    "Transporte" -> VisualCategoria(Icons.Outlined.DirectionsBus, ColoresCategoria.Transporte)
-    "Servicios" -> VisualCategoria(Icons.Outlined.Bolt, ColoresCategoria.Servicios)
-    "Deudas" -> VisualCategoria(Icons.Outlined.CreditCard, ColoresCategoria.Deudas)
-    "Educación" -> VisualCategoria(Icons.Outlined.School, ColoresCategoria.Educacion)
-    "Entretenimiento" -> VisualCategoria(Icons.Outlined.Movie, ColoresCategoria.Entretenimiento)
-    "Salario" -> VisualCategoria(Icons.Outlined.Payments, ColoresCategoria.Salario)
-    "Otros ingresos" -> VisualCategoria(Icons.Outlined.AccountBalanceWallet, ColoresCategoria.OtrosIngresos)
+    "Vivienda" -> VisualCategoria(Icons.Outlined.Home)
+    "Comida" -> VisualCategoria(Icons.Outlined.Restaurant)
+    "Transporte" -> VisualCategoria(Icons.Outlined.DirectionsBus)
+    "Servicios" -> VisualCategoria(Icons.Outlined.Bolt)
+    "Deudas" -> VisualCategoria(Icons.Outlined.CreditCard)
+    "Educación" -> VisualCategoria(Icons.Outlined.School)
+    "Entretenimiento" -> VisualCategoria(Icons.Outlined.Movie)
+    "Salario" -> VisualCategoria(Icons.Outlined.Payments)
+    "Otros ingresos" -> VisualCategoria(Icons.Outlined.AccountBalanceWallet)
     else -> null
 }
 
@@ -99,10 +85,10 @@ fun IconoCategoria(visual: VisualCategoria, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(40.dp)
-            .background(visual.color.copy(alpha = ALFA_CIRCULO), CircleShape),
+            .gotaCristal(),
         contentAlignment = Alignment.Center
     ) {
-        Icon(visual.icono, contentDescription = null, tint = visual.color, modifier = Modifier.size(20.dp))
+        Icon(visual.icono, contentDescription = null, tint = LocalTokens.current.icono, modifier = Modifier.size(20.dp))
     }
 }
 

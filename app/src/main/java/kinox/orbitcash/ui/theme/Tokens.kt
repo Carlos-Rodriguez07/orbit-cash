@@ -26,7 +26,13 @@ data class TokensColor(
     val sobreAcento: Color,
     val ingreso: Color,
     val gasto: Color,
-    val pendiente: Color
+    val pendiente: Color,
+    val icono: Color,
+    /** Círculo de los íconos: el cuerpo va de la esquina con luz a la que tiene sombra. */
+    val gotaClara: Color,
+    val gotaOscura: Color,
+    val gotaLuz: Color,
+    val gotaSombra: Color
 )
 
 private fun blanco(alfa: Float) = Color.White.copy(alpha = alfa)
@@ -53,7 +59,12 @@ val TokensClaros = TokensColor(
     sobreAcento = Color.White,
     ingreso = Color(0xFF2B6B40),
     gasto = Color(0xFFA83236),
-    pendiente = Color(0xFF7D4E10)
+    pendiente = Color(0xFF7D4E10),
+    icono = Color(0xFF46524D),
+    gotaClara = Color(0xFFFCFAF6),
+    gotaOscura = Color(0xFFE9E4DA),
+    gotaLuz = Color.White,
+    gotaSombra = Color(0xFF8A7F6C).copy(alpha = 0.38f)
 )
 
 val TokensOscuros = TokensColor(
@@ -79,21 +90,12 @@ val TokensOscuros = TokensColor(
     ingreso = Color(0xFF8FD6AC),
     // Un poco más claro que el coral de la paleta (#FA7877), que sobre el vidrio no se lee bien.
     gasto = Color(0xFFFF9190),
-    pendiente = Color(0xFFF5D3A2)
+    pendiente = Color(0xFFF5D3A2),
+    icono = Color(0xFFD5DEDA),
+    gotaClara = Color(0xFF2C3734),
+    gotaOscura = Color(0xFF161E1C),
+    gotaLuz = blanco(0.30f),
+    gotaSombra = negro(0.60f)
 )
 
 val LocalTokens = staticCompositionLocalOf { TokensOscuros }
-
-/** Color del círculo de cada categoría; es el mismo en ambos modos. */
-object ColoresCategoria {
-    val Vivienda = Color(0xFF7FA9D6)
-    val Comida = Color(0xFFEDB565)
-    val Transporte = Color(0xFF4FAE8E)
-    val Servicios = Color(0xFF62B5BF)
-    val Deudas = Color(0xFFFA7877)
-    val Educacion = Color(0xFFA795D0)
-    val Entretenimiento = Color(0xFFE58AA5)
-    val Otros = Color(0xFF97A5A0)
-    val Salario = Color(0xFF8DBB7C)
-    val OtrosIngresos = Color(0xFF70C1A4)
-}

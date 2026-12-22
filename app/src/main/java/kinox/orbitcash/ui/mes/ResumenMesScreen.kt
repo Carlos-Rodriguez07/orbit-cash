@@ -188,7 +188,7 @@ private fun FilaCategoria(categoria: GastoPorCategoria, total: Long, mayor: Long
         else -> categoria.nombre ?: "Sin categoría"
     }
     val visual = if (categoria.esAhorro) {
-        VisualCategoria(Icons.Outlined.Savings, t.acento)
+        VisualCategoria(Icons.Outlined.Savings)
     } else {
         visualDeCategoria(categoria.nombre, categoria.icono)
     }

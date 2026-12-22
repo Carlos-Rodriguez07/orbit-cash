@@ -149,13 +149,12 @@ private fun ResumenObligaciones(totalCentavos: Long) {
     }
 }
 
-@Composable
-private fun visualObligacion() = VisualCategoria(Icons.Outlined.EventRepeat, LocalTokens.current.acento)
+private val VisualObligacion = VisualCategoria(Icons.Outlined.EventRepeat)
 
 @Composable
 private fun FilaObligacion(obligacion: Obligacion, onClick: () -> Unit, onArchivar: () -> Unit) {
     FilaLista(
-        visual = visualObligacion(),
+        visual = VisualObligacion,
         titulo = obligacion.nombre,
         modifier = Modifier.clickable(onClickLabel = "Editar", role = Role.Button, onClick = onClick),
         detalle = { TextoDetalle(obligacion.textoFrecuencia()) }
@@ -170,7 +169,7 @@ private fun FilaObligacion(obligacion: Obligacion, onClick: () -> Unit, onArchiv
 @Composable
 private fun FilaObligacionInactiva(obligacion: Obligacion, onReactivar: () -> Unit) {
     FilaLista(
-        visual = visualObligacion(),
+        visual = VisualObligacion,
         titulo = obligacion.nombre,
         detalle = { TextoDetalle(obligacion.textoFrecuencia()) }
     ) {

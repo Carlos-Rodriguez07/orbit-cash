@@ -1,6 +1,8 @@
 package kinox.orbitcash.ui.components
 
-import kinox.orbitcash.ui.theme.ColoresCategoria
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Restaurant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -18,9 +20,8 @@ class BibliotecaIconosTest {
     }
 
     @Test
-    fun `una categoria precargada conserva su icono y color`() {
-        val visual = visualDeCategoria("Comida")
-        assertEquals(ColoresCategoria.Comida, visual.color)
+    fun `una categoria precargada conserva su icono`() {
+        assertEquals(Icons.Outlined.Restaurant, visualDeCategoria("Comida").icono)
     }
 
     @Test
@@ -31,6 +32,6 @@ class BibliotecaIconosTest {
 
     @Test
     fun `una clave desconocida cae en Otros sin fallar`() {
-        assertEquals(ColoresCategoria.Otros, visualDeCategoria("Mascotas", "no_existe").color)
+        assertEquals(Icons.Outlined.Category, visualDeCategoria("Mascotas", "no_existe").icono)
     }
 }

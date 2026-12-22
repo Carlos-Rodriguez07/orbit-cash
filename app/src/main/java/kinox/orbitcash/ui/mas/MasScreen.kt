@@ -113,7 +113,7 @@ fun MasScreen(
 private fun FilaAjuste(icono: ImageVector, titulo: String, detalle: String, onClick: () -> Unit) {
     val t = LocalTokens.current
     FilaLista(
-        visual = VisualCategoria(icono, t.acento),
+        visual = VisualCategoria(icono),
         titulo = titulo,
         modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
         detalle = { TextoDetalle(detalle) }

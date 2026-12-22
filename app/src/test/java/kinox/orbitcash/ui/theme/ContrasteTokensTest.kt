@@ -77,6 +77,11 @@ class ContrasteTokensTest {
     }
 
     @Test
+    fun `el icono se distingue sobre su circulo`() = verificar("ícono") { t ->
+        listOf(t.icono to t.gotaClara, t.icono to t.gotaOscura)
+    }
+
+    @Test
     fun `sin haze o en API menor a 31 no hay blur`() {
         assertTrue(usarBlurVidrio(hayHaze = true, sdk = Build.VERSION_CODES.S))
         assertFalse(usarBlurVidrio(hayHaze = true, sdk = Build.VERSION_CODES.R))
