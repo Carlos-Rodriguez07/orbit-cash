@@ -53,6 +53,8 @@ import com.carlos.gastosquincena.ui.components.RaizApp
 import com.carlos.gastosquincena.ui.deuda.DeudaFormScreen
 import com.carlos.gastosquincena.ui.deuda.DeudasScreen
 import com.carlos.gastosquincena.ui.inicio.InicioScreen
+import com.carlos.gastosquincena.ui.mas.MasScreen
+import com.carlos.gastosquincena.ui.mas.PeriodoScreen
 import com.carlos.gastosquincena.ui.mes.ResumenMesScreen
 import com.carlos.gastosquincena.ui.meta.MetaFormScreen
 import com.carlos.gastosquincena.ui.meta.MetasScreen
@@ -68,6 +70,8 @@ object Rutas {
     const val OBLIGACIONES = "obligaciones"
     const val METAS = "metas"
     const val MES = "mes"
+    const val MAS = "mas"
+    const val PERIODO = "periodo"
     const val RESPALDO = "respaldo"
 
     const val ARG_ID = "id"
@@ -164,8 +168,19 @@ class MainActivity : ComponentActivity() {
                                 composable(Rutas.INICIO) {
                                     InicioScreen(
                                         onEditarMovimiento = { id -> nav.navigate(Rutas.formMovimiento(id)) },
+                                        onAbrirMas = { nav.navigate(Rutas.MAS) }
+                                    )
+                                }
+                                composable(Rutas.MAS) {
+                                    MasScreen(
+                                        onVolver = { nav.popBackStack() },
+                                        onAbrirPeriodo = { nav.navigate(Rutas.PERIODO) },
+                                        onAbrirPagosFijos = { nav.navigate(Rutas.OBLIGACIONES) },
                                         onAbrirRespaldo = { nav.navigate(Rutas.RESPALDO) }
                                     )
+                                }
+                                composable(Rutas.PERIODO) {
+                                    PeriodoScreen(onVolver = { nav.popBackStack() })
                                 }
                                 composable(Rutas.RESPALDO) {
                                     RespaldoScreen(onVolver = { nav.popBackStack() })

@@ -94,7 +94,7 @@ private const val MILIS_PARA_DESHACER = 6_000L
 @Composable
 fun InicioScreen(
     onEditarMovimiento: (Long) -> Unit,
-    onAbrirRespaldo: () -> Unit,
+    onAbrirMas: () -> Unit,
     vm: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
     val estado by vm.uiState.collectAsStateWithLifecycle()
@@ -117,7 +117,7 @@ fun InicioScreen(
         onQuitarPago = { aQuitar = it },
         onEliminar = { vm.eliminar(it, milisParaDeshacer) },
         onEditar = onEditarMovimiento,
-        onAbrirRespaldo = onAbrirRespaldo,
+        onAbrirMas = onAbrirMas,
         avisoInferior = {
             AvisoDeshacer(
                 mensaje = borrado?.let {
@@ -175,7 +175,7 @@ private fun ContenidoInicio(
     onQuitarPago: (PagoPendiente) -> Unit,
     onEliminar: (MovimientoConCategoria) -> Unit,
     onEditar: (Long) -> Unit,
-    onAbrirRespaldo: () -> Unit,
+    onAbrirMas: () -> Unit,
     avisoInferior: @Composable () -> Unit = {}
 ) {
     val lista = rememberLazyListState()
@@ -183,10 +183,10 @@ private fun ContenidoInicio(
         titulo = "Mis gastos",
         conVidrio = lista.estaDesplazada(),
         accion = {
-            IconButton(onClick = onAbrirRespaldo) {
+            IconButton(onClick = onAbrirMas) {
                 Icon(
                     Icons.Outlined.Settings,
-                    contentDescription = "Respaldo",
+                    contentDescription = "Más",
                     tint = LocalTokens.current.textoSecundario
                 )
             }

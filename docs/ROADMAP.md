@@ -56,7 +56,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [x] `feat: periodo quincenal con días de pago personalizados` + pruebas
 - [x] `feat: periodo mensual con día de pago personalizado` + pruebas
 - [x] `feat: guardar el tipo de periodo en preferencias y usarlo en Inicio`
-- [ ] `feat: pantalla Más con ajuste de periodo`
+- [x] `feat: pantalla Más con ajuste de periodo`
 
 ## Fase E · Inicio tipo feed y registro rápido
 - [ ] `feat: Inicio en un solo scroll ("Te quedan" → próximos pagos → actividad)`
@@ -64,7 +64,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [ ] `feat: registro rápido con teclado numérico grande`
 - [ ] `feat: ordenar categorías por uso` (los íconos ya existen)
 - [ ] `feat: pagar con un toque, animación y vibración`
-- [x] `feat: barra inferior` (quedó Inicio · Mes · + · Metas · Deudas; falta decidir dónde va "Más")
+- [x] `feat: barra inferior` (quedó Inicio · Mes · + · Metas · Deudas; "Más" se abre desde el ícono de ajustes de Inicio)
 
 ## Fase F · Recordatorios
 - [ ] `feat: canal de notificaciones y permiso (Android 13+)`
@@ -98,7 +98,6 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 
 ## Decisiones pendientes
 - **¿Qué muestra el monto grande?** El plan dice "Te quedan" = después de pagar lo pendiente; la app hoy muestra "Disponible" = ingresos − gastos, sin restar pendientes. Decidir antes de la Fase E.
-- **¿Dónde va "Más"** en la barra inferior actual? Decidir antes de la Fase D.
 
 ---
 
