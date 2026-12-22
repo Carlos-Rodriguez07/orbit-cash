@@ -59,7 +59,7 @@ class NuevoMovimientoViewModel(
                 val movimiento = repo.obtenerMovimiento(movimientoId)
                 original = movimiento
                 _form.value = if (movimiento == null) {
-                    FormularioMovimiento(error = "No se encontró el movimiento")
+                    FormularioMovimiento(error = "No se encontró este registro")
                 } else {
                     FormularioMovimiento(
                         tipo = movimiento.tipo,

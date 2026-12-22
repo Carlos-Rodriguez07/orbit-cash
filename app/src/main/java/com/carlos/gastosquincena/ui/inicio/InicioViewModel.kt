@@ -155,7 +155,7 @@ class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
             if (!repo.restaurarMovimiento(movimiento)) {
                 _aviso.value = Aviso(
                     "No se pudo deshacer",
-                    "La meta de este movimiento cambió y ya no tiene saldo suficiente para recuperarlo."
+                    "La meta cambió y ya no se puede recuperar lo que borraste."
                 )
             }
         }

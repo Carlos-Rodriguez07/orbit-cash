@@ -236,7 +236,7 @@ fun ChipSeleccion(
     ChipBase(texto, seleccionado, Role.RadioButton, onClick, modifier, icono)
 }
 
-/** Acción pequeña dentro de una fila: "Pagar" va destacada y "Archivar" no. */
+/** Acción pequeña dentro de una fila: "Pagar" va destacada y "Ocultar" no. */
 @Composable
 fun ChipAccion(
     texto: String,
@@ -501,7 +501,7 @@ private fun PreviewCampoMonto() = VistaPrevia {
 @PreviewLightDark
 @Composable
 private fun PreviewDialogo() = VistaPrevia {
-    ContenidoDialogo("¿Eliminar movimiento?", "Eliminar", {}, {}, true) {
+    ContenidoDialogo("¿Quitar pago?", "Eliminar", {}, {}, true) {
         Text("Esta acción no se puede deshacer.", style = EstilosTexto.cuerpo)
     }
 }

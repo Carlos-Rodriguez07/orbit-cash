@@ -123,15 +123,15 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(rutaActual) { menuAbierto = false }
                     BackHandler(enabled = menuAbierto) { menuAbierto = false }
                     val acciones = listOf(
-                        AccionCrear("Ver obligaciones fijas", Icons.AutoMirrored.Outlined.List) {
+                        AccionCrear("Ver pagos fijos", Icons.AutoMirrored.Outlined.List) {
                             nav.navigate(Rutas.OBLIGACIONES)
                         },
-                        AccionCrear("Nueva obligación fija", Icons.Outlined.EventRepeat) {
+                        AccionCrear("Nuevo pago fijo", Icons.Outlined.EventRepeat) {
                             nav.navigate(Rutas.formObligacion())
                         },
                         AccionCrear("Nueva deuda", Icons.Outlined.CreditCard) { nav.navigate(Rutas.formDeuda()) },
                         AccionCrear("Nueva meta", Icons.Outlined.Savings) { nav.navigate(Rutas.formMeta()) },
-                        AccionCrear("Nuevo movimiento", Icons.Outlined.Payments) {
+                        AccionCrear("Nuevo gasto o ingreso", Icons.Outlined.Payments) {
                             nav.navigate(Rutas.formMovimiento())
                         }
                     )

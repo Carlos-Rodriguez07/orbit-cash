@@ -244,7 +244,7 @@ private fun DialogoRetirar(
                 onCambio = { descripcion = it },
                 etiqueta = "¿En qué lo gastaste? (opcional)",
                 placeholder = "Ej. Laptop",
-                ayuda = "Queda anotado en Movimientos; el disponible no cambia porque ya se descontó al aportar."
+                ayuda = "Queda anotado en Actividad; el disponible no cambia porque ya se descontó al aportar."
             )
         }
     }

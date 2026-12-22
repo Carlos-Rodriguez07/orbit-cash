@@ -111,14 +111,14 @@ fun DeudasScreen(
 
     aArchivar?.let { deuda ->
         DialogoVidrio(
-            titulo = "¿Archivar deuda?",
-            textoConfirmar = "Archivar",
+            titulo = "¿Ocultar deuda?",
+            textoConfirmar = "Ocultar",
             onConfirmar = { vm.archivar(deuda); aArchivar = null },
             onCancelar = { aArchivar = null }
         ) {
             Text(
                 "\"${deuda.nombre}\" dejará de aparecer en los pagos de la quincena. " +
-                    "Sus pagos se conservan y podrás reactivarla desde «Saldadas / archivadas».",
+                    "Sus pagos se conservan y podrás reactivarla desde «Saldadas y ocultas».",
                 style = EstilosTexto.cuerpo
             )
         }
@@ -165,7 +165,7 @@ private fun FilaDeuda(deuda: Deuda, onClick: () -> Unit, onArchivar: () -> Unit)
     ) {
         Column(horizontalAlignment = Alignment.End) {
             TextoMonto(Dinero.formatear(deuda.saldoCentavos), estilo = EstilosTexto.montoFila)
-            ChipAccion("Archivar", onArchivar, destacado = false)
+            ChipAccion("Ocultar", onArchivar, destacado = false)
         }
     }
 }
@@ -177,7 +177,7 @@ private fun BloqueInactivas(
     onAlternar: () -> Unit,
     onReactivar: (Deuda) -> Unit
 ) {
-    BloquePlegable("Saldadas / archivadas (${deudas.size})", visibles, onAlternar) {
+    BloquePlegable("Saldadas y ocultas (${deudas.size})", visibles, onAlternar) {
         deudas.forEach { deuda ->
             key(deuda.id) {
                 DivisorFila()
@@ -192,7 +192,7 @@ private fun FilaDeudaInactiva(deuda: Deuda, onReactivar: () -> Unit) {
     FilaLista(
         visual = visualDeCategoria(AppDatabase.CATEGORIA_DEUDAS),
         titulo = deuda.nombre,
-        detalle = { TextoDetalle(if (deuda.saldoCentavos > 0) "Archivada" else "Saldada") }
+        detalle = { TextoDetalle(if (deuda.saldoCentavos > 0) "Oculta" else "Saldada") }
     ) {
         Column(horizontalAlignment = Alignment.End) {
             TextoMonto(Dinero.formatear(deuda.saldoCentavos))

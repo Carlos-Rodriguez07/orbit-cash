@@ -331,7 +331,7 @@ private fun PreviewBarraConMenu() = VistaPrevia {
         izquierdaEjemplo, derechaEjemplo, "mes", {}, true, {},
         listOf(
             AccionCrear("Nueva meta", Icons.Outlined.Savings) {},
-            AccionCrear("Nuevo movimiento", Icons.Outlined.Payments) {}
+            AccionCrear("Nuevo gasto o ingreso", Icons.Outlined.Payments) {}
         )
     )
 }

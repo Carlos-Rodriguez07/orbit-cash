@@ -71,10 +71,10 @@ fun ObligacionesScreen(
     val lista = rememberLazyListState()
 
     PantallaApp(
-        titulo = "Obligaciones fijas",
+        titulo = "Pagos fijos",
         onVolver = onVolver,
         conVidrio = lista.estaDesplazada(),
-        fab = { FabVidrio(Icons.Outlined.Add, "Agregar obligación", onNueva) }
+        fab = { FabVidrio(Icons.Outlined.Add, "Agregar pago fijo", onNueva) }
     ) { relleno ->
         LazyColumn(
             state = lista,
@@ -99,13 +99,13 @@ fun ObligacionesScreen(
                     }
                 }
             } else if (!estado.cargando) {
-                item { EstadoVacio(Icons.Outlined.EventRepeat, "No tienes obligaciones fijas") }
+                item { EstadoVacio(Icons.Outlined.EventRepeat, "No tienes pagos fijos") }
             }
 
             if (estado.inactivas.isNotEmpty()) {
                 item {
                     BloquePlegable(
-                        titulo = "Archivadas (${estado.inactivas.size})",
+                        titulo = "Ocultos (${estado.inactivas.size})",
                         visible = inactivasVisibles,
                         onAlternar = { inactivasVisibles = !inactivasVisibles }
                     ) {
@@ -123,14 +123,14 @@ fun ObligacionesScreen(
 
     aArchivar?.let { obligacion ->
         DialogoVidrio(
-            titulo = "¿Archivar obligación?",
-            textoConfirmar = "Archivar",
+            titulo = "¿Ocultar pago fijo?",
+            textoConfirmar = "Ocultar",
             onConfirmar = { vm.archivar(obligacion); aArchivar = null },
             onCancelar = { aArchivar = null }
         ) {
             Text(
                 "\"${obligacion.nombre}\" dejará de aparecer en los pagos de la quincena. " +
-                    "Los pagos ya registrados se conservan y podrás reactivarla desde «Archivadas».",
+                    "Los pagos ya registrados se conservan y podrás reactivarlo desde «Ocultos».",
                 style = EstilosTexto.cuerpo
             )
         }
@@ -162,7 +162,7 @@ private fun FilaObligacion(obligacion: Obligacion, onClick: () -> Unit, onArchiv
     ) {
         Column(horizontalAlignment = Alignment.End) {
             TextoMonto(Dinero.formatear(obligacion.montoCentavos))
-            ChipAccion("Archivar", onArchivar, destacado = false)
+            ChipAccion("Ocultar", onArchivar, destacado = false)
         }
     }
 }

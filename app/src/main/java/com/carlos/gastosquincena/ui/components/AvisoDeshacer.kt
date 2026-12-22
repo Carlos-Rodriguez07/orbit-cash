@@ -63,5 +63,5 @@ fun AvisoDeshacer(mensaje: String?, onDeshacer: () -> Unit) {
 @PreviewLightDark
 @Composable
 private fun PreviewAvisoDeshacer() = VistaPrevia {
-    AvisoDeshacer("Movimiento eliminado", {})
+    AvisoDeshacer("Gasto eliminado", {})
 }

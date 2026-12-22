@@ -118,7 +118,11 @@ fun InicioScreen(
         avisoInferior = {
             AvisoDeshacer(
                 mensaje = borrado?.let {
-                    if (it.deudaId != null) "Pago eliminado. El saldo de la deuda subió." else "Movimiento eliminado"
+                    when {
+                        it.deudaId != null -> "Pago eliminado. El saldo de la deuda subió."
+                        it.tipo == TipoMovimiento.INGRESO -> "Ingreso eliminado"
+                        else -> "Gasto eliminado"
+                    }
                 },
                 onDeshacer = vm::deshacerBorrado
             )
@@ -186,7 +190,7 @@ private fun ContenidoInicio(
             item { TarjetaResumen(estado) }
             item { TituloSeccion("Pagos de esta quincena") }
             item { BloquePagos(estado.pagos, onPagar, onQuitarPago) }
-            item { TituloSeccion("Movimientos") }
+            item { TituloSeccion("Actividad") }
             item { BloqueMovimientos(estado, onEliminar, onEditar) }
         }
     }
@@ -374,7 +378,7 @@ private fun BloqueMovimientos(
     onEditar: (Long) -> Unit
 ) {
     if (estado.movimientos.isEmpty()) {
-        if (!estado.cargando) EstadoVacio(Icons.AutoMirrored.Outlined.ReceiptLong, "Aún no hay movimientos")
+        if (!estado.cargando) EstadoVacio(Icons.AutoMirrored.Outlined.ReceiptLong, "Aún no hay actividad")
         return
     }
     SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {

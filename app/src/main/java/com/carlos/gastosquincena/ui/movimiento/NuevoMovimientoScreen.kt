@@ -51,7 +51,8 @@ fun NuevoMovimientoScreen(
     }
 
     FormularioApp(
-        titulo = if (vm.esEdicion) "Editar movimiento" else "Nuevo movimiento",
+        titulo = (if (vm.esEdicion) "Editar " else "Nuevo ") +
+            if (form.tipo == TipoMovimiento.INGRESO) "ingreso" else "gasto",
         onVolver = onVolver,
         onGuardar = vm::guardar,
         guardarHabilitado = !form.cargando && !form.guardando

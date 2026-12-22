@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.carlos.gastosquincena.ui.theme.EstilosTexto
 import com.carlos.gastosquincena.ui.theme.LocalTokens
 
-/** Tarjeta plana que muestra u oculta sus filas al tocar el título, ej. las deudas archivadas. */
+/** Tarjeta plana que muestra u oculta sus filas al tocar el título, ej. las deudas ocultas. */
 @Composable
 fun BloquePlegable(
     titulo: String,
@@ -47,7 +47,7 @@ fun BloquePlegable(
             )
             Icon(
                 if (visible) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
-                contentDescription = if (visible) "Ocultar" else "Mostrar",
+                contentDescription = if (visible) "Contraer" else "Desplegar",
                 tint = t.textoSecundario
             )
         }
@@ -58,9 +58,9 @@ fun BloquePlegable(
 @PreviewLightDark
 @Composable
 private fun PreviewBloquePlegable() = VistaPrevia {
-    BloquePlegable("Archivadas (1)", visible = true, onAlternar = {}) {
+    BloquePlegable("Ocultas (1)", visible = true, onAlternar = {}) {
         DivisorFila()
-        FilaLista(visualDeCategoria("Servicios"), "Internet", detalle = { TextoDetalle("Archivada") }) {
+        FilaLista(visualDeCategoria("Servicios"), "Internet", detalle = { TextoDetalle("Oculta") }) {
             ChipAccion("Reactivar", {})
         }
     }

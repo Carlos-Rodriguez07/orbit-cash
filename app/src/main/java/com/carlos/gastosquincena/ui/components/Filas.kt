@@ -257,5 +257,5 @@ private fun PreviewFilas() = VistaPrevia {
 @PreviewLightDark
 @Composable
 private fun PreviewEstadoVacio() = VistaPrevia {
-    EstadoVacio(Icons.Outlined.ReceiptLong, "Aún no hay movimientos")
+    EstadoVacio(Icons.Outlined.ReceiptLong, "Aún no hay actividad")
 }

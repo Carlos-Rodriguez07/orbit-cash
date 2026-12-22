@@ -104,7 +104,7 @@ fun MetaFormScreen(
             onCancelar = { confirmarEliminar = false }
         ) {
             Text(
-                "\"${form.nombre}\" se elimina. Sus aportes y retiros siguen en Movimientos.",
+                "\"${form.nombre}\" se elimina. Sus aportes y retiros siguen en Actividad.",
                 style = EstilosTexto.cuerpo
             )
         }

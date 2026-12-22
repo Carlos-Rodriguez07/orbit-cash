@@ -57,7 +57,7 @@ class ObligacionFormViewModel(
                 val obligacion = repo.obtenerObligacion(obligacionId)
                 original = obligacion
                 _form.value = if (obligacion == null) {
-                    FormularioObligacion(error = "No se encontró la obligación")
+                    FormularioObligacion(error = "No se encontró el pago fijo")
                 } else {
                     FormularioObligacion(
                         nombre = obligacion.nombre,

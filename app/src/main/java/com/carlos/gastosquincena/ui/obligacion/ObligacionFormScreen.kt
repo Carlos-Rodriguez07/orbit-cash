@@ -31,7 +31,7 @@ fun ObligacionFormScreen(
     }
 
     FormularioApp(
-        titulo = if (vm.esEdicion) "Editar obligación" else "Nueva obligación",
+        titulo = if (vm.esEdicion) "Editar pago fijo" else "Nuevo pago fijo",
         onVolver = onVolver,
         onGuardar = vm::guardar,
         guardarHabilitado = !form.cargando && !form.guardando
