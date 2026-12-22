@@ -3,10 +3,15 @@ package com.carlos.gastosquincena
 import android.app.Application
 import com.carlos.gastosquincena.data.AppDatabase
 import com.carlos.gastosquincena.data.GastosRepository
+import com.carlos.gastosquincena.data.PreferenciasRepository
+import com.carlos.gastosquincena.data.dataStorePreferencias
 
-/** Contenedor sencillo de dependencias: una sola base de datos y un solo repositorio para toda la app. */
+/** Contenedor sencillo de dependencias: una sola instancia de cada repositorio para toda la app. */
 class GastosApp : Application() {
     val repositorio: GastosRepository by lazy {
         GastosRepository(AppDatabase.obtener(this))
+    }
+    val preferencias: PreferenciasRepository by lazy {
+        PreferenciasRepository(dataStorePreferencias)
     }
 }
