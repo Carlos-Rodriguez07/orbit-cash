@@ -24,7 +24,7 @@ import com.carlos.gastosquincena.data.entity.Obligacion
         Categoria::class, Movimiento::class, Deuda::class, Obligacion::class, Meta::class,
         AdelantoQuincena::class
     ],
-    version = 4,
+    version = AppDatabase.VERSION,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -36,6 +36,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun adelantoQuincenaDao(): AdelantoQuincenaDao
 
     companion object {
+        const val VERSION = 4
         const val CATEGORIA_DEUDAS = "Deudas"
 
         private val CATEGORIAS_GASTO = listOf(
@@ -100,6 +101,16 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         internal val MIGRACIONES = arrayOf(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+
+        /**
+         * Abre [ruta] aparte de la base de la app. Room la migra a la versión actual y comprueba que
+         * sus tablas sean las esperadas. Sin WAL, para que todo quede en un solo archivo.
+         */
+        internal fun abrirCopia(context: Context, ruta: String): AppDatabase =
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, ruta)
+                .addMigrations(*MIGRACIONES)
+                .setJournalMode(JournalMode.TRUNCATE)
+                .build()
 
         @Volatile
         private var instancia: AppDatabase? = null

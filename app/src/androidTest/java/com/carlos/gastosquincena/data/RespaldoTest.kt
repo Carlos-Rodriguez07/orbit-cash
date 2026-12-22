@@ -61,6 +61,38 @@ class RespaldoTest {
         assertEquals(200L, contar(db.openHelper.writableDatabase.path!!))
     }
 
+    @Test
+    fun unaCopiaRecienHechaEsValida() = runBlocking {
+        guardar()
+        val repo = RespaldoRepository(context, db)
+        repo.exportar(Uri.fromFile(copia))
+
+        assertEquals(RevisionRespaldo.VALIDO, repo.revisar(copia))
+        assertEquals(1L, movimientosEnLaCopia())
+    }
+
+    @Test
+    fun unaBaseDeOtraAppNoEsValida() = runBlocking {
+        SQLiteDatabase.openOrCreateDatabase(copia, null).use {
+            it.execSQL("CREATE TABLE notas (id INTEGER PRIMARY KEY, texto TEXT)")
+            it.version = 4
+        }
+
+        assertEquals(RevisionRespaldo.INVALIDO, RespaldoRepository(context, db).revisar(copia))
+    }
+
+    @Test
+    fun unaCopiaCortadaNoEsValida() = runBlocking {
+        repeat(300) { guardar() }
+        val repo = RespaldoRepository(context, db)
+        repo.exportar(Uri.fromFile(copia))
+        copia.writeBytes(copia.readBytes().let { it.copyOf(it.size / 2) })
+        val tamano = copia.length()
+
+        assertEquals(RevisionRespaldo.INVALIDO, repo.revisar(copia))
+        assertEquals("No debe borrarse ni reemplazarse", tamano, copia.length())
+    }
+
     private suspend fun guardar() = db.movimientoDao().insertar(
         Movimiento(
             tipo = TipoMovimiento.GASTO, montoCentavos = 300, descripcion = "Café",

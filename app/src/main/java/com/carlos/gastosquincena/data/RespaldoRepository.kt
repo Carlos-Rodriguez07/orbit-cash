@@ -1,6 +1,8 @@
 package com.carlos.gastosquincena.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +29,51 @@ class RespaldoRepository(private val context: Context, private val db: AppDataba
         } finally {
             temporal.delete()
         }
+    }
+
+    /**
+     * Comprueba que [archivo] sea una copia que esta app puede usar. Si es de una versión anterior,
+     * queda actualizado; por eso debe ser un archivo temporal y no el original del usuario.
+     */
+    internal suspend fun revisar(archivo: File): RevisionRespaldo = withContext(Dispatchers.IO) {
+        val encabezado = archivo.inputStream().use { entrada ->
+            val bytes = ByteArray(BYTES_ENCABEZADO)
+            var leidos = 0
+            while (leidos < bytes.size) {
+                val n = entrada.read(bytes, leidos, bytes.size - leidos)
+                if (n < 0) break
+                leidos += n
+            }
+            bytes.copyOf(leidos)
+        }
+        val resultado = revisarEncabezado(encabezado, AppDatabase.VERSION)
+        if (resultado != RevisionRespaldo.VALIDO) return@withContext resultado
+
+        if (!estaSana(archivo)) return@withContext RevisionRespaldo.INVALIDO
+
+        val copia = AppDatabase.abrirCopia(context, archivo.path)
+        try {
+            copia.openHelper.writableDatabase
+            RevisionRespaldo.VALIDO
+        } catch (e: SQLiteException) {
+            RevisionRespaldo.INVALIDO
+        } catch (e: IllegalStateException) {
+            // Room: las tablas no son las de esta app.
+            RevisionRespaldo.INVALIDO
+        } finally {
+            copia.close()
+        }
+    }
+
+    /**
+     * Debe ir antes de abrir el archivo con Room: si está dañado, Android por defecto lo borra y crea
+     * uno vacío en su lugar, que pasaría por una copia válida.
+     */
+    private fun estaSana(archivo: File): Boolean = try {
+        SQLiteDatabase.openDatabase(archivo.path, null, SQLiteDatabase.OPEN_READWRITE) { /* no borrar */ }
+            .use { it.isDatabaseIntegrityOk }
+    } catch (e: SQLiteException) {
+        false
     }
 
     /**

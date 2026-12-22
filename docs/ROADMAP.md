@@ -45,7 +45,7 @@ Detalle de cada función y principios de UX: ver `docs/PLAN.md` (o el plan del P
 ## Fase C · Respaldo
 - [x] `feat: pantalla Respaldo` (se abre desde el ícono de ajustes en Inicio)
 - [x] `feat: exportar respaldo (.db) con el selector de archivos`
-- [ ] `feat: validar archivo de respaldo` + pruebas
+- [x] `feat: validar archivo de respaldo` + pruebas
 - [ ] `feat: importar respaldo con copia automática previa y reinicio`
 - [ ] `feat: exportar actividad a CSV` + pruebas del formato
 - [ ] `feat: mostrar fecha del último respaldo`
