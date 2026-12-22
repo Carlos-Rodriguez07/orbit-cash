@@ -73,7 +73,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [x] `feat: ajustes de recordatorios (activar, hora, días antes)`
 
 ## Fase G · Primer uso
-- [ ] `build: agregar Splash Screen API`
+- [x] `build: agregar Splash Screen API`
 - [ ] `feat: decidir pantalla inicial según bandera de primer uso`
 - [ ] `feat: bienvenida y elección de periodo`
 - [ ] `feat: ingreso habitual y primer pago fijo (opcionales)`

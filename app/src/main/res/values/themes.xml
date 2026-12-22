@@ -2,4 +2,11 @@
 <resources>
     <!-- El tema real lo define Compose (ui/theme/Theme.kt); este solo evita la barra de acción. -->
     <style name="Theme.GastosQuincena" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Solo mientras la app abre; después se usa el tema de arriba. -->
+    <style name="Theme.GastosQuincena.Apertura" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/fondo_apertura</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.GastosQuincena</item>
+    </style>
 </resources>
