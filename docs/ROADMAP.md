@@ -78,7 +78,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [x] `feat: bienvenida y elección de periodo`
 - [x] `feat: ingreso habitual y primer pago fijo (opcionales)`
 - [x] `feat: pistas en contexto que aparecen una sola vez`
-- [ ] `feat: "Ver tutorial de nuevo" en Más`
+- [x] `feat: "Ver tutorial de nuevo" en Más`
 - [ ] `fix: usuarios con datos existentes no ven la bienvenida`
 
 ## Fase H · Extras rápidos (propuestos, pendientes de aprobar)

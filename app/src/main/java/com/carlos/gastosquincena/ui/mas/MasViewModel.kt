@@ -11,12 +11,17 @@ import com.carlos.gastosquincena.data.PreferenciasRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-class MasViewModel(ajustes: PreferenciasRepository) : ViewModel() {
+class MasViewModel(private val ajustes: PreferenciasRepository) : ViewModel() {
 
     /** null mientras se leen. */
     val preferencias: StateFlow<Preferencias?> = ajustes.preferencias
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun repetirPistas() {
+        viewModelScope.launch { ajustes.repetirPistas() }
+    }
 
     companion object {
         val Factory = viewModelFactory {

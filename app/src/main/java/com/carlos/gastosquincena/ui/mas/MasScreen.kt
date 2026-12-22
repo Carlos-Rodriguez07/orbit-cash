@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EventRepeat
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.Icon
@@ -41,6 +42,7 @@ fun MasScreen(
     onAbrirPagosFijos: () -> Unit,
     onAbrirRecordatorios: () -> Unit,
     onAbrirRespaldo: () -> Unit,
+    onVerTutorial: () -> Unit,
     vm: MasViewModel = viewModel(factory = MasViewModel.Factory)
 ) {
     val preferencias by vm.preferencias.collectAsStateWithLifecycle()
@@ -75,6 +77,16 @@ fun MasScreen(
                             textoUltimaCopia(actuales.ultimoRespaldo?.let(LocalDate::ofEpochDay), LocalDate.now()),
                             onAbrirRespaldo
                         )
+                    }
+                }
+                item {
+                    SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
+                        FilaAjuste(
+                            Icons.Outlined.Lightbulb, "Ver tutorial de nuevo", "La bienvenida y las pistas de Inicio"
+                        ) {
+                            vm.repetirPistas()
+                            onVerTutorial()
+                        }
                     }
                 }
             }

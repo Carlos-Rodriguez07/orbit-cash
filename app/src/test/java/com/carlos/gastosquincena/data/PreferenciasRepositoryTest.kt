@@ -5,6 +5,7 @@ import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
+import com.carlos.gastosquincena.domain.Pista
 import com.carlos.gastosquincena.domain.Recordatorios
 import com.carlos.gastosquincena.domain.TipoPeriodo
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +56,15 @@ class PreferenciasRepositoryTest {
             repositorio.guardarTipoPeriodo(tipo)
             assertEquals(tipo, repositorio.preferencias.first().tipoPeriodo)
         }
+    }
+
+    @Test
+    fun `repetir las pistas no trae la del primer gasto`() = conRepositorio { repositorio ->
+        Pista.entries.forEach { repositorio.marcarPistaVista(it) }
+        assertEquals(Pista.entries.toSet(), repositorio.preferencias.first().pistasVistas)
+
+        repositorio.repetirPistas()
+        assertEquals(setOf(Pista.PRIMER_GASTO), repositorio.preferencias.first().pistasVistas)
     }
 
     @Test

@@ -78,6 +78,7 @@ object Rutas {
     const val MES = "mes"
     const val MAS = "mas"
     const val PERIODO = "periodo"
+    const val TUTORIAL = "tutorial"
     const val RECORDATORIOS = "recordatorios"
     const val RESPALDO = "respaldo"
 
@@ -203,11 +204,16 @@ private fun Navegacion() {
                         onAbrirPeriodo = { nav.navigate(Rutas.PERIODO) },
                         onAbrirPagosFijos = { nav.navigate(Rutas.OBLIGACIONES) },
                         onAbrirRecordatorios = { nav.navigate(Rutas.RECORDATORIOS) },
-                        onAbrirRespaldo = { nav.navigate(Rutas.RESPALDO) }
+                        onAbrirRespaldo = { nav.navigate(Rutas.RESPALDO) },
+                        onVerTutorial = { nav.navigate(Rutas.TUTORIAL) }
                     )
                 }
                 composable(Rutas.RECORDATORIOS) {
                     RecordatoriosScreen(onVolver = { nav.popBackStack() })
+                }
+                composable(Rutas.TUTORIAL) {
+                    // Termina en Inicio, donde salen las pistas.
+                    BienvenidaScreen(onTerminar = { nav.popBackStack(Rutas.INICIO, inclusive = false) })
                 }
                 composable(Rutas.PERIODO) {
                     PeriodoScreen(onVolver = { nav.popBackStack() })

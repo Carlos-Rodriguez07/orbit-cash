@@ -88,6 +88,11 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[PISTAS_VISTAS] = it[PISTAS_VISTAS].orEmpty() + pista.name }
     }
 
+    /** Para volver a ver el tutorial. La del primer gasto no vuelve: solo tiene sentido una vez. */
+    suspend fun repetirPistas() {
+        dataStore.edit { it[PISTAS_VISTAS] = setOf(Pista.PRIMER_GASTO.name) }
+    }
+
     /** Un solo día guardado es mensual; dos, quincenal. Si no son válidos se usa el de siempre. */
     private fun leerTipoPeriodo(guardadas: Preferences): TipoPeriodo {
         val dia1 = guardadas[DIA_PAGO_1]
