@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.carlos.gastosquincena.data.entity.Frecuencia
 import com.carlos.gastosquincena.data.entity.Obligacion
 import com.carlos.gastosquincena.domain.Dinero
+import com.carlos.gastosquincena.ui.components.BloquePlegable
 import com.carlos.gastosquincena.ui.components.ChipAccion
 import com.carlos.gastosquincena.ui.components.DialogoVidrio
 import com.carlos.gastosquincena.ui.components.DivisorFila
@@ -51,6 +53,11 @@ private fun Obligacion.centavosAlMes(): Long = when (frecuencia) {
     Frecuencia.QUINCENAL -> montoCentavos * 2
 }
 
+private fun Obligacion.textoFrecuencia(): String = when (frecuencia) {
+    Frecuencia.MENSUAL -> "Mensual · día $diaVencimiento"
+    Frecuencia.QUINCENAL -> "Quincenal · días $diaVencimiento y ${diaVencimiento + 15}"
+}
+
 @Composable
 fun ObligacionesScreen(
     onVolver: (() -> Unit)? = null,
@@ -60,6 +67,7 @@ fun ObligacionesScreen(
 ) {
     val estado by vm.uiState.collectAsStateWithLifecycle()
     var aArchivar by remember { mutableStateOf<Obligacion?>(null) }
+    var inactivasVisibles by rememberSaveable { mutableStateOf(false) }
     val lista = rememberLazyListState()
 
     PantallaApp(
@@ -93,6 +101,23 @@ fun ObligacionesScreen(
             } else if (!estado.cargando) {
                 item { EstadoVacio(Icons.Outlined.EventRepeat, "No tienes obligaciones fijas") }
             }
+
+            if (estado.inactivas.isNotEmpty()) {
+                item {
+                    BloquePlegable(
+                        titulo = "Archivadas (${estado.inactivas.size})",
+                        visible = inactivasVisibles,
+                        onAlternar = { inactivasVisibles = !inactivasVisibles }
+                    ) {
+                        estado.inactivas.forEach { obligacion ->
+                            key(obligacion.id) {
+                                DivisorFila()
+                                FilaObligacionInactiva(obligacion, onReactivar = { vm.reactivar(obligacion) })
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -105,7 +130,7 @@ fun ObligacionesScreen(
         ) {
             Text(
                 "\"${obligacion.nombre}\" dejará de aparecer en los pagos de la quincena. " +
-                    "Los pagos ya registrados se conservan.",
+                    "Los pagos ya registrados se conservan y podrás reactivarla desde «Archivadas».",
                 style = EstilosTexto.cuerpo
             )
         }
@@ -125,22 +150,33 @@ private fun ResumenObligaciones(totalCentavos: Long) {
 }
 
 @Composable
+private fun visualObligacion() = VisualCategoria(Icons.Outlined.EventRepeat, LocalTokens.current.acento)
+
+@Composable
 private fun FilaObligacion(obligacion: Obligacion, onClick: () -> Unit, onArchivar: () -> Unit) {
-    val t = LocalTokens.current
-    val detalle = when (obligacion.frecuencia) {
-        Frecuencia.MENSUAL -> "Mensual · día ${obligacion.diaVencimiento}"
-        Frecuencia.QUINCENAL ->
-            "Quincenal · días ${obligacion.diaVencimiento} y ${obligacion.diaVencimiento + 15}"
-    }
     FilaLista(
-        visual = VisualCategoria(Icons.Outlined.EventRepeat, t.acento),
+        visual = visualObligacion(),
         titulo = obligacion.nombre,
         modifier = Modifier.clickable(onClickLabel = "Editar", role = Role.Button, onClick = onClick),
-        detalle = { TextoDetalle(detalle) }
+        detalle = { TextoDetalle(obligacion.textoFrecuencia()) }
     ) {
         Column(horizontalAlignment = Alignment.End) {
             TextoMonto(Dinero.formatear(obligacion.montoCentavos))
             ChipAccion("Archivar", onArchivar, destacado = false)
+        }
+    }
+}
+
+@Composable
+private fun FilaObligacionInactiva(obligacion: Obligacion, onReactivar: () -> Unit) {
+    FilaLista(
+        visual = visualObligacion(),
+        titulo = obligacion.nombre,
+        detalle = { TextoDetalle(obligacion.textoFrecuencia()) }
+    ) {
+        Column(horizontalAlignment = Alignment.End) {
+            TextoMonto(Dinero.formatear(obligacion.montoCentavos))
+            ChipAccion("Reactivar", onReactivar)
         }
     }
 }

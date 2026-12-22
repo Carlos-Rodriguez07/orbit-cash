@@ -189,6 +189,9 @@ interface ObligacionDao {
     @Query("SELECT * FROM obligaciones WHERE activa = 1 ORDER BY diaVencimiento")
     fun observarActivas(): Flow<List<Obligacion>>
 
+    @Query("SELECT * FROM obligaciones WHERE activa = 0 ORDER BY nombre")
+    fun observarInactivas(): Flow<List<Obligacion>>
+
     @Query("UPDATE obligaciones SET activa = :activa WHERE id = :id")
     suspend fun cambiarActiva(id: Long, activa: Boolean)
 

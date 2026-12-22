@@ -39,7 +39,7 @@ Detalle de cada función y principios de UX: ver `docs/PLAN.md` (o el plan del P
 - [x] `feat: "Deshacer" al borrar`
 - [x] `feat: ocultar y reactivar deudas`
 - [x] `refactor: componente BloquePlegable para listas archivadas`
-- [ ] `feat: ver y reactivar pagos fijos ocultos` (ocultar ya existe)
+- [x] `feat: ver y reactivar pagos fijos ocultos`
 - [ ] `chore: textos simples (Pagos fijos, Actividad, Te quedan, Ocultar)`
 
 ## Fase C · Respaldo
