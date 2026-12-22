@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.carlos.gastosquincena.GastosApp
+import com.carlos.gastosquincena.data.PreferenciasRepository
 import com.carlos.gastosquincena.data.RespaldoRepository
 import com.carlos.gastosquincena.data.RevisionRespaldo
 import kotlinx.coroutines.CancellationException
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 data class RespaldoUiState(
     val ocupado: Boolean = false,
@@ -23,10 +25,15 @@ data class RespaldoUiState(
     /** La copia elegida ya se revisó y falta que el usuario acepte reemplazar sus datos. */
     val porConfirmar: Boolean = false,
     val hayCopiaPrevia: Boolean = false,
+    /** null si nunca se ha guardado una copia. */
+    val ultimaCopia: LocalDate? = null,
     val reiniciar: Boolean = false
 )
 
-class RespaldoViewModel(private val respaldo: RespaldoRepository) : ViewModel() {
+class RespaldoViewModel(
+    private val respaldo: RespaldoRepository,
+    private val preferencias: PreferenciasRepository
+) : ViewModel() {
 
     private val _estado = MutableStateFlow(RespaldoUiState())
     val estado: StateFlow<RespaldoUiState> = _estado.asStateFlow()
@@ -36,11 +43,18 @@ class RespaldoViewModel(private val respaldo: RespaldoRepository) : ViewModel() 
             val hay = respaldo.hayCopiaPrevia()
             _estado.update { it.copy(hayCopiaPrevia = hay) }
         }
+        viewModelScope.launch {
+            preferencias.preferencias.collect { guardadas ->
+                val fecha = guardadas.ultimoRespaldo?.let(LocalDate::ofEpochDay)
+                _estado.update { it.copy(ultimaCopia = fecha) }
+            }
+        }
     }
 
     fun exportar(destino: Uri) =
         ejecutar("No se pudo guardar la copia. Si quedó un archivo, bórralo: está incompleto.") {
             respaldo.exportar(destino)
+            preferencias.guardarUltimoRespaldo(LocalDate.now().toEpochDay())
             _estado.update { it.copy(mensaje = "Copia guardada.") }
         }
 
@@ -100,7 +114,8 @@ class RespaldoViewModel(private val respaldo: RespaldoRepository) : ViewModel() 
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                RespaldoViewModel((this[APPLICATION_KEY] as GastosApp).respaldo)
+                val app = this[APPLICATION_KEY] as GastosApp
+                RespaldoViewModel(app.respaldo, app.preferencias)
             }
         }
     }

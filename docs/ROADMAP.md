@@ -48,7 +48,7 @@ Detalle de cada función y principios de UX: ver `docs/PLAN.md` (o el plan del P
 - [x] `feat: validar archivo de respaldo` + pruebas
 - [x] `feat: importar respaldo con copia automática previa y reinicio`
 - [x] `feat: exportar actividad a CSV` + pruebas del formato
-- [ ] `feat: mostrar fecha del último respaldo`
+- [x] `feat: mostrar fecha del último respaldo`
 
 ## Fase D · Periodo configurable
 _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septiembre y adelantos manuales. No romper esas reglas._

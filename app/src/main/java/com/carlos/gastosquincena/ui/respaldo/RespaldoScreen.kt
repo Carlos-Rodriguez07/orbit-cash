@@ -31,6 +31,17 @@ import com.carlos.gastosquincena.ui.components.rellenoLista
 import com.carlos.gastosquincena.ui.theme.EstilosTexto
 import com.carlos.gastosquincena.ui.theme.LocalTokens
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val formatoFecha = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale("es"))
+
+internal fun textoUltimaCopia(fecha: LocalDate?, hoy: LocalDate): String = when (fecha) {
+    null -> "Todavía no has guardado ninguna copia."
+    hoy -> "Última copia: hoy."
+    hoy.minusDays(1) -> "Última copia: ayer."
+    else -> "Última copia: ${fecha.format(formatoFecha)}."
+}
 
 @Composable
 fun RespaldoScreen(
@@ -65,6 +76,7 @@ fun RespaldoScreen(
                 SuperficiePlana(Modifier.fillMaxWidth()) {
                     Text("Guarda una copia de tus datos", style = EstilosTexto.cuerpo)
                     TextoDetalle("Te sirve si pierdes o cambias el teléfono, o si desinstalas la app.")
+                    TextoDetalle(textoUltimaCopia(estado.ultimaCopia, LocalDate.now()))
                 }
             }
             item {
