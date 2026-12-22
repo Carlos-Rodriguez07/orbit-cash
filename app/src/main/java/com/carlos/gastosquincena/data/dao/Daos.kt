@@ -78,19 +78,19 @@ interface MovimientoDao {
     )
     fun observarTotal(tipo: TipoMovimiento, desde: Long, hasta: Long): Flow<Long>
 
-    /** Ids de deudas que ya tienen un pago registrado en el rango. */
+    /** El id de la deuda por cada pago registrado en el rango: se repite si se pagó más de una vez. */
     @Query(
         """
-        SELECT DISTINCT deudaId FROM movimientos
+        SELECT deudaId FROM movimientos
         WHERE deudaId IS NOT NULL AND fecha BETWEEN :desde AND :hasta
         """
     )
     fun observarDeudasPagadas(desde: Long, hasta: Long): Flow<List<Long>>
 
-    @Query("SELECT * FROM movimientos WHERE obligacionId = :id AND fecha BETWEEN :desde AND :hasta")
+    @Query("SELECT * FROM movimientos WHERE obligacionId = :id AND fecha BETWEEN :desde AND :hasta ORDER BY fecha, id")
     suspend fun pagosDeObligacion(id: Long, desde: Long, hasta: Long): List<Movimiento>
 
-    @Query("SELECT * FROM movimientos WHERE deudaId = :id AND fecha BETWEEN :desde AND :hasta")
+    @Query("SELECT * FROM movimientos WHERE deudaId = :id AND fecha BETWEEN :desde AND :hasta ORDER BY fecha, id")
     suspend fun pagosDeDeuda(id: Long, desde: Long, hasta: Long): List<Movimiento>
 
     /** Gastos del rango agrupados por categoría, del mayor al menor. GASTO_META no cuenta. */
@@ -107,10 +107,10 @@ interface MovimientoDao {
     )
     fun observarGastosPorCategoria(desde: Long, hasta: Long): Flow<List<GastoPorCategoria>>
 
-    /** Ids de obligaciones que ya tienen un pago registrado en el rango. */
+    /** El id de la obligación por cada pago registrado en el rango: se repite si se pagó más de una vez. */
     @Query(
         """
-        SELECT DISTINCT obligacionId FROM movimientos
+        SELECT obligacionId FROM movimientos
         WHERE obligacionId IS NOT NULL AND fecha BETWEEN :desde AND :hasta
         """
     )

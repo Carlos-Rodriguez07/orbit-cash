@@ -6,6 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 class PeriodoTest {
 
@@ -29,10 +30,70 @@ class PeriodoTest {
 
     @Test
     fun `dia 31 en un mes corto se ajusta al ultimo dia`() {
-        val q = Periodo(2026, 11, 2)
-        assertEquals(LocalDate.of(2026, 11, 30), q.fechaDelMes(31))
-        assertTrue(q.contiene(q.fechaDelMes(31)))
-        assertFalse(Periodo(2026, 11, 1).contiene(q.fechaDelMes(31)))
+        val noviembre = YearMonth.of(2026, 11)
+        assertEquals(LocalDate.of(2026, 11, 30), noviembre.dia(31))
+        assertTrue(Periodo(2026, 11, 2).contiene(noviembre.dia(31)))
+        assertFalse(Periodo(2026, 11, 1).contiene(noviembre.dia(31)))
+    }
+
+    @Test
+    fun `por defecto la primera quincena empieza el 1 y la segunda el 16`() {
+        assertEquals(LocalDate.of(2027, 3, 1), Periodo(2027, 3, 1).inicio)
+        assertEquals(LocalDate.of(2027, 3, 16), Periodo(2027, 3, 2).inicio)
+    }
+}
+
+class PeriodoQuincenalPersonalizadoTest {
+
+    private val tipo = TipoPeriodo.Quincenal(10, 25)
+
+    @Test
+    fun `cada quincena va del dia despues de un pago al dia del siguiente`() {
+        val primera = Periodo(2027, 1, 1, tipo)
+        assertEquals(LocalDate.of(2026, 12, 26), primera.inicio)
+        assertEquals(LocalDate.of(2027, 1, 10), primera.fin)
+        assertEquals(LocalDate.of(2027, 1, 11), primera.siguiente().inicio)
+        assertEquals(LocalDate.of(2027, 1, 25), primera.siguiente().fin)
+    }
+
+    @Test
+    fun `los ultimos dias de diciembre son de la primera quincena de enero`() {
+        assertEquals(Periodo(2027, 1, 1, tipo), Periodo.de(LocalDate.of(2026, 12, 28), tipo))
+    }
+
+    @Test
+    fun `cada dia cae en una sola quincena, sin huecos`() {
+        for (dias in listOf(15 to ULTIMO_DIA, 10 to 25, 1 to 16, 8 to ULTIMO_DIA, 7 to 27)) {
+            val propio = TipoPeriodo.Quincenal(dias.first, dias.second)
+            var dia = LocalDate.of(2027, 1, 1)
+            while (dia.year < 2029) {
+                val p = Periodo.de(dia, propio)
+                assertTrue("$dias $dia", p.contiene(dia))
+                assertFalse(p.siguiente().contiene(dia) || p.anterior().contiene(dia))
+                dia = dia.plusDays(1)
+            }
+        }
+    }
+
+    @Test
+    fun `si el dia de pago propio cae domingo tambien se adelanta`() {
+        // Domingo 10 de enero de 2027: se paga el viernes 8.
+        val cal = CalendarioPeriodos(tipo = tipo)
+        assertEquals(LocalDate.of(2027, 1, 8), cal.inicio(Periodo(2027, 1, 2, tipo)))
+        assertEquals(Periodo(2027, 1, 2, tipo), cal.de(LocalDate.of(2027, 1, 8)))
+    }
+
+    @Test
+    fun `rechaza dias de pago demasiado juntos o que no existen`() {
+        assertTrue(TipoPeriodo.diasValidos(15, ULTIMO_DIA))
+        assertTrue(TipoPeriodo.diasValidos(5, 20))
+        assertFalse(TipoPeriodo.diasValidos(20, 5))
+        assertFalse(TipoPeriodo.diasValidos(10, 15))
+        assertFalse(TipoPeriodo.diasValidos(3, ULTIMO_DIA))
+        assertFalse(TipoPeriodo.diasValidos(0, 15))
+        assertFalse(TipoPeriodo.diasValidos(15, 29))
+        assertEquals(ULTIMO_DIA, TipoPeriodo.normalizarDia(30))
+        assertEquals(27, TipoPeriodo.normalizarDia(27))
     }
 }
 

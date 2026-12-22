@@ -25,7 +25,10 @@ data class PagoPendiente(
     val inicioPeriodo: LocalDate,
     val finPeriodo: LocalDate,
     val categoriaNombre: String? = null,
-    val categoriaIcono: String? = null
+    val categoriaIcono: String? = null,
+    /** Si vence más de una vez en el periodo: cuál de las veces es (desde 0) y cuántas son. */
+    val vez: Int = 0,
+    val vecesEnPeriodo: Int = 1
 ) {
     /** Primer día en que se puede pagar: una quincena no inicia hasta que llega su fecha. */
     val disponibleDesde: LocalDate get() = inicioPeriodo

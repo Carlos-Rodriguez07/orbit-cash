@@ -17,15 +17,21 @@ import com.carlos.gastosquincena.domain.OrigenPago
 import com.carlos.gastosquincena.domain.PagoPendiente
 import com.carlos.gastosquincena.domain.Periodo
 import com.carlos.gastosquincena.domain.ResumenPeriodo
+import com.carlos.gastosquincena.domain.TipoPeriodo
 import com.carlos.gastosquincena.domain.conPago
 import com.carlos.gastosquincena.domain.sinPago
+import com.carlos.gastosquincena.domain.vencimientosEn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
 
 /** Punto único de acceso a los datos para los ViewModels. */
-class GastosRepository(private val db: AppDatabase) {
+class GastosRepository(
+    private val db: AppDatabase,
+    private val tipoPeriodo: Flow<TipoPeriodo> = flowOf(TipoPeriodo.Quincenal())
+) {
 
     private val categoriaDao = db.categoriaDao()
     private val movimientoDao = db.movimientoDao()
@@ -39,12 +45,16 @@ class GastosRepository(private val db: AppDatabase) {
     fun categorias(tipo: TipoMovimiento): Flow<List<Categoria>> =
         categoriaDao.observarPorTipo(tipo)
 
-    /** Fechas reales de las quincenas, con los adelantos manuales guardados. */
-    fun calendario(): Flow<CalendarioPeriodos> = adelantoDao.observarTodos().map { adelantos ->
-        CalendarioPeriodos(
-            adelantos.associate { Periodo(it.anio, it.mes, it.numero) to LocalDate.ofEpochDay(it.inicio) }
-        )
-    }
+    /** Fechas reales de los periodos, con los adelantos manuales guardados. */
+    fun calendario(): Flow<CalendarioPeriodos> =
+        combine(adelantoDao.observarTodos(), tipoPeriodo.distinctUntilChanged()) { adelantos, tipo ->
+            CalendarioPeriodos(
+                adelantos.associate {
+                    Periodo(it.anio, it.mes, it.numero, tipo) to LocalDate.ofEpochDay(it.inicio)
+                },
+                tipo
+            )
+        }
 
     /** Hace que la quincena empiece en [fecha], por ejemplo cuando el pago llega antes. */
     suspend fun adelantarPeriodo(q: Periodo, fecha: LocalDate) {
@@ -88,35 +98,44 @@ class GastosRepository(private val db: AppDatabase) {
             categoriaDao.observarPorTipo(TipoMovimiento.GASTO)
         ) { obligaciones, deudas, obligacionesPagadas, deudasPagadas, categorias ->
             val categoriaPorId = categorias.associateBy { it.id }
-            val pagosObligaciones = obligaciones.mapNotNull { o ->
-                val vence = vencimientoEn(o, q) ?: return@mapNotNull null
-                PagoPendiente(
-                    origen = OrigenPago.OBLIGACION,
-                    refId = o.id,
-                    nombre = o.nombre,
-                    montoCentavos = o.montoCentavos,
-                    vence = vence,
-                    pagado = o.id in obligacionesPagadas,
-                    inicioPeriodo = inicio,
-                    finPeriodo = fin,
-                    categoriaNombre = categoriaPorId[o.categoriaId]?.nombre,
-                    categoriaIcono = categoriaPorId[o.categoriaId]?.icono
-                )
+            val vecesObligacion = obligacionesPagadas.groupingBy { it }.eachCount()
+            val vecesDeuda = deudasPagadas.groupingBy { it }.eachCount()
+            val pagosObligaciones = obligaciones.flatMap { o ->
+                val fechas = vencimientosEn(q, o.frecuencia, o.diaVencimiento)
+                fechas.mapIndexed { i, vence ->
+                    PagoPendiente(
+                        origen = OrigenPago.OBLIGACION,
+                        refId = o.id,
+                        nombre = o.nombre,
+                        montoCentavos = o.montoCentavos,
+                        vence = vence,
+                        pagado = i < (vecesObligacion[o.id] ?: 0),
+                        inicioPeriodo = inicio,
+                        finPeriodo = fin,
+                        categoriaNombre = categoriaPorId[o.categoriaId]?.nombre,
+                        categoriaIcono = categoriaPorId[o.categoriaId]?.icono,
+                        vez = i,
+                        vecesEnPeriodo = fechas.size
+                    )
+                }
             }
-            val pagosDeudas = deudas.mapNotNull { d ->
-                val vence = q.fechaDelMes(d.diaPago)
-                if (!q.contiene(vence)) return@mapNotNull null
-                PagoPendiente(
-                    origen = OrigenPago.DEUDA,
-                    refId = d.id,
-                    nombre = d.nombre,
-                    montoCentavos = d.pagoMinimoCentavos.coerceAtMost(d.saldoCentavos),
-                    vence = vence,
-                    pagado = d.id in deudasPagadas,
-                    inicioPeriodo = inicio,
-                    finPeriodo = fin,
-                    categoriaNombre = AppDatabase.CATEGORIA_DEUDAS
-                )
+            val pagosDeudas = deudas.flatMap { d ->
+                val fechas = vencimientosEn(q, Frecuencia.MENSUAL, d.diaPago)
+                fechas.mapIndexed { i, vence ->
+                    PagoPendiente(
+                        origen = OrigenPago.DEUDA,
+                        refId = d.id,
+                        nombre = d.nombre,
+                        montoCentavos = d.pagoMinimoCentavos.coerceAtMost(d.saldoCentavos),
+                        vence = vence,
+                        pagado = i < (vecesDeuda[d.id] ?: 0),
+                        inicioPeriodo = inicio,
+                        finPeriodo = fin,
+                        categoriaNombre = AppDatabase.CATEGORIA_DEUDAS,
+                        vez = i,
+                        vecesEnPeriodo = fechas.size
+                    )
+                }
             }
             (pagosObligaciones + pagosDeudas).sortedWith(compareBy({ it.pagado }, { it.vence }))
         }
@@ -197,7 +216,9 @@ class GastosRepository(private val db: AppDatabase) {
                 OrigenPago.OBLIGACION -> movimientoDao.pagosDeObligacion(pago.refId, desde, hasta)
                 OrigenPago.DEUDA -> movimientoDao.pagosDeDeuda(pago.refId, desde, hasta)
             }
-            gastos.forEach { eliminarConEfectos(it) }
+            // Si vence varias veces, se quita uno solo. El último se lleva también los repetidos de más.
+            val pagados = gastos.size.coerceAtMost(pago.vecesEnPeriodo)
+            gastos.drop((pagados - 1).coerceAtLeast(0)).forEach { eliminarConEfectos(it) }
         }
     }
 
@@ -356,16 +377,6 @@ class GastosRepository(private val db: AppDatabase) {
                     deudaDao.actualizar(deuda.conPago(pago.montoCentavos))
                 }
             }
-        }
-    }
-
-    // ---------- Reglas de vencimiento ----------
-
-    private fun vencimientoEn(o: Obligacion, q: Periodo): LocalDate? = when (o.frecuencia) {
-        Frecuencia.MENSUAL -> q.fechaDelMes(o.diaVencimiento).takeIf { q.contiene(it) }
-        Frecuencia.QUINCENAL -> {
-            val dia = o.diaVencimiento.coerceIn(1, 15)
-            if (q.numero == 1) q.fechaDelMes(dia) else q.fechaDelMes(dia + 15)
         }
     }
 }

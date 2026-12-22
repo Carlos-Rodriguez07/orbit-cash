@@ -6,10 +6,16 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * Una quincena del mes: la 1.ª va del día 1 al 15 y la 2.ª del 16 al último día.
+ * Un periodo de pago. Empieza el día después de un pago y termina el día del siguiente: con los
+ * pagos del 15 y del último día, la 1.ª quincena va del 1 al 15 y la 2.ª del 16 al último.
  * Estas son las fechas de calendario; las reales, con pagos adelantados, las da [CalendarioPeriodos].
  */
-data class Periodo(val anio: Int, val mes: Int, val numero: Int) {
+data class Periodo(
+    val anio: Int,
+    val mes: Int,
+    val numero: Int,
+    val tipo: TipoPeriodo = TipoPeriodo.Quincenal()
+) {
 
     init {
         require(numero == 1 || numero == 2) { "La quincena debe ser 1 o 2" }
@@ -17,25 +23,24 @@ data class Periodo(val anio: Int, val mes: Int, val numero: Int) {
 
     val yearMonth: YearMonth get() = YearMonth.of(anio, mes)
 
-    val inicio: LocalDate
-        get() = if (numero == 1) yearMonth.atDay(1) else yearMonth.atDay(16)
+    val inicio: LocalDate get() = anterior().fin.plusDays(1)
 
     val fin: LocalDate
-        get() = if (numero == 1) yearMonth.atDay(15) else yearMonth.atEndOfMonth()
+        get() = when (tipo) {
+            is TipoPeriodo.Quincenal -> yearMonth.dia(if (numero == 1) tipo.primerPago else tipo.segundoPago)
+        }
 
     fun contiene(fecha: LocalDate): Boolean = !fecha.isBefore(inicio) && !fecha.isAfter(fin)
 
-    /** Fecha de este mes para un día dado; si el mes es más corto (ej. día 31 en noviembre), usa el último día. */
-    fun fechaDelMes(dia: Int): LocalDate =
-        yearMonth.atDay(dia.coerceIn(1, yearMonth.lengthOfMonth()))
+    fun siguiente(): Periodo = when (tipo) {
+        is TipoPeriodo.Quincenal -> if (numero == 1) copy(numero = 2) else enMes(yearMonth.plusMonths(1), 1)
+    }
 
-    fun siguiente(): Periodo =
-        if (numero == 1) copy(numero = 2)
-        else yearMonth.plusMonths(1).let { Periodo(it.year, it.monthValue, 1) }
+    fun anterior(): Periodo = when (tipo) {
+        is TipoPeriodo.Quincenal -> if (numero == 2) copy(numero = 1) else enMes(yearMonth.minusMonths(1), 2)
+    }
 
-    fun anterior(): Periodo =
-        if (numero == 2) copy(numero = 1)
-        else yearMonth.minusMonths(1).let { Periodo(it.year, it.monthValue, 2) }
+    private fun enMes(otro: YearMonth, numero: Int) = Periodo(otro.year, otro.monthValue, numero, tipo)
 
     /** Ej.: "1.ª quincena · noviembre 2026" */
     fun etiqueta(locale: Locale = Locale("es")): String {
@@ -43,16 +48,23 @@ data class Periodo(val anio: Int, val mes: Int, val numero: Int) {
         return "$numero.ª quincena · $nombreMes $anio"
     }
 
-    /** Ej.: "1–15 nov" */
-    fun rango(locale: Locale = Locale("es")): String {
-        val mesCorto = yearMonth.month.getDisplayName(TextStyle.SHORT, locale).trimEnd('.')
-        return "${inicio.dayOfMonth}–${fin.dayOfMonth} $mesCorto"
-    }
-
     companion object {
-        fun de(fecha: LocalDate): Periodo =
-            Periodo(fecha.year, fecha.monthValue, if (fecha.dayOfMonth <= 15) 1 else 2)
+        fun de(fecha: LocalDate, tipo: TipoPeriodo = TipoPeriodo.Quincenal()): Periodo {
+            var periodo = Periodo(fecha.year, fecha.monthValue, 1, tipo)
+            while (fecha.isBefore(periodo.inicio)) periodo = periodo.anterior()
+            while (fecha.isAfter(periodo.fin)) periodo = periodo.siguiente()
+            return periodo
+        }
 
         fun actual(): Periodo = de(LocalDate.now())
+
+        /** Los periodos que se agrupan en un mes, en orden. */
+        fun delMes(mes: YearMonth, tipo: TipoPeriodo): List<Periodo> {
+            val primero = Periodo(mes.year, mes.monthValue, 1, tipo)
+            return generateSequence(primero) { it.siguiente() }.takeWhile { it.yearMonth == mes }.toList()
+        }
     }
 }
+
+/** Fecha de este mes para un día dado; si el mes es más corto (ej. día 31 en noviembre), usa el último día. */
+fun YearMonth.dia(dia: Int): LocalDate = atDay(dia.coerceIn(1, lengthOfMonth()))

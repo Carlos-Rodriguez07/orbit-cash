@@ -322,7 +322,7 @@ private fun BloquePagos(
     }
     SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
         pagos.forEachIndexed { i, pago ->
-            key(pago.origen, pago.refId) {
+            key(pago.origen, pago.refId, pago.vez) {
                 if (i > 0) DivisorFila()
                 FilaPago(pago, onPagar = { onPagar(pago) }, onQuitarPago = { onQuitarPago(pago) })
             }

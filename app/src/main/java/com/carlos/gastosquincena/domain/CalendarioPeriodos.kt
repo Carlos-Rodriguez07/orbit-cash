@@ -7,15 +7,18 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Fechas reales de cada quincena. La quincena empieza cuando llega el pago:
- * - Normalmente el día 1 y el 16 ([Periodo.inicio]).
- * - Si el día de pago (el 15 o el último del mes) cae en sábado, domingo o 15 de septiembre, en
+ * Fechas reales de cada periodo. Empieza cuando llega el pago:
+ * - Normalmente el día después del día de pago ([Periodo.inicio]).
+ * - Si el día de pago cae en sábado, domingo o 15 de septiembre, en
  *   El Salvador se paga el día hábil anterior y la quincena siguiente empieza ese día.
  * - Un adelanto manual (cuando te pagan antes por otro motivo) manda sobre la regla automática.
  *
  * Los vencimientos de obligaciones y deudas siguen usando las fechas de calendario de [Periodo].
  */
-class CalendarioPeriodos(adelantos: Map<Periodo, LocalDate> = emptyMap()) {
+class CalendarioPeriodos(
+    adelantos: Map<Periodo, LocalDate> = emptyMap(),
+    val tipo: TipoPeriodo = TipoPeriodo.Quincenal()
+) {
 
     // Un adelanto fuera de su ventana dejaría una quincena vacía o al revés: se ignora.
     private val adelantos = adelantos.filter { (q, fecha) -> adelantoPermitido(q, fecha) }
@@ -29,7 +32,7 @@ class CalendarioPeriodos(adelantos: Map<Periodo, LocalDate> = emptyMap()) {
 
     /** Quincena a la que pertenece una fecha, contando los adelantos. */
     fun de(fecha: LocalDate): Periodo {
-        val nominal = Periodo.de(fecha)
+        val nominal = Periodo.de(fecha, tipo)
         return when {
             !fecha.isBefore(inicio(nominal.siguiente())) -> nominal.siguiente()
             fecha.isBefore(inicio(nominal)) -> nominal.anterior()
