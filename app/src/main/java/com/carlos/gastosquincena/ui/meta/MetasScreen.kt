@@ -189,7 +189,7 @@ private fun DialogoAportar(
             etiqueta = "Monto",
             prefijo = "$",
             teclado = KeyboardType.Decimal,
-            ayuda = "Se descuenta del disponible de la quincena actual."
+            ayuda = "Se descuenta del disponible del periodo actual."
         )
     }
 }
@@ -234,7 +234,7 @@ private fun DialogoRetirar(
         }
         if (alDisponible) {
             Text(
-                "Se suma al disponible de la quincena actual.",
+                "Se suma al disponible del periodo actual.",
                 style = EstilosTexto.detalle,
                 color = LocalTokens.current.textoSecundario
             )

@@ -71,13 +71,13 @@ fun ObligacionFormScreen(
             valor = form.diaVencimiento,
             onCambio = vm::cambiarDia,
             etiqueta = if (form.frecuencia == Frecuencia.QUINCENAL) {
-                "Día en la 1.ª quincena (1–15)"
+                "Primer día del mes en que vence (1–15)"
             } else {
                 "Día de vencimiento (1–31)"
             },
             teclado = KeyboardType.Number,
             ayuda = if (form.frecuencia == Frecuencia.QUINCENAL) {
-                "En la 2.ª quincena vence ese día + 15"
+                "Vence otra vez 15 días después"
             } else {
                 null
             }

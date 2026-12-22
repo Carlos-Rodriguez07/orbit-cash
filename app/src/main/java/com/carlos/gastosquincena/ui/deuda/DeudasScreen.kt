@@ -117,7 +117,7 @@ fun DeudasScreen(
             onCancelar = { aArchivar = null }
         ) {
             Text(
-                "\"${deuda.nombre}\" dejará de aparecer en los pagos de la quincena. " +
+                "\"${deuda.nombre}\" dejará de aparecer en los próximos pagos. " +
                     "Sus pagos se conservan y podrás reactivarla desde «Saldadas y ocultas».",
                 style = EstilosTexto.cuerpo
             )

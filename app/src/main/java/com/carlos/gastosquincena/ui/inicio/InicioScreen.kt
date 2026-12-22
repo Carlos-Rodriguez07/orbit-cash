@@ -201,8 +201,8 @@ private fun ContenidoInicio(
         ) {
             item { SelectorPeriodo(estado, onAnterior, onSiguiente, onHoy, onIniciarHoy, onDeshacerAdelanto) }
             item { TarjetaResumen(estado) }
-            item { TituloSeccion("Pagos de esta quincena") }
-            item { BloquePagos(estado.pagos, onPagar, onQuitarPago) }
+            item { TituloSeccion("Pagos de ${estado.periodo.tipo.este}") }
+            item { BloquePagos(estado.pagos, estado.periodo.tipo.este, onPagar, onQuitarPago) }
             item { TituloSeccion("Actividad") }
             item { BloqueMovimientos(estado, onEliminar, onEditar) }
         }
@@ -223,7 +223,7 @@ private fun SelectorPeriodo(
         IconButton(onClick = onAnterior) {
             Icon(
                 Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
-                contentDescription = "Quincena anterior",
+                contentDescription = "${estado.periodo.tipo.nombre.replaceFirstChar { it.uppercase() }} anterior",
                 tint = t.textoPrincipal
             )
         }
@@ -233,7 +233,7 @@ private fun SelectorPeriodo(
             if (estado.puedeIniciarHoy) {
                 // Cuando el pago llega antes (feriado, Semana Santa, adelanto de la empresa).
                 TextoDetalle("¿Ya te pagaron?")
-                ChipAccion("Iniciar esta quincena hoy", onIniciarHoy)
+                ChipAccion("Iniciar ${estado.periodo.tipo.este} hoy", onIniciarHoy)
             }
             if (estado.adelantoManual) {
                 EnlaceAccion("Deshacer inicio adelantado", onDeshacerAdelanto)
@@ -245,7 +245,7 @@ private fun SelectorPeriodo(
         IconButton(onClick = onSiguiente) {
             Icon(
                 Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = "Quincena siguiente",
+                contentDescription = "${estado.periodo.tipo.nombre.replaceFirstChar { it.uppercase() }} siguiente",
                 tint = t.textoPrincipal
             )
         }
@@ -313,11 +313,12 @@ private fun TituloSeccion(texto: String) {
 @Composable
 private fun BloquePagos(
     pagos: List<PagoPendiente>,
+    esteTexto: String,
     onPagar: (PagoPendiente) -> Unit,
     onQuitarPago: (PagoPendiente) -> Unit
 ) {
     if (pagos.isEmpty()) {
-        EstadoVacio(Icons.Outlined.EventAvailable, "Nada por pagar en esta quincena")
+        EstadoVacio(Icons.Outlined.EventAvailable, "Nada por pagar en $esteTexto")
         return
     }
     SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {

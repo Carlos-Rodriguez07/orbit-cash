@@ -5,6 +5,7 @@ import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
+import com.carlos.gastosquincena.domain.TipoPeriodo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -45,6 +46,14 @@ class PreferenciasRepositoryTest {
         conRepositorio { it.guardarOnboardingCompletado(true) }
 
         conRepositorio { assertEquals(Preferencias(onboardingCompletado = true), it.preferencias.first()) }
+    }
+
+    @Test
+    fun `el tipo de periodo se guarda y se puede cambiar`() = conRepositorio { repositorio ->
+        for (tipo in listOf(TipoPeriodo.Quincenal(10, 25), TipoPeriodo.Mensual(5), TipoPeriodo.Quincenal())) {
+            repositorio.guardarTipoPeriodo(tipo)
+            assertEquals(tipo, repositorio.preferencias.first().tipoPeriodo)
+        }
     }
 
     @Test

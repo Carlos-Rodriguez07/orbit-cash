@@ -6,11 +6,12 @@ import com.carlos.gastosquincena.data.GastosRepository
 import com.carlos.gastosquincena.data.PreferenciasRepository
 import com.carlos.gastosquincena.data.RespaldoRepository
 import com.carlos.gastosquincena.data.dataStorePreferencias
+import kotlinx.coroutines.flow.map
 
 /** Contenedor sencillo de dependencias: una sola instancia de cada repositorio para toda la app. */
 class GastosApp : Application() {
     val repositorio: GastosRepository by lazy {
-        GastosRepository(AppDatabase.obtener(this))
+        GastosRepository(AppDatabase.obtener(this), preferencias.preferencias.map { it.tipoPeriodo })
     }
     val respaldo: RespaldoRepository by lazy {
         RespaldoRepository(this, AppDatabase.obtener(this))

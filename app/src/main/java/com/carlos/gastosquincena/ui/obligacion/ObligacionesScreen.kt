@@ -129,7 +129,7 @@ fun ObligacionesScreen(
             onCancelar = { aArchivar = null }
         ) {
             Text(
-                "\"${obligacion.nombre}\" dejará de aparecer en los pagos de la quincena. " +
+                "\"${obligacion.nombre}\" dejará de aparecer en los próximos pagos. " +
                     "Los pagos ya registrados se conservan y podrás reactivarlo desde «Ocultos».",
                 style = EstilosTexto.cuerpo
             )

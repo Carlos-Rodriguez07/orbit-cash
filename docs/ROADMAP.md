@@ -55,7 +55,7 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [x] `refactor: Quincena → Periodo (sin cambiar comportamiento)` + pruebas existentes en verde
 - [x] `feat: periodo quincenal con días de pago personalizados` + pruebas
 - [x] `feat: periodo mensual con día de pago personalizado` + pruebas
-- [ ] `feat: guardar el tipo de periodo en preferencias y usarlo en Inicio`
+- [x] `feat: guardar el tipo de periodo en preferencias y usarlo en Inicio`
 - [ ] `feat: pantalla Más con ajuste de periodo`
 
 ## Fase E · Inicio tipo feed y registro rápido

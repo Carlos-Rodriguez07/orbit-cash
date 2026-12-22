@@ -87,8 +87,11 @@ private fun ContenidoResumenMes(
             item { TarjetaMes(estado) }
             item { TituloSeccion("Gastos por categoría") }
             item { BloqueCategorias(estado) }
-            item { TituloSeccion("Por quincena") }
-            item { BloquePeriodos(estado.periodos) }
+            // Con un solo pago al mes repetiría lo de arriba.
+            if (estado.periodos.size > 1) {
+                item { TituloSeccion("Por quincena") }
+                item { BloquePeriodos(estado.periodos) }
+            }
         }
     }
 }

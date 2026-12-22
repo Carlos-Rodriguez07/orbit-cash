@@ -6,8 +6,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.carlos.gastosquincena.domain.TipoPeriodo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -19,7 +21,8 @@ val Context.dataStorePreferencias: DataStore<Preferences> by preferencesDataStor
 /** Ajustes de la app. Los valores por defecto son los de una instalación nueva. */
 data class Preferencias(
     val onboardingCompletado: Boolean = false,
-    val ultimoRespaldo: Long? = null   // epochDay; null si nunca se ha hecho un respaldo
+    val ultimoRespaldo: Long? = null,   // epochDay; null si nunca se ha hecho un respaldo
+    val tipoPeriodo: TipoPeriodo = TipoPeriodo.Quincenal()
 )
 
 /** Único punto de acceso a los ajustes. Los datos de dinero viven en Room, no aquí. */
@@ -31,7 +34,8 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         .map { guardadas ->
             Preferencias(
                 onboardingCompletado = guardadas[ONBOARDING_COMPLETADO] ?: false,
-                ultimoRespaldo = guardadas[ULTIMO_RESPALDO]
+                ultimoRespaldo = guardadas[ULTIMO_RESPALDO],
+                tipoPeriodo = leerTipoPeriodo(guardadas)
             )
         }
 
@@ -43,7 +47,35 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[ULTIMO_RESPALDO] = epochDay }
     }
 
+    suspend fun guardarTipoPeriodo(tipo: TipoPeriodo) {
+        dataStore.edit {
+            when (tipo) {
+                is TipoPeriodo.Quincenal -> {
+                    it[DIA_PAGO_1] = tipo.primerPago
+                    it[DIA_PAGO_2] = tipo.segundoPago
+                }
+                is TipoPeriodo.Mensual -> {
+                    it[DIA_PAGO_1] = tipo.diaPago
+                    it.remove(DIA_PAGO_2)
+                }
+            }
+        }
+    }
+
+    /** Un solo día guardado es mensual; dos, quincenal. Si no son válidos se usa el de siempre. */
+    private fun leerTipoPeriodo(guardadas: Preferences): TipoPeriodo {
+        val dia1 = guardadas[DIA_PAGO_1]
+        val dia2 = guardadas[DIA_PAGO_2]
+        return when {
+            dia1 != null && dia2 != null && TipoPeriodo.diasValidos(dia1, dia2) -> TipoPeriodo.Quincenal(dia1, dia2)
+            dia1 != null && dia2 == null && TipoPeriodo.diaValido(dia1) -> TipoPeriodo.Mensual(dia1)
+            else -> TipoPeriodo.Quincenal()
+        }
+    }
+
     private companion object {
+        val DIA_PAGO_1 = intPreferencesKey("dia_pago_1")
+        val DIA_PAGO_2 = intPreferencesKey("dia_pago_2")
         val ONBOARDING_COMPLETADO = booleanPreferencesKey("onboarding_completado")
         val ULTIMO_RESPALDO = longPreferencesKey("ultimo_respaldo")
     }

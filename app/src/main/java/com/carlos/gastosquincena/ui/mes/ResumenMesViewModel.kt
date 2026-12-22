@@ -23,7 +23,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Una quincena del mes con sus fechas reales y totales. */
+/** Un periodo del mes con sus fechas reales y totales. */
 data class PeriodoDelMes(val periodo: Periodo, val rango: String, val resumen: ResumenPeriodo)
 
 data class ResumenMesUiState(
@@ -46,35 +46,30 @@ private val formatoMesCorto = DateTimeFormatter.ofPattern("MMM", Locale("es"))
 /** Ej.: "29 ene" (sin el punto que agregan algunos formatos en español). */
 private fun diaMes(fecha: LocalDate) = "${fecha.dayOfMonth} ${fecha.format(formatoMesCorto).trimEnd('.')}"
 
-/** El mes abarca sus dos quincenas con las fechas reales (contando pagos adelantados). */
+/** El mes abarca sus periodos con las fechas reales (contando pagos adelantados). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResumenMesViewModel(private val repo: GastosRepository) : ViewModel() {
 
-    /** null = el mes de la quincena actual. */
+    /** null = el mes del periodo actual. */
     private val seleccion = MutableStateFlow<YearMonth?>(null)
 
     val uiState: StateFlow<ResumenMesUiState> = combine(repo.calendario(), seleccion, ::Pair)
         .flatMapLatest { (cal, elegido) ->
             val actual = cal.de(LocalDate.now()).yearMonth
             val mes = elegido ?: actual
-            val primera = Periodo(mes.year, mes.monthValue, 1)
-            val segunda = Periodo(mes.year, mes.monthValue, 2)
-            val desde = cal.inicio(primera)
-            val hasta = cal.fin(segunda)
+            val periodos = Periodo.delMes(mes, cal.tipo)
+            val desde = cal.inicio(periodos.first())
+            val hasta = cal.fin(periodos.last())
             combine(
-                repo.resumen(primera, cal),
-                repo.resumen(segunda, cal),
+                combine(periodos.map { repo.resumen(it, cal) }) { it.toList() },
                 repo.gastosPorCategoria(desde, hasta)
-            ) { r1, r2, categorias ->
+            ) { resumenes, categorias ->
                 ResumenMesUiState(
                     mes = mes,
                     titulo = mes.format(formatoMes).replaceFirstChar { it.uppercase() },
                     rango = "${diaMes(desde)} – ${diaMes(hasta)}",
                     esMesActual = mes == actual,
-                    periodos = listOf(
-                        PeriodoDelMes(primera, cal.rango(primera), r1),
-                        PeriodoDelMes(segunda, cal.rango(segunda), r2)
-                    ),
+                    periodos = periodos.zip(resumenes) { p, resumen -> PeriodoDelMes(p, cal.rango(p), resumen) },
                     categorias = categorias,
                     cargando = false
                 )

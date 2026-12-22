@@ -67,7 +67,8 @@ class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
         .flatMapLatest { (cal, elegida) ->
             val hoy = LocalDate.now()
             val actual = cal.de(hoy)
-            val q = elegida ?: actual
+            // Si se cambió el tipo de periodo, el elegido antes ya no existe.
+            val q = elegida?.takeIf { it.tipo == cal.tipo } ?: actual
             combine(
                 repo.resumen(q, cal),
                 repo.pagosDelPeriodo(q, cal),
