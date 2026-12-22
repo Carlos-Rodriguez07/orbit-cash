@@ -375,7 +375,7 @@ fun TextoMonto(
     peso: FontWeight? = null
 ) {
     Text(
-        texto,
+        if (LocalCifrasOcultas.current) ocultarCifras(texto) else texto,
         modifier = modifier,
         color = if (color.isSpecified) color else LocalTokens.current.textoPrincipal,
         style = estilo,

@@ -134,7 +134,7 @@ fun FilaLista(
 
 @Composable
 fun TextoDetalle(texto: String, color: Color = LocalTokens.current.textoSecundario) {
-    Text(texto, style = EstilosTexto.detalle, color = color)
+    Text(if (LocalCifrasOcultas.current) ocultarCifras(texto) else texto, style = EstilosTexto.detalle, color = color)
 }
 
 @Composable

@@ -123,6 +123,10 @@ class InicioViewModel(
         viewModelScope.launch { ajustes.marcarPistaVista(pista) }
     }
 
+    fun alternarCifras() {
+        viewModelScope.launch { ajustes.alternarCifras() }
+    }
+
     fun periodoAnterior() = seleccion.update { uiState.value.periodo.anterior() }
     fun periodoSiguiente() = seleccion.update { uiState.value.periodo.siguiente() }
     fun irAlPeriodoActual() = seleccion.update { null }

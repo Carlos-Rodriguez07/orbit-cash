@@ -11,7 +11,10 @@ import com.carlos.gastosquincena.domain.Pista
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Decide si la app abre en la bienvenida o en Inicio. */
@@ -24,6 +27,10 @@ class ArranqueViewModel(
 
     /** null mientras se averigua: la pantalla de apertura sigue a la vista. */
     val esPrimerUso: StateFlow<Boolean?> = _esPrimerUso.asStateFlow()
+
+    val cifrasOcultas: StateFlow<Boolean> = ajustes.preferencias
+        .map { it.cifrasOcultas }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _registrarGasto = MutableStateFlow(false)
 

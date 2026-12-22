@@ -80,6 +80,7 @@ import com.carlos.gastosquincena.ui.components.EstadoVacio
 import com.carlos.gastosquincena.ui.components.FabVidrio
 import com.carlos.gastosquincena.ui.components.FilaDeslizable
 import com.carlos.gastosquincena.ui.components.FilaLista
+import com.carlos.gastosquincena.ui.components.LocalCifrasOcultas
 import com.carlos.gastosquincena.ui.components.MontoAnimado
 import com.carlos.gastosquincena.ui.components.PantallaApp
 import com.carlos.gastosquincena.ui.components.RaizApp
@@ -88,6 +89,7 @@ import com.carlos.gastosquincena.ui.components.SuperficieVidrio
 import com.carlos.gastosquincena.ui.components.TextoDetalle
 import com.carlos.gastosquincena.ui.components.TextoMonto
 import com.carlos.gastosquincena.ui.components.estaDesplazada
+import com.carlos.gastosquincena.ui.components.ocultarCifras
 import com.carlos.gastosquincena.ui.components.rellenoLista
 import com.carlos.gastosquincena.ui.components.visualDeCategoria
 import com.carlos.gastosquincena.ui.theme.EstilosTexto
@@ -135,6 +137,7 @@ fun InicioScreen(
         onEditar = onEditarMovimiento,
         onAbrirMas = onAbrirMas,
         onNuevoPagoFijo = onNuevoPagoFijo,
+        onAlternarCifras = vm::alternarCifras,
         pista = pista,
         onCerrarPista = vm::cerrarPista,
         avisoInferior = {
@@ -196,6 +199,7 @@ private fun ContenidoInicio(
     onEditar: (Long) -> Unit,
     onAbrirMas: () -> Unit,
     onNuevoPagoFijo: () -> Unit,
+    onAlternarCifras: () -> Unit = {},
     pista: Pista? = null,
     onCerrarPista: (Pista) -> Unit = {},
     avisoInferior: @Composable () -> Unit = {}
@@ -223,7 +227,7 @@ private fun ContenidoInicio(
             verticalArrangement = Arrangement.spacedBy(SeparacionBloques)
         ) {
             item { SelectorPeriodo(estado, onAnterior, onSiguiente, onHoy, onIniciarHoy, onDeshacerAdelanto) }
-            item { TarjetaResumen(estado) }
+            item { TarjetaResumen(estado, onAlternarCifras) }
             pista?.let { item(key = "pista") { TarjetaPista(it, onCerrar = { onCerrarPista(it) }) } }
             item { TituloSeccion("Próximos pagos") }
             item { BloquePagos(estado, onPagar, onQuitarPago, onNuevoPagoFijo) }
@@ -299,17 +303,35 @@ private fun EnlaceAccion(texto: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TarjetaResumen(estado: InicioUiState) {
+private fun TarjetaResumen(estado: InicioUiState, onAlternarCifras: () -> Unit) {
     val t = LocalTokens.current
+    val ocultas = LocalCifrasOcultas.current
     SuperficieVidrio(Modifier.fillMaxWidth()) {
         val falta = estado.teQuedanCentavos < 0
-        TextoDetalle(if (falta) "Te faltan" else "Te quedan")
-        MontoAnimado(
-            Dinero.formatear(abs(estado.teQuedanCentavos)),
-            color = if (falta) t.gasto else t.textoPrincipal,
-            estilo = EstilosTexto.montoHero
-        )
-        TextoDetalle(if (estado.pendienteCentavos > 0) "después de pagar lo pendiente" else "después de tus gastos")
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(
+                    onClickLabel = if (ocultas) "Mostrar las cifras" else "Ocultar las cifras",
+                    role = Role.Button,
+                    onClick = onAlternarCifras
+                )
+        ) {
+            TextoDetalle(if (falta) "Te faltan" else "Te quedan")
+            MontoAnimado(
+                Dinero.formatear(abs(estado.teQuedanCentavos)),
+                color = if (falta) t.gasto else t.textoPrincipal,
+                estilo = EstilosTexto.montoHero
+            )
+            TextoDetalle(
+                when {
+                    ocultas -> "Toca para mostrar las cifras"
+                    estado.pendienteCentavos > 0 -> "después de pagar lo pendiente"
+                    else -> "después de tus gastos"
+                }
+            )
+        }
         Spacer(Modifier.height(12.dp))
         // Porción del ingreso ya comprometida; pasa a color de gasto cuando no alcanza.
         BarraProgreso(
@@ -331,7 +353,7 @@ private fun ColumnaDato(etiqueta: String, centavos: Long, color: Color, modifier
         TextoDetalle(etiqueta)
         // Se encoge para que los montos grandes quepan en una columna angosta.
         BasicText(
-            text = Dinero.formatear(centavos),
+            text = Dinero.formatear(centavos).let { if (LocalCifrasOcultas.current) ocultarCifras(it) else it },
             style = EstilosTexto.montoLista.copy(color = color),
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp)

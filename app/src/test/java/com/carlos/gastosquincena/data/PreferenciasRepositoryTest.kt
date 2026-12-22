@@ -68,6 +68,15 @@ class PreferenciasRepositoryTest {
     }
 
     @Test
+    fun `ocultar las cifras se enciende y se apaga`() = conRepositorio { repositorio ->
+        val estados = List(2) {
+            repositorio.alternarCifras()
+            repositorio.preferencias.first().cifrasOcultas
+        }
+        assertEquals(listOf(true, false), estados)
+    }
+
+    @Test
     fun `los recordatorios se guardan`() = conRepositorio { repositorio ->
         val propios = Recordatorios(activos = true, hora = 18, diasAntes = 3)
         repositorio.guardarRecordatorios(propios)

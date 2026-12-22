@@ -53,6 +53,7 @@ import com.carlos.gastosquincena.ui.components.AccionCrear
 import com.carlos.gastosquincena.ui.components.BarraNavegacion
 import com.carlos.gastosquincena.ui.components.DestinoBarra
 import com.carlos.gastosquincena.ui.components.EspacioBarraNavegacion
+import com.carlos.gastosquincena.ui.components.LocalCifrasOcultas
 import com.carlos.gastosquincena.ui.components.VeloMenu
 import com.carlos.gastosquincena.ui.components.LocalEspacioBarraInferior
 import com.carlos.gastosquincena.ui.components.RaizApp
@@ -135,12 +136,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             val primerUso by arranque.esPrimerUso.collectAsStateWithLifecycle()
             val registrarGasto by arranque.registrarGasto.collectAsStateWithLifecycle()
+            val cifrasOcultas by arranque.cifrasOcultas.collectAsStateWithLifecycle()
             GastosTheme {
                 RaizApp {
                     when (primerUso) {
                         null -> Unit
                         true -> BienvenidaScreen(onTerminar = arranque::terminarBienvenida)
-                        false -> Navegacion(registrarGasto, arranque::registroAbierto)
+                        false -> CompositionLocalProvider(LocalCifrasOcultas provides cifrasOcultas) {
+                            Navegacion(registrarGasto, arranque::registroAbierto)
+                        }
                     }
                 }
             }

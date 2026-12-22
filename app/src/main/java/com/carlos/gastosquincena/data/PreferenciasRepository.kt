@@ -27,7 +27,8 @@ data class Preferencias(
     val ultimoRespaldo: Long? = null,   // epochDay; null si nunca se ha hecho un respaldo
     val tipoPeriodo: TipoPeriodo = TipoPeriodo.Quincenal(),
     val recordatorios: Recordatorios = Recordatorios(),
-    val pistasVistas: Set<Pista> = emptySet()
+    val pistasVistas: Set<Pista> = emptySet(),
+    val cifrasOcultas: Boolean = false
 )
 
 /** Único punto de acceso a los ajustes. Los datos de dinero viven en Room, no aquí. */
@@ -41,6 +42,7 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
                 onboardingCompletado = guardadas[ONBOARDING_COMPLETADO] ?: false,
                 ultimoRespaldo = guardadas[ULTIMO_RESPALDO],
                 tipoPeriodo = leerTipoPeriodo(guardadas),
+                cifrasOcultas = guardadas[CIFRAS_OCULTAS] ?: false,
                 pistasVistas = guardadas[PISTAS_VISTAS].orEmpty()
                     .mapNotNull { nombre -> Pista.entries.find { it.name == nombre } }.toSet(),
                 recordatorios = Recordatorios().let { base ->
@@ -93,6 +95,10 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[PISTAS_VISTAS] = setOf(Pista.PRIMER_GASTO.name) }
     }
 
+    suspend fun alternarCifras() {
+        dataStore.edit { it[CIFRAS_OCULTAS] = !(it[CIFRAS_OCULTAS] ?: false) }
+    }
+
     /** Un solo día guardado es mensual; dos, quincenal. Si no son válidos se usa el de siempre. */
     private fun leerTipoPeriodo(guardadas: Preferences): TipoPeriodo {
         val dia1 = guardadas[DIA_PAGO_1]
@@ -109,6 +115,7 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         val RECORDATORIOS_HORA = intPreferencesKey("recordatorios_hora")
         val RECORDATORIOS_DIAS = intPreferencesKey("recordatorios_dias_antes")
         val PISTAS_VISTAS = stringSetPreferencesKey("pistas_vistas")
+        val CIFRAS_OCULTAS = booleanPreferencesKey("cifras_ocultas")
         val DIA_PAGO_1 = intPreferencesKey("dia_pago_1")
         val DIA_PAGO_2 = intPreferencesKey("dia_pago_2")
         val ONBOARDING_COMPLETADO = booleanPreferencesKey("onboarding_completado")
