@@ -5,6 +5,7 @@ import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
+import com.carlos.gastosquincena.domain.Recordatorios
 import com.carlos.gastosquincena.domain.TipoPeriodo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,13 @@ class PreferenciasRepositoryTest {
             repositorio.guardarTipoPeriodo(tipo)
             assertEquals(tipo, repositorio.preferencias.first().tipoPeriodo)
         }
+    }
+
+    @Test
+    fun `los recordatorios se guardan`() = conRepositorio { repositorio ->
+        val propios = Recordatorios(activos = true, hora = 18, diasAntes = 3)
+        repositorio.guardarRecordatorios(propios)
+        assertEquals(propios, repositorio.preferencias.first().recordatorios)
     }
 
     @Test

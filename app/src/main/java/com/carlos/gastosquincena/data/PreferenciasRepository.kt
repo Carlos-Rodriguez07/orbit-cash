@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.carlos.gastosquincena.domain.Recordatorios
 import com.carlos.gastosquincena.domain.TipoPeriodo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -22,7 +23,8 @@ val Context.dataStorePreferencias: DataStore<Preferences> by preferencesDataStor
 data class Preferencias(
     val onboardingCompletado: Boolean = false,
     val ultimoRespaldo: Long? = null,   // epochDay; null si nunca se ha hecho un respaldo
-    val tipoPeriodo: TipoPeriodo = TipoPeriodo.Quincenal()
+    val tipoPeriodo: TipoPeriodo = TipoPeriodo.Quincenal(),
+    val recordatorios: Recordatorios = Recordatorios()
 )
 
 /** Único punto de acceso a los ajustes. Los datos de dinero viven en Room, no aquí. */
@@ -35,7 +37,14 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
             Preferencias(
                 onboardingCompletado = guardadas[ONBOARDING_COMPLETADO] ?: false,
                 ultimoRespaldo = guardadas[ULTIMO_RESPALDO],
-                tipoPeriodo = leerTipoPeriodo(guardadas)
+                tipoPeriodo = leerTipoPeriodo(guardadas),
+                recordatorios = Recordatorios().let { base ->
+                    Recordatorios(
+                        activos = guardadas[RECORDATORIOS] ?: base.activos,
+                        hora = guardadas[RECORDATORIOS_HORA]?.takeIf { it in 0..23 } ?: base.hora,
+                        diasAntes = guardadas[RECORDATORIOS_DIAS]?.coerceAtLeast(0) ?: base.diasAntes
+                    )
+                }
             )
         }
 
@@ -62,6 +71,14 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    suspend fun guardarRecordatorios(recordatorios: Recordatorios) {
+        dataStore.edit {
+            it[RECORDATORIOS] = recordatorios.activos
+            it[RECORDATORIOS_HORA] = recordatorios.hora
+            it[RECORDATORIOS_DIAS] = recordatorios.diasAntes
+        }
+    }
+
     /** Un solo día guardado es mensual; dos, quincenal. Si no son válidos se usa el de siempre. */
     private fun leerTipoPeriodo(guardadas: Preferences): TipoPeriodo {
         val dia1 = guardadas[DIA_PAGO_1]
@@ -74,6 +91,9 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     private companion object {
+        val RECORDATORIOS = booleanPreferencesKey("recordatorios")
+        val RECORDATORIOS_HORA = intPreferencesKey("recordatorios_hora")
+        val RECORDATORIOS_DIAS = intPreferencesKey("recordatorios_dias_antes")
         val DIA_PAGO_1 = intPreferencesKey("dia_pago_1")
         val DIA_PAGO_2 = intPreferencesKey("dia_pago_2")
         val ONBOARDING_COMPLETADO = booleanPreferencesKey("onboarding_completado")

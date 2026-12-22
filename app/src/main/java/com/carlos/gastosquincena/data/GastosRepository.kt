@@ -24,6 +24,7 @@ import com.carlos.gastosquincena.domain.vencimientosEn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
 
@@ -142,6 +143,13 @@ class GastosRepository(
             }
             (pagosObligaciones + pagosDeudas).sortedWith(compareBy({ it.pagado }, { it.vence }))
         }
+    }
+
+    /** Pagos del periodo de [hoy] y de los dos vecinos, para avisar aunque el periodo esté por cambiar. */
+    suspend fun pagosCercanos(hoy: LocalDate): List<PagoPendiente> {
+        val cal = calendario().first()
+        val actual = cal.de(hoy)
+        return listOf(actual.anterior(), actual, actual.siguiente()).flatMap { pagosDelPeriodo(it, cal).first() }
     }
 
     fun deudasActivas(): Flow<List<Deuda>> = deudaDao.observarActivas()

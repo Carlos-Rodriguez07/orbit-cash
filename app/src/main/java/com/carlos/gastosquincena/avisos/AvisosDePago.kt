@@ -3,6 +3,7 @@ package com.carlos.gastosquincena.avisos
 import android.content.Context
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
+import com.carlos.gastosquincena.domain.PagoPendiente
 
 /** Notificaciones de pagos próximos y vencidos. */
 class AvisosDePago(context: Context) {
@@ -19,6 +20,10 @@ class AvisosDePago(context: Context) {
             .setDescription("Avisos de pagos fijos y deudas próximos a vencer o vencidos")
             .build()
     )
+
+    fun mostrar(pagos: List<PagoPendiente>) {
+        if (!permitidos()) return
+    }
 
     private companion object {
         const val CANAL = "pagos"
