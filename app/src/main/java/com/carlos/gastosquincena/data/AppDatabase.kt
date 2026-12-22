@@ -37,6 +37,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val VERSION = 4
+        private const val NOMBRE_ARCHIVO = "gastos_quincena.db"
         const val CATEGORIA_DEUDAS = "Deudas"
 
         private val CATEGORIAS_GASTO = listOf(
@@ -117,16 +118,20 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun obtener(context: Context): AppDatabase =
             instancia ?: synchronized(this) {
-                instancia ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "gastos_quincena.db"
-                )
-                    .addMigrations(*MIGRACIONES)
-                    .addCallback(precargarCategorias)
-                    .build()
-                    .also { instancia = it }
+                instancia ?: abrir(context).also { instancia = it }
             }
+
+        private fun abrir(context: Context): AppDatabase {
+            aplicarImportacionPendiente(context.getDatabasePath(NOMBRE_ARCHIVO))
+            return Room.databaseBuilder(
+                context.applicationContext,
+                AppDatabase::class.java,
+                NOMBRE_ARCHIVO
+            )
+                .addMigrations(*MIGRACIONES)
+                .addCallback(precargarCategorias)
+                .build()
+        }
 
         /** Inserta las categorías iniciales solo la primera vez que se crea la base de datos. */
         private val precargarCategorias = object : Callback() {

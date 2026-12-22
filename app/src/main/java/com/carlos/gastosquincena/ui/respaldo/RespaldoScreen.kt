@@ -1,5 +1,7 @@
 package com.carlos.gastosquincena.ui.respaldo
 
+import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -9,12 +11,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.carlos.gastosquincena.MainActivity
 import com.carlos.gastosquincena.ui.components.BotonPrincipal
+import com.carlos.gastosquincena.ui.components.BotonSecundario
+import com.carlos.gastosquincena.ui.components.DialogoVidrio
 import com.carlos.gastosquincena.ui.components.MensajeError
 import com.carlos.gastosquincena.ui.components.PantallaApp
 import com.carlos.gastosquincena.ui.components.SuperficiePlana
@@ -31,10 +38,19 @@ fun RespaldoScreen(
     vm: RespaldoViewModel = viewModel(factory = RespaldoViewModel.Factory)
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val elegirDestino = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { destino -> destino?.let(vm::exportar) }
+    val elegirCopia = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { origen -> origen?.let(vm::elegirCopia) }
     val lista = rememberLazyListState()
+
+    LaunchedEffect(estado.reiniciar) {
+        if (estado.reiniciar) reiniciarApp(context)
+    }
+
     PantallaApp(titulo = "Respaldo", onVolver = onVolver, conVidrio = lista.estaDesplazada()) { relleno ->
         LazyColumn(
             state = lista,
@@ -50,21 +66,35 @@ fun RespaldoScreen(
             }
             item {
                 BotonPrincipal(
-                    if (estado == EstadoRespaldo.GUARDANDO) "Guardando…" else "Guardar una copia",
+                    "Guardar una copia",
                     onClick = { elegirDestino.launch("orbitcash-${LocalDate.now()}.db") },
                     modifier = Modifier.fillMaxWidth(),
-                    habilitado = estado != EstadoRespaldo.GUARDANDO
+                    habilitado = !estado.ocupado
                 )
             }
-            when (estado) {
-                EstadoRespaldo.GUARDADO -> item {
-                    TextoDetalle("Copia guardada.", color = LocalTokens.current.ingreso)
-                }
-                EstadoRespaldo.ERROR -> item {
-                    MensajeError("No se pudo guardar la copia. Si quedó un archivo, bórralo: está incompleto.")
-                }
-                else -> Unit
+            if (estado.copiaGuardada) {
+                item { TextoDetalle("Copia guardada.", color = LocalTokens.current.ingreso) }
             }
+            item {
+                BotonSecundario(
+                    "Restaurar una copia",
+                    // Cualquier tipo: los .db no tienen uno propio y cada app de archivos les da otro.
+                    onClick = { elegirCopia.launch(arrayOf("*/*")) },
+                    modifier = Modifier.fillMaxWidth(),
+                    habilitado = !estado.ocupado
+                )
+            }
+            if (estado.hayCopiaPrevia) {
+                item {
+                    BotonSecundario(
+                        "Volver a los datos anteriores",
+                        onClick = vm::elegirCopiaPrevia,
+                        modifier = Modifier.fillMaxWidth(),
+                        habilitado = !estado.ocupado
+                    )
+                }
+            }
+            estado.error?.let { mensaje -> item { MensajeError(mensaje) } }
             item {
                 TextoDetalle(
                     "Guárdala fuera del teléfono, por ejemplo en Drive. No tiene contraseña: " +
@@ -73,4 +103,25 @@ fun RespaldoScreen(
             }
         }
     }
+
+    if (estado.porConfirmar) {
+        DialogoVidrio(
+            titulo = "¿Reemplazar tus datos?",
+            textoConfirmar = "Reemplazar",
+            onConfirmar = vm::confirmar,
+            onCancelar = vm::cancelar
+        ) {
+            Text(
+                "Todo lo que hay ahora en la app se cambia por lo de la copia, y la app se reinicia. " +
+                    "Si te arrepientes, aquí mismo podrás volver a los datos anteriores.",
+                style = EstilosTexto.cuerpo
+            )
+        }
+    }
+}
+
+/** La base importada se coloca al arrancar, así que hace falta un proceso nuevo y no solo otra pantalla. */
+private fun reiniciarApp(context: Context) {
+    context.startActivity(Intent.makeRestartActivityTask(Intent(context, MainActivity::class.java).component))
+    Runtime.getRuntime().exit(0)
 }

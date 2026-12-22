@@ -11,9 +11,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 
 /** Copias de seguridad de la base de datos completa. */
 class RespaldoRepository(private val context: Context, private val db: AppDatabase) {
+
+    private val base: File get() = File(checkNotNull(db.openHelper.writableDatabase.path))
+    private val enRevision: File get() = File(base.path + "-revision")
+
+    /** Los datos que había antes de la última importación, por si el usuario se arrepiente. */
+    private val copiaPrevia = File(context.filesDir, "antes-de-importar.db")
+
+    suspend fun hayCopiaPrevia(): Boolean = withContext(Dispatchers.IO) { copiaPrevia.exists() }
 
     /**
      * Guarda una copia en el archivo que eligió el usuario. No se cancela al salir de la pantalla,
@@ -28,6 +37,41 @@ class RespaldoRepository(private val context: Context, private val db: AppDataba
             salida.use { temporal.inputStream().use { entrada -> entrada.copyTo(it) } }
         } finally {
             temporal.delete()
+        }
+    }
+
+    /** Trae y revisa la copia elegida, sin tocar los datos actuales. */
+    suspend fun prepararImportacion(origen: Uri): RevisionRespaldo = preparar {
+        context.contentResolver.openInputStream(origen) ?: throw IOException("No se pudo leer el archivo")
+    }
+
+    suspend fun prepararCopiaPrevia(): RevisionRespaldo = preparar { copiaPrevia.inputStream() }
+
+    private suspend fun preparar(abrir: () -> InputStream): RevisionRespaldo = withContext(Dispatchers.IO) {
+        descartarImportacion()
+        var resultado = RevisionRespaldo.INVALIDO
+        try {
+            abrir().use { entrada -> enRevision.outputStream().use { entrada.copyTo(it) } }
+            resultado = revisar(enRevision)
+        } finally {
+            if (resultado != RevisionRespaldo.VALIDO) descartarImportacion()
+        }
+        resultado
+    }
+
+    suspend fun descartarImportacion() {
+        withContext(Dispatchers.IO + NonCancellable) { SQLiteDatabase.deleteDatabase(enRevision) }
+    }
+
+    /**
+     * Guarda los datos actuales y deja la copia lista para reemplazarlos al reiniciar la app
+     * (ver [aplicarImportacionPendiente]). Después de esto hay que reiniciarla.
+     */
+    suspend fun confirmarImportacion() = withContext(Dispatchers.IO + NonCancellable) {
+        val temporal = File(copiaPrevia.path + ".tmp")
+        copiarBase(temporal)
+        if (!temporal.renameTo(copiaPrevia) || !enRevision.renameTo(importacionPendiente(base))) {
+            throw IOException("No se pudo preparar la importación")
         }
     }
 
@@ -83,7 +127,6 @@ class RespaldoRepository(private val context: Context, private val db: AppDataba
      */
     internal suspend fun copiarBase(destino: File) {
         val sqlite = db.openHelper.writableDatabase
-        val base = File(checkNotNull(sqlite.path))
         val wal = File(base.path + "-wal")
         repeat(INTENTOS) {
             sqlite.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }

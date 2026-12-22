@@ -39,6 +39,7 @@ class RespaldoTest {
         db.close()
         context.deleteDatabase(NOMBRE)
         copia.delete()
+        File(context.filesDir, "antes-de-importar.db").delete()
     }
 
     @Test
@@ -91,6 +92,50 @@ class RespaldoTest {
 
         assertEquals(RevisionRespaldo.INVALIDO, repo.revisar(copia))
         assertEquals("No debe borrarse ni reemplazarse", tamano, copia.length())
+    }
+
+    @Test
+    fun importarReemplazaLosDatosYGuardaLosAnteriores() = runBlocking {
+        val repo = RespaldoRepository(context, db)
+        guardar()
+        repo.exportar(Uri.fromFile(copia))
+        repeat(2) { guardar() }
+
+        assertEquals(RevisionRespaldo.VALIDO, repo.prepararImportacion(Uri.fromFile(copia)))
+        repo.confirmarImportacion()
+        assertEquals("Hasta reiniciar no cambia nada", 3L, contar(rutaBase()))
+        reiniciar()
+        assertEquals(1L, contar(rutaBase()))
+
+        val nuevo = RespaldoRepository(context, db)
+        assertTrue(nuevo.hayCopiaPrevia())
+        assertEquals(RevisionRespaldo.VALIDO, nuevo.prepararCopiaPrevia())
+        nuevo.confirmarImportacion()
+        reiniciar()
+        assertEquals(3L, contar(rutaBase()))
+    }
+
+    @Test
+    fun unArchivoInvalidoNoDejaNadaPendiente() = runBlocking {
+        guardar()
+        copia.writeText("esto no es una base de datos")
+        val repo = RespaldoRepository(context, db)
+
+        assertEquals(RevisionRespaldo.INVALIDO, repo.prepararImportacion(Uri.fromFile(copia)))
+        reiniciar()
+
+        assertEquals(1L, contar(rutaBase()))
+    }
+
+    /** Cierra la base y la vuelve a abrir como al arrancar, con restos de la base anterior. */
+    private fun reiniciar() {
+        db.close()
+        val base = context.getDatabasePath(NOMBRE)
+        if (importacionPendiente(base).exists()) File(base.path + "-wal").writeText("restos")
+        aplicarImportacionPendiente(base)
+        db = Room.databaseBuilder(context, AppDatabase::class.java, NOMBRE)
+            .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+            .build()
     }
 
     private suspend fun guardar() = db.movimientoDao().insertar(
