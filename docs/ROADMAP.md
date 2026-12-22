@@ -52,7 +52,7 @@ Detalle de cada función y principios de UX: ver `docs/PLAN.md` (o el plan del P
 
 ## Fase D · Periodo configurable
 _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septiembre y adelantos manuales. No romper esas reglas._
-- [ ] `refactor: Quincena → Periodo (sin cambiar comportamiento)` + pruebas existentes en verde
+- [x] `refactor: Quincena → Periodo (sin cambiar comportamiento)` + pruebas existentes en verde
 - [ ] `feat: periodo quincenal con días de pago personalizados` + pruebas
 - [ ] `feat: periodo mensual con día de pago personalizado` + pruebas
 - [ ] `feat: guardar el tipo de periodo en preferencias y usarlo en Inicio`

@@ -8,8 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.carlos.gastosquincena.GastosApp
 import com.carlos.gastosquincena.data.GastosRepository
 import com.carlos.gastosquincena.data.entity.GastoPorCategoria
-import com.carlos.gastosquincena.domain.Quincena
-import com.carlos.gastosquincena.domain.ResumenQuincena
+import com.carlos.gastosquincena.domain.Periodo
+import com.carlos.gastosquincena.domain.ResumenPeriodo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,19 +24,19 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Una quincena del mes con sus fechas reales y totales. */
-data class QuincenaDelMes(val quincena: Quincena, val rango: String, val resumen: ResumenQuincena)
+data class PeriodoDelMes(val periodo: Periodo, val rango: String, val resumen: ResumenPeriodo)
 
 data class ResumenMesUiState(
     val mes: YearMonth = YearMonth.now(),
     val titulo: String = "",
     val rango: String = "",
     val esMesActual: Boolean = true,
-    val quincenas: List<QuincenaDelMes> = emptyList(),
+    val periodos: List<PeriodoDelMes> = emptyList(),
     val categorias: List<GastoPorCategoria> = emptyList(),
     val cargando: Boolean = true
 ) {
-    val ingresosCentavos: Long get() = quincenas.sumOf { it.resumen.ingresosCentavos }
-    val gastosCentavos: Long get() = quincenas.sumOf { it.resumen.gastosCentavos }
+    val ingresosCentavos: Long get() = periodos.sumOf { it.resumen.ingresosCentavos }
+    val gastosCentavos: Long get() = periodos.sumOf { it.resumen.gastosCentavos }
     val balanceCentavos: Long get() = ingresosCentavos - gastosCentavos
 }
 
@@ -57,8 +57,8 @@ class ResumenMesViewModel(private val repo: GastosRepository) : ViewModel() {
         .flatMapLatest { (cal, elegido) ->
             val actual = cal.de(LocalDate.now()).yearMonth
             val mes = elegido ?: actual
-            val primera = Quincena(mes.year, mes.monthValue, 1)
-            val segunda = Quincena(mes.year, mes.monthValue, 2)
+            val primera = Periodo(mes.year, mes.monthValue, 1)
+            val segunda = Periodo(mes.year, mes.monthValue, 2)
             val desde = cal.inicio(primera)
             val hasta = cal.fin(segunda)
             combine(
@@ -71,9 +71,9 @@ class ResumenMesViewModel(private val repo: GastosRepository) : ViewModel() {
                     titulo = mes.format(formatoMes).replaceFirstChar { it.uppercase() },
                     rango = "${diaMes(desde)} – ${diaMes(hasta)}",
                     esMesActual = mes == actual,
-                    quincenas = listOf(
-                        QuincenaDelMes(primera, cal.rango(primera), r1),
-                        QuincenaDelMes(segunda, cal.rango(segunda), r2)
+                    periodos = listOf(
+                        PeriodoDelMes(primera, cal.rango(primera), r1),
+                        PeriodoDelMes(segunda, cal.rango(segunda), r2)
                     ),
                     categorias = categorias,
                     cargando = false

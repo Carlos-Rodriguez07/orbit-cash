@@ -56,8 +56,8 @@ import com.carlos.gastosquincena.data.entity.TipoMovimiento
 import com.carlos.gastosquincena.domain.Dinero
 import com.carlos.gastosquincena.domain.OrigenPago
 import com.carlos.gastosquincena.domain.PagoPendiente
-import com.carlos.gastosquincena.domain.Quincena
-import com.carlos.gastosquincena.domain.ResumenQuincena
+import com.carlos.gastosquincena.domain.Periodo
+import com.carlos.gastosquincena.domain.ResumenPeriodo
 import com.carlos.gastosquincena.ui.components.AvisoDeshacer
 import com.carlos.gastosquincena.ui.components.BarraProgreso
 import com.carlos.gastosquincena.ui.components.ChipAccion
@@ -108,9 +108,9 @@ fun InicioScreen(
 
     ContenidoInicio(
         estado = estado,
-        onAnterior = vm::quincenaAnterior,
-        onSiguiente = vm::quincenaSiguiente,
-        onHoy = vm::irAQuincenaActual,
+        onAnterior = vm::periodoAnterior,
+        onSiguiente = vm::periodoSiguiente,
+        onHoy = vm::irAlPeriodoActual,
         onIniciarHoy = vm::iniciarHoy,
         onDeshacerAdelanto = vm::deshacerAdelanto,
         onPagar = vm::pagar,
@@ -199,7 +199,7 @@ private fun ContenidoInicio(
             contentPadding = rellenoLista(relleno),
             verticalArrangement = Arrangement.spacedBy(SeparacionBloques)
         ) {
-            item { SelectorQuincena(estado, onAnterior, onSiguiente, onHoy, onIniciarHoy, onDeshacerAdelanto) }
+            item { SelectorPeriodo(estado, onAnterior, onSiguiente, onHoy, onIniciarHoy, onDeshacerAdelanto) }
             item { TarjetaResumen(estado) }
             item { TituloSeccion("Pagos de esta quincena") }
             item { BloquePagos(estado.pagos, onPagar, onQuitarPago) }
@@ -210,7 +210,7 @@ private fun ContenidoInicio(
 }
 
 @Composable
-private fun SelectorQuincena(
+private fun SelectorPeriodo(
     estado: InicioUiState,
     onAnterior: () -> Unit,
     onSiguiente: () -> Unit,
@@ -228,7 +228,7 @@ private fun SelectorQuincena(
             )
         }
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(estado.quincena.etiqueta(), style = EstilosTexto.cuerpo, color = t.textoPrincipal)
+            Text(estado.periodo.etiqueta(), style = EstilosTexto.cuerpo, color = t.textoPrincipal)
             TextoDetalle(estado.rango)
             if (estado.puedeIniciarHoy) {
                 // Cuando el pago llega antes (feriado, Semana Santa, adelanto de la empresa).
@@ -451,16 +451,16 @@ private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
 
 private val estadoEjemplo = InicioUiState(
     rango = "13–30 nov",
-    resumen = ResumenQuincena(ingresosCentavos = 75_000, gastosCentavos = 32_450),
+    resumen = ResumenPeriodo(ingresosCentavos = 75_000, gastosCentavos = 32_450),
     pagos = listOf(
         PagoPendiente(
             OrigenPago.DEUDA, 1, "Tarjeta BAC", 12_000, LocalDate.now().minusDays(1), false,
-            inicioQuincena = LocalDate.now().minusDays(5), finQuincena = LocalDate.now().plusDays(5),
+            inicioPeriodo = LocalDate.now().minusDays(5), finPeriodo = LocalDate.now().plusDays(5),
             categoriaNombre = "Deudas"
         ),
         PagoPendiente(
             OrigenPago.OBLIGACION, 2, "Internet", 3_500, LocalDate.now(), true,
-            inicioQuincena = LocalDate.now().minusDays(5), finQuincena = LocalDate.now().plusDays(5),
+            inicioPeriodo = LocalDate.now().minusDays(5), finPeriodo = LocalDate.now().plusDays(5),
             categoriaNombre = "Servicios"
         )
     ),

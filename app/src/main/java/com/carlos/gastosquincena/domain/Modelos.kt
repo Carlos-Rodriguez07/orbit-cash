@@ -2,7 +2,7 @@ package com.carlos.gastosquincena.domain
 
 import java.time.LocalDate
 
-data class ResumenQuincena(
+data class ResumenPeriodo(
     val ingresosCentavos: Long,
     val gastosCentavos: Long
 ) {
@@ -13,7 +13,7 @@ enum class OrigenPago { OBLIGACION, DEUDA }
 
 /**
  * Un pago que vence dentro de la quincena (una obligación fija o la cuota de una deuda).
- * [inicioQuincena] y [finQuincena] son las fechas reales de esa quincena (ver [CalendarioQuincenas]).
+ * [inicioPeriodo] y [finPeriodo] son las fechas reales de esa quincena (ver [CalendarioPeriodos]).
  */
 data class PagoPendiente(
     val origen: OrigenPago,
@@ -22,13 +22,13 @@ data class PagoPendiente(
     val montoCentavos: Long,
     val vence: LocalDate,
     val pagado: Boolean,
-    val inicioQuincena: LocalDate,
-    val finQuincena: LocalDate,
+    val inicioPeriodo: LocalDate,
+    val finPeriodo: LocalDate,
     val categoriaNombre: String? = null,
     val categoriaIcono: String? = null
 ) {
     /** Primer día en que se puede pagar: una quincena no inicia hasta que llega su fecha. */
-    val disponibleDesde: LocalDate get() = inicioQuincena
+    val disponibleDesde: LocalDate get() = inicioPeriodo
 
     fun sePuedePagar(hoy: LocalDate): Boolean = !hoy.isBefore(disponibleDesde)
 
@@ -39,8 +39,8 @@ data class PagoPendiente(
      */
     fun fechaDeRegistro(hoy: LocalDate): LocalDate = when {
         // Defensa: con un rango al revés no hay fecha válida dentro de la quincena.
-        finQuincena.isBefore(inicioQuincena) -> hoy
-        !hoy.isBefore(inicioQuincena) && !hoy.isAfter(finQuincena) -> hoy
-        else -> vence.coerceIn(inicioQuincena, finQuincena)
+        finPeriodo.isBefore(inicioPeriodo) -> hoy
+        !hoy.isBefore(inicioPeriodo) && !hoy.isAfter(finPeriodo) -> hoy
+        else -> vence.coerceIn(inicioPeriodo, finPeriodo)
     }
 }

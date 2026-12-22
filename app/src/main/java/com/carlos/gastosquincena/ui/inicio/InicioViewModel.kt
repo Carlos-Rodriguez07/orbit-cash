@@ -9,10 +9,10 @@ import com.carlos.gastosquincena.GastosApp
 import com.carlos.gastosquincena.data.GastosRepository
 import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.MovimientoConCategoria
-import com.carlos.gastosquincena.domain.CalendarioQuincenas
+import com.carlos.gastosquincena.domain.CalendarioPeriodos
 import com.carlos.gastosquincena.domain.PagoPendiente
-import com.carlos.gastosquincena.domain.Quincena
-import com.carlos.gastosquincena.domain.ResumenQuincena
+import com.carlos.gastosquincena.domain.Periodo
+import com.carlos.gastosquincena.domain.ResumenPeriodo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -31,14 +31,14 @@ import java.time.LocalDate
 data class Aviso(val titulo: String, val mensaje: String)
 
 data class InicioUiState(
-    val quincena: Quincena = Quincena.actual(),
+    val periodo: Periodo = Periodo.actual(),
     /** Fechas reales, ej. "13–30 nov" si se adelantó. */
     val rango: String = "",
     val esActual: Boolean = true,
     /** Es la quincena siguiente y todavía no empieza: se puede iniciar hoy si ya llegó el pago. */
     val puedeIniciarHoy: Boolean = false,
     val adelantoManual: Boolean = false,
-    val resumen: ResumenQuincena = ResumenQuincena(0, 0),
+    val resumen: ResumenPeriodo = ResumenPeriodo(0, 0),
     val pagos: List<PagoPendiente> = emptyList(),
     val movimientos: List<MovimientoConCategoria> = emptyList(),
     val cargando: Boolean = true
@@ -61,7 +61,7 @@ data class InicioUiState(
 class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
 
     /** Quincena elegida con las flechas; null = la actual según el calendario (con adelantos). */
-    private val seleccion = MutableStateFlow<Quincena?>(null)
+    private val seleccion = MutableStateFlow<Periodo?>(null)
 
     val uiState: StateFlow<InicioUiState> = combine(repo.calendario(), seleccion, ::Pair)
         .flatMapLatest { (cal, elegida) ->
@@ -70,18 +70,18 @@ class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
             val q = elegida ?: actual
             combine(
                 repo.resumen(q, cal),
-                repo.pagosDeQuincena(q, cal),
+                repo.pagosDelPeriodo(q, cal),
                 repo.movimientos(q, cal)
             ) { resumen, pagos, movimientos ->
                 InicioUiState(
-                    quincena = q,
+                    periodo = q,
                     rango = cal.rango(q),
                     esActual = q == actual,
                     // Solo la quincena siguiente, en los días previos al pago y sin dejar vacía la actual.
                     puedeIniciarHoy = q == actual.siguiente() &&
                         hoy.isBefore(cal.inicio(q)) &&
                         hoy.isAfter(cal.inicio(actual)) &&
-                        CalendarioQuincenas.adelantoPermitido(q, hoy),
+                        CalendarioPeriodos.adelantoPermitido(q, hoy),
                     adelantoManual = cal.tieneAdelantoManual(q),
                     resumen = resumen,
                     pagos = pagos,
@@ -92,19 +92,19 @@ class InicioViewModel(private val repo: GastosRepository) : ViewModel() {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
 
-    fun quincenaAnterior() = seleccion.update { uiState.value.quincena.anterior() }
-    fun quincenaSiguiente() = seleccion.update { uiState.value.quincena.siguiente() }
-    fun irAQuincenaActual() = seleccion.update { null }
+    fun periodoAnterior() = seleccion.update { uiState.value.periodo.anterior() }
+    fun periodoSiguiente() = seleccion.update { uiState.value.periodo.siguiente() }
+    fun irAlPeriodoActual() = seleccion.update { null }
 
     /** La quincena que se está viendo empieza hoy; sigue seleccionada para ver el cambio. */
     fun iniciarHoy() {
-        val q = uiState.value.quincena
+        val q = uiState.value.periodo
         seleccion.value = q
-        viewModelScope.launch { repo.adelantarQuincena(q, LocalDate.now()) }
+        viewModelScope.launch { repo.adelantarPeriodo(q, LocalDate.now()) }
     }
 
     fun deshacerAdelanto() {
-        val q = uiState.value.quincena
+        val q = uiState.value.periodo
         seleccion.value = q
         viewModelScope.launch { repo.quitarAdelanto(q) }
     }

@@ -7,42 +7,42 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
-class QuincenaTest {
+class PeriodoTest {
 
     @Test
     fun `el dia 15 es primera quincena y el 16 es segunda`() {
-        assertEquals(1, Quincena.de(LocalDate.of(2026, 11, 15)).numero)
-        assertEquals(2, Quincena.de(LocalDate.of(2026, 11, 16)).numero)
+        assertEquals(1, Periodo.de(LocalDate.of(2026, 11, 15)).numero)
+        assertEquals(2, Periodo.de(LocalDate.of(2026, 11, 16)).numero)
     }
 
     @Test
     fun `la segunda quincena termina el ultimo dia del mes`() {
-        assertEquals(LocalDate.of(2027, 2, 28), Quincena(2027, 2, 2).fin)
-        assertEquals(LocalDate.of(2026, 12, 31), Quincena(2026, 12, 2).fin)
+        assertEquals(LocalDate.of(2027, 2, 28), Periodo(2027, 2, 2).fin)
+        assertEquals(LocalDate.of(2026, 12, 31), Periodo(2026, 12, 2).fin)
     }
 
     @Test
     fun `siguiente y anterior cruzan de año`() {
-        assertEquals(Quincena(2027, 1, 1), Quincena(2026, 12, 2).siguiente())
-        assertEquals(Quincena(2026, 12, 2), Quincena(2027, 1, 1).anterior())
+        assertEquals(Periodo(2027, 1, 1), Periodo(2026, 12, 2).siguiente())
+        assertEquals(Periodo(2026, 12, 2), Periodo(2027, 1, 1).anterior())
     }
 
     @Test
     fun `dia 31 en un mes corto se ajusta al ultimo dia`() {
-        val q = Quincena(2026, 11, 2)
+        val q = Periodo(2026, 11, 2)
         assertEquals(LocalDate.of(2026, 11, 30), q.fechaDelMes(31))
         assertTrue(q.contiene(q.fechaDelMes(31)))
-        assertFalse(Quincena(2026, 11, 1).contiene(q.fechaDelMes(31)))
+        assertFalse(Periodo(2026, 11, 1).contiene(q.fechaDelMes(31)))
     }
 }
 
 class PagoPendienteTest {
 
     /** Usa las fechas de calendario de la quincena, sin adelantos. */
-    private fun pagoQueVence(fecha: LocalDate) = Quincena.de(fecha).let { q ->
+    private fun pagoQueVence(fecha: LocalDate) = Periodo.de(fecha).let { q ->
         PagoPendiente(
             OrigenPago.OBLIGACION, 1, "Luz", 3_000, fecha, pagado = false,
-            inicioQuincena = q.inicio, finQuincena = q.fin
+            inicioPeriodo = q.inicio, finPeriodo = q.fin
         )
     }
 
@@ -51,7 +51,7 @@ class PagoPendienteTest {
         // Vence el 14, pero la 1.ª quincena cerró el 12 porque se pagó el viernes 13.
         val pago = PagoPendiente(
             OrigenPago.OBLIGACION, 1, "Luz", 3_000, LocalDate.of(2026, 11, 14), pagado = false,
-            inicioQuincena = LocalDate.of(2026, 11, 1), finQuincena = LocalDate.of(2026, 11, 12)
+            inicioPeriodo = LocalDate.of(2026, 11, 1), finPeriodo = LocalDate.of(2026, 11, 12)
         )
         assertEquals(LocalDate.of(2026, 11, 12), pago.fechaDeRegistro(LocalDate.of(2026, 11, 13)))
     }

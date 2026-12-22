@@ -40,8 +40,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.carlos.gastosquincena.data.entity.GastoPorCategoria
 import com.carlos.gastosquincena.domain.Dinero
-import com.carlos.gastosquincena.domain.Quincena
-import com.carlos.gastosquincena.domain.ResumenQuincena
+import com.carlos.gastosquincena.domain.Periodo
+import com.carlos.gastosquincena.domain.ResumenPeriodo
 import com.carlos.gastosquincena.ui.components.BarraProgreso
 import com.carlos.gastosquincena.ui.components.DivisorFila
 import com.carlos.gastosquincena.ui.components.EstadoVacio
@@ -88,7 +88,7 @@ private fun ContenidoResumenMes(
             item { TituloSeccion("Gastos por categoría") }
             item { BloqueCategorias(estado) }
             item { TituloSeccion("Por quincena") }
-            item { BloqueQuincenas(estado.quincenas) }
+            item { BloquePeriodos(estado.periodos) }
         }
     }
 }
@@ -221,10 +221,10 @@ private fun FilaCategoria(categoria: GastoPorCategoria, total: Long, mayor: Long
 }
 
 @Composable
-private fun BloqueQuincenas(quincenas: List<QuincenaDelMes>) {
+private fun BloquePeriodos(periodos: List<PeriodoDelMes>) {
     val t = LocalTokens.current
     SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
-        quincenas.forEachIndexed { i, q ->
+        periodos.forEachIndexed { i, q ->
             if (i > 0) {
                 Box(
                     Modifier
@@ -242,7 +242,7 @@ private fun BloqueQuincenas(quincenas: List<QuincenaDelMes>) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "${q.quincena.numero}.ª quincena",
+                        "${q.periodo.numero}.ª quincena",
                         style = EstilosTexto.cuerpo,
                         color = t.textoPrincipal
                     )
@@ -265,9 +265,9 @@ private fun BloqueQuincenas(quincenas: List<QuincenaDelMes>) {
 private val estadoEjemplo = ResumenMesUiState(
     titulo = "Noviembre 2026",
     rango = "1 nov – 30 nov",
-    quincenas = listOf(
-        QuincenaDelMes(Quincena(2026, 11, 1), "1–12 nov", ResumenQuincena(27_500, 18_000)),
-        QuincenaDelMes(Quincena(2026, 11, 2), "13–30 nov", ResumenQuincena(27_500, 9_500))
+    periodos = listOf(
+        PeriodoDelMes(Periodo(2026, 11, 1), "1–12 nov", ResumenPeriodo(27_500, 18_000)),
+        PeriodoDelMes(Periodo(2026, 11, 2), "13–30 nov", ResumenPeriodo(27_500, 9_500))
     ),
     categorias = listOf(
         GastoPorCategoria("Vivienda", null, false, 12_000),

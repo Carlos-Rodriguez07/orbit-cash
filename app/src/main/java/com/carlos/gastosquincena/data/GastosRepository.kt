@@ -12,11 +12,11 @@ import com.carlos.gastosquincena.data.entity.Movimiento
 import com.carlos.gastosquincena.data.entity.MovimientoConCategoria
 import com.carlos.gastosquincena.data.entity.Obligacion
 import com.carlos.gastosquincena.data.entity.TipoMovimiento
-import com.carlos.gastosquincena.domain.CalendarioQuincenas
+import com.carlos.gastosquincena.domain.CalendarioPeriodos
 import com.carlos.gastosquincena.domain.OrigenPago
 import com.carlos.gastosquincena.domain.PagoPendiente
-import com.carlos.gastosquincena.domain.Quincena
-import com.carlos.gastosquincena.domain.ResumenQuincena
+import com.carlos.gastosquincena.domain.Periodo
+import com.carlos.gastosquincena.domain.ResumenPeriodo
 import com.carlos.gastosquincena.domain.conPago
 import com.carlos.gastosquincena.domain.sinPago
 import kotlinx.coroutines.flow.Flow
@@ -40,31 +40,31 @@ class GastosRepository(private val db: AppDatabase) {
         categoriaDao.observarPorTipo(tipo)
 
     /** Fechas reales de las quincenas, con los adelantos manuales guardados. */
-    fun calendario(): Flow<CalendarioQuincenas> = adelantoDao.observarTodos().map { adelantos ->
-        CalendarioQuincenas(
-            adelantos.associate { Quincena(it.anio, it.mes, it.numero) to LocalDate.ofEpochDay(it.inicio) }
+    fun calendario(): Flow<CalendarioPeriodos> = adelantoDao.observarTodos().map { adelantos ->
+        CalendarioPeriodos(
+            adelantos.associate { Periodo(it.anio, it.mes, it.numero) to LocalDate.ofEpochDay(it.inicio) }
         )
     }
 
     /** Hace que la quincena empiece en [fecha], por ejemplo cuando el pago llega antes. */
-    suspend fun adelantarQuincena(q: Quincena, fecha: LocalDate) {
+    suspend fun adelantarPeriodo(q: Periodo, fecha: LocalDate) {
         adelantoDao.guardar(AdelantoQuincena(q.anio, q.mes, q.numero, fecha.toEpochDay()))
     }
 
-    suspend fun quitarAdelanto(q: Quincena) {
+    suspend fun quitarAdelanto(q: Periodo) {
         adelantoDao.eliminar(q.anio, q.mes, q.numero)
     }
 
-    fun movimientos(q: Quincena, cal: CalendarioQuincenas): Flow<List<MovimientoConCategoria>> =
+    fun movimientos(q: Periodo, cal: CalendarioPeriodos): Flow<List<MovimientoConCategoria>> =
         movimientoDao.observarEnRango(cal.inicio(q).toEpochDay(), cal.fin(q).toEpochDay())
 
-    fun resumen(q: Quincena, cal: CalendarioQuincenas): Flow<ResumenQuincena> {
+    fun resumen(q: Periodo, cal: CalendarioPeriodos): Flow<ResumenPeriodo> {
         val desde = cal.inicio(q).toEpochDay()
         val hasta = cal.fin(q).toEpochDay()
         return combine(
             movimientoDao.observarTotal(TipoMovimiento.INGRESO, desde, hasta),
             movimientoDao.observarTotal(TipoMovimiento.GASTO, desde, hasta)
-        ) { ingresos, gastos -> ResumenQuincena(ingresos, gastos) }
+        ) { ingresos, gastos -> ResumenPeriodo(ingresos, gastos) }
     }
 
     /** Gastos del rango por categoría, para el resumen del mes. */
@@ -75,7 +75,7 @@ class GastosRepository(private val db: AppDatabase) {
      * Obligaciones y cuotas de deuda que vencen en la quincena, marcando cuáles ya se pagaron.
      * Qué pago es de qué quincena se decide por fechas de calendario; si ya se pagó, por las reales.
      */
-    fun pagosDeQuincena(q: Quincena, cal: CalendarioQuincenas): Flow<List<PagoPendiente>> {
+    fun pagosDelPeriodo(q: Periodo, cal: CalendarioPeriodos): Flow<List<PagoPendiente>> {
         val inicio = cal.inicio(q)
         val fin = cal.fin(q)
         val desde = inicio.toEpochDay()
@@ -97,8 +97,8 @@ class GastosRepository(private val db: AppDatabase) {
                     montoCentavos = o.montoCentavos,
                     vence = vence,
                     pagado = o.id in obligacionesPagadas,
-                    inicioQuincena = inicio,
-                    finQuincena = fin,
+                    inicioPeriodo = inicio,
+                    finPeriodo = fin,
                     categoriaNombre = categoriaPorId[o.categoriaId]?.nombre,
                     categoriaIcono = categoriaPorId[o.categoriaId]?.icono
                 )
@@ -113,8 +113,8 @@ class GastosRepository(private val db: AppDatabase) {
                     montoCentavos = d.pagoMinimoCentavos.coerceAtMost(d.saldoCentavos),
                     vence = vence,
                     pagado = d.id in deudasPagadas,
-                    inicioQuincena = inicio,
-                    finQuincena = fin,
+                    inicioPeriodo = inicio,
+                    finPeriodo = fin,
                     categoriaNombre = AppDatabase.CATEGORIA_DEUDAS
                 )
             }
@@ -190,8 +190,8 @@ class GastosRepository(private val db: AppDatabase) {
      * le devuelve el monto al saldo. Todo en una transacción.
      */
     suspend fun quitarPago(pago: PagoPendiente) {
-        val desde = pago.inicioQuincena.toEpochDay()
-        val hasta = pago.finQuincena.toEpochDay()
+        val desde = pago.inicioPeriodo.toEpochDay()
+        val hasta = pago.finPeriodo.toEpochDay()
         db.withTransaction {
             val gastos = when (pago.origen) {
                 OrigenPago.OBLIGACION -> movimientoDao.pagosDeObligacion(pago.refId, desde, hasta)
@@ -361,7 +361,7 @@ class GastosRepository(private val db: AppDatabase) {
 
     // ---------- Reglas de vencimiento ----------
 
-    private fun vencimientoEn(o: Obligacion, q: Quincena): LocalDate? = when (o.frecuencia) {
+    private fun vencimientoEn(o: Obligacion, q: Periodo): LocalDate? = when (o.frecuencia) {
         Frecuencia.MENSUAL -> q.fechaDelMes(o.diaVencimiento).takeIf { q.contiene(it) }
         Frecuencia.QUINCENAL -> {
             val dia = o.diaVencimiento.coerceIn(1, 15)

@@ -7,9 +7,9 @@ import java.util.Locale
 
 /**
  * Una quincena del mes: la 1.ª va del día 1 al 15 y la 2.ª del 16 al último día.
- * Estas son las fechas de calendario; las reales, con pagos adelantados, las da [CalendarioQuincenas].
+ * Estas son las fechas de calendario; las reales, con pagos adelantados, las da [CalendarioPeriodos].
  */
-data class Quincena(val anio: Int, val mes: Int, val numero: Int) {
+data class Periodo(val anio: Int, val mes: Int, val numero: Int) {
 
     init {
         require(numero == 1 || numero == 2) { "La quincena debe ser 1 o 2" }
@@ -29,13 +29,13 @@ data class Quincena(val anio: Int, val mes: Int, val numero: Int) {
     fun fechaDelMes(dia: Int): LocalDate =
         yearMonth.atDay(dia.coerceIn(1, yearMonth.lengthOfMonth()))
 
-    fun siguiente(): Quincena =
+    fun siguiente(): Periodo =
         if (numero == 1) copy(numero = 2)
-        else yearMonth.plusMonths(1).let { Quincena(it.year, it.monthValue, 1) }
+        else yearMonth.plusMonths(1).let { Periodo(it.year, it.monthValue, 1) }
 
-    fun anterior(): Quincena =
+    fun anterior(): Periodo =
         if (numero == 2) copy(numero = 1)
-        else yearMonth.minusMonths(1).let { Quincena(it.year, it.monthValue, 2) }
+        else yearMonth.minusMonths(1).let { Periodo(it.year, it.monthValue, 2) }
 
     /** Ej.: "1.ª quincena · noviembre 2026" */
     fun etiqueta(locale: Locale = Locale("es")): String {
@@ -50,9 +50,9 @@ data class Quincena(val anio: Int, val mes: Int, val numero: Int) {
     }
 
     companion object {
-        fun de(fecha: LocalDate): Quincena =
-            Quincena(fecha.year, fecha.monthValue, if (fecha.dayOfMonth <= 15) 1 else 2)
+        fun de(fecha: LocalDate): Periodo =
+            Periodo(fecha.year, fecha.monthValue, if (fecha.dayOfMonth <= 15) 1 else 2)
 
-        fun actual(): Quincena = de(LocalDate.now())
+        fun actual(): Periodo = de(LocalDate.now())
     }
 }
