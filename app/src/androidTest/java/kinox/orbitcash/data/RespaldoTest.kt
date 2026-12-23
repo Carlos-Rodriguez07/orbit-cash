@@ -76,7 +76,7 @@ class RespaldoTest {
     fun unaBaseDeOtraAppNoEsValida() = runBlocking {
         SQLiteDatabase.openOrCreateDatabase(copia, null).use {
             it.execSQL("CREATE TABLE notas (id INTEGER PRIMARY KEY, texto TEXT)")
-            it.version = 4
+            it.version = AppDatabase.VERSION
         }
 
         assertEquals(RevisionRespaldo.INVALIDO, RespaldoRepository(context, db).revisar(copia))
@@ -152,7 +152,7 @@ class RespaldoTest {
     private fun contar(ruta: String): Long =
         SQLiteDatabase.openDatabase(ruta, null, SQLiteDatabase.OPEN_READWRITE).use { abierta ->
             assertTrue(abierta.isDatabaseIntegrityOk)
-            assertEquals(4, abierta.version)
+            assertEquals(AppDatabase.VERSION, abierta.version)
             abierta.compileStatement("SELECT COUNT(*) FROM movimientos").use { it.simpleQueryForLong() }
         }
 

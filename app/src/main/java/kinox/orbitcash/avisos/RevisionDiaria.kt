@@ -33,7 +33,7 @@ class RevisionDiaria(context: Context, parametros: WorkerParameters) : Coroutine
         private const val NOMBRE = "revision_de_pagos"
 
         suspend fun pagosDeHoy(repo: GastosRepository, recordatorios: Recordatorios, hoy: LocalDate): List<PagoPendiente> =
-            pagosPorAvisar(repo.pagosCercanos(hoy), hoy, recordatorios.diasAntes)
+            pagosPorAvisar(repo.pagos { hoy }.first(), hoy, recordatorios.diasAntes)
 
         /** Llamar al cambiar los ajustes: aplica la hora nueva o deja de revisar. */
         fun programar(context: Context, recordatorios: Recordatorios) {

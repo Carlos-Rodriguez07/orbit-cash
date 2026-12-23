@@ -6,10 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import kinox.orbitcash.GastosApp
+import kinox.orbitcash.data.GastosRepository
 import kinox.orbitcash.domain.OrigenPago
 import kinox.orbitcash.domain.PagoPendiente
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -25,10 +27,7 @@ class PagarDesdeAviso : BroadcastReceiver() {
         val pendiente = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val pagado = app.repositorio.pagarSiPendiente(origen, refId, vence)
-                app.avisos.confirmarPago(
-                    etiqueta, if (pagado != null) "${pagado.nombre}: pago registrado" else "Este pago ya no está pendiente"
-                )
+                app.avisos.confirmarPago(etiqueta, pagar(app.repositorio, origen, refId, vence))
             } finally {
                 pendiente.finish()
             }
@@ -40,6 +39,21 @@ class PagarDesdeAviso : BroadcastReceiver() {
         private const val REF_ID = "ref_id"
         private const val VENCE = "vence"
         private const val ETIQUETA = "etiqueta"
+
+        /** Paga y devuelve lo que hay que decir. Si el dinero no alcanza no paga: eso se decide en la app. */
+        suspend fun pagar(
+            repo: GastosRepository,
+            origen: OrigenPago,
+            refId: Long,
+            vence: LocalDate,
+            hoy: LocalDate = LocalDate.now()
+        ): String {
+            val pago = repo.pagoPendiente(origen, refId, vence, hoy) ?: return "Este pago ya no está pendiente"
+            if (repo.dineroDiario().first() < pago.montoCentavos) {
+                return "No te alcanza para ${pago.nombre}. Revísalo en la app"
+            }
+            return if (repo.registrarPago(pago, hoy)) "${pago.nombre}: pago registrado" else "Este pago ya no está pendiente"
+        }
 
         fun intent(context: Context, pago: PagoPendiente, etiqueta: String): PendingIntent =
             PendingIntent.getBroadcast(

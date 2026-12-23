@@ -39,7 +39,7 @@ class RecordatoriosTest {
 
     /** El id del pago dice en cuántos días vence. */
     private fun pago(enDias: Long, pagado: Boolean = false) = PagoPendiente(
-        OrigenPago.OBLIGACION, enDias, "Luz", 2_000, hoy.plusDays(enDias), pagado,
-        inicioPeriodo = LocalDate.of(2026, 12, 16), finPeriodo = LocalDate.of(2026, 12, 31)
+        OrigenPago.OBLIGACION, enDias, "Luz", 2_000, hoy.plusDays(enDias),
+        movimientoId = if (pagado) 1 else null
     )
 }

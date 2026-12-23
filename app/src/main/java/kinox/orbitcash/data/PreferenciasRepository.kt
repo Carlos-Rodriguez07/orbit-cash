@@ -10,9 +10,9 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kinox.orbitcash.domain.Guia
 import kinox.orbitcash.domain.Pista
 import kinox.orbitcash.domain.Recordatorios
-import kinox.orbitcash.domain.TipoPeriodo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -23,10 +23,9 @@ val Context.dataStorePreferencias: DataStore<Preferences> by preferencesDataStor
 
 /** Ajustes de la app. Los valores por defecto son los de una instalación nueva. */
 data class Preferencias(
-    val onboardingCompletado: Boolean = false,
     val ultimoRespaldo: Long? = null,   // epochDay; null si nunca se ha hecho un respaldo
-    val tipoPeriodo: TipoPeriodo = TipoPeriodo.Quincenal(),
     val recordatorios: Recordatorios = Recordatorios(),
+    val guiasVistas: Set<Guia> = emptySet(),
     val pistasVistas: Set<Pista> = emptySet(),
     val cifrasOcultas: Boolean = false
 )
@@ -39,10 +38,10 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
         .map { guardadas ->
             Preferencias(
-                onboardingCompletado = guardadas[ONBOARDING_COMPLETADO] ?: false,
                 ultimoRespaldo = guardadas[ULTIMO_RESPALDO],
-                tipoPeriodo = leerTipoPeriodo(guardadas),
                 cifrasOcultas = guardadas[CIFRAS_OCULTAS] ?: false,
+                guiasVistas = guardadas[GUIAS_VISTAS].orEmpty()
+                    .mapNotNull { nombre -> Guia.entries.find { it.name == nombre } }.toSet(),
                 pistasVistas = guardadas[PISTAS_VISTAS].orEmpty()
                     .mapNotNull { nombre -> Pista.entries.find { it.name == nombre } }.toSet(),
                 recordatorios = Recordatorios().let { base ->
@@ -55,27 +54,8 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
             )
         }
 
-    suspend fun guardarOnboardingCompletado(completado: Boolean) {
-        dataStore.edit { it[ONBOARDING_COMPLETADO] = completado }
-    }
-
     suspend fun guardarUltimoRespaldo(epochDay: Long) {
         dataStore.edit { it[ULTIMO_RESPALDO] = epochDay }
-    }
-
-    suspend fun guardarTipoPeriodo(tipo: TipoPeriodo) {
-        dataStore.edit {
-            when (tipo) {
-                is TipoPeriodo.Quincenal -> {
-                    it[DIA_PAGO_1] = tipo.primerPago
-                    it[DIA_PAGO_2] = tipo.segundoPago
-                }
-                is TipoPeriodo.Mensual -> {
-                    it[DIA_PAGO_1] = tipo.diaPago
-                    it.remove(DIA_PAGO_2)
-                }
-            }
-        }
     }
 
     suspend fun guardarRecordatorios(recordatorios: Recordatorios) {
@@ -86,28 +66,24 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    suspend fun marcarGuiaVista(guia: Guia) {
+        dataStore.edit { it[GUIAS_VISTAS] = it[GUIAS_VISTAS].orEmpty() + guia.name }
+    }
+
     suspend fun marcarPistaVista(pista: Pista) {
         dataStore.edit { it[PISTAS_VISTAS] = it[PISTAS_VISTAS].orEmpty() + pista.name }
     }
 
-    /** Para volver a ver el tutorial. La del primer gasto no vuelve: solo tiene sentido una vez. */
-    suspend fun repetirPistas() {
-        dataStore.edit { it[PISTAS_VISTAS] = setOf(Pista.PRIMER_GASTO.name) }
+    /** Vuelven las guías y las pistas, menos la del primer gasto, que solo tiene sentido una vez. */
+    suspend fun repetirAyudas() {
+        dataStore.edit {
+            it.remove(GUIAS_VISTAS)
+            it[PISTAS_VISTAS] = setOf(Pista.PRIMER_GASTO.name)
+        }
     }
 
     suspend fun alternarCifras() {
         dataStore.edit { it[CIFRAS_OCULTAS] = !(it[CIFRAS_OCULTAS] ?: false) }
-    }
-
-    /** Un solo día guardado es mensual; dos, quincenal. Si no son válidos se usa el de siempre. */
-    private fun leerTipoPeriodo(guardadas: Preferences): TipoPeriodo {
-        val dia1 = guardadas[DIA_PAGO_1]
-        val dia2 = guardadas[DIA_PAGO_2]
-        return when {
-            dia1 != null && dia2 != null && TipoPeriodo.diasValidos(dia1, dia2) -> TipoPeriodo.Quincenal(dia1, dia2)
-            dia1 != null && dia2 == null && TipoPeriodo.diaValido(dia1) -> TipoPeriodo.Mensual(dia1)
-            else -> TipoPeriodo.Quincenal()
-        }
     }
 
     private companion object {
@@ -116,9 +92,7 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         val RECORDATORIOS_DIAS = intPreferencesKey("recordatorios_dias_antes")
         val PISTAS_VISTAS = stringSetPreferencesKey("pistas_vistas")
         val CIFRAS_OCULTAS = booleanPreferencesKey("cifras_ocultas")
-        val DIA_PAGO_1 = intPreferencesKey("dia_pago_1")
-        val DIA_PAGO_2 = intPreferencesKey("dia_pago_2")
-        val ONBOARDING_COMPLETADO = booleanPreferencesKey("onboarding_completado")
+        val GUIAS_VISTAS = stringSetPreferencesKey("guias_vistas")
         val ULTIMO_RESPALDO = longPreferencesKey("ultimo_respaldo")
     }
 }

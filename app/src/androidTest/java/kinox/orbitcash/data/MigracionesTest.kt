@@ -73,6 +73,53 @@ class MigracionesTest {
         }
     }
 
+    @Test
+    fun de4a5_quitaLasTarjetasPeroConservaElDineroYLosPagos() {
+        helper.createDatabase(NOMBRE, 4).use { db ->
+            db.insertarDatosV1()
+            // 20001 es 5 de octubre de 2024 y 20015, 19 de octubre: un pago por quincena.
+            db.execSQL(
+                "INSERT INTO obligaciones (id, nombre, montoCentavos, diaVencimiento, frecuencia, categoriaId, activa) " +
+                    "VALUES (4, 'Gimnasio', 1000, 5, 'QUINCENAL', 1, 1)"
+            )
+            db.execSQL(
+                "INSERT INTO movimientos (id, tipo, montoCentavos, descripcion, fecha, obligacionId) VALUES " +
+                    "(13, 'GASTO', 1000, 'Gimnasio', 20001, 4), (14, 'GASTO', 1000, 'Gimnasio', 20015, 4)"
+            )
+            db.execSQL("INSERT INTO metas (id, nombre, objetivoCentavos, icono) VALUES (5, 'Viaje', 100000, 'avion')")
+            db.execSQL(
+                "INSERT INTO movimientos (id, tipo, montoCentavos, descripcion, fecha, metaId) " +
+                    "VALUES (15, 'GASTO', 2500, 'Aporte', 20003, 5)"
+            )
+            db.execSQL("INSERT INTO adelantos_quincena (anio, mes, numero, inicio) VALUES (2024, 10, 2, 20010)")
+        }
+
+        migrar(5).use { db ->
+            assertTrue(db.filas("SELECT * FROM deudas").isEmpty())
+            assertEquals(
+                listOf(
+                    listOf("10", "INGRESO", "80000", "20000", null, null, null, null),
+                    listOf("11", "GASTO", "2500", "20001", null, null, null, null),
+                    listOf("12", "GASTO", "3500", "20002", null, "3", null, "20002"),
+                    listOf("13", "GASTO", "1000", "20001", null, "4", null, "20001"),
+                    listOf("14", "GASTO", "1000", "20015", null, "5", null, "20015"),
+                    listOf("15", "GASTO", "2500", "20003", null, null, "5", null)
+                ),
+                db.filas(
+                    "SELECT id, tipo, montoCentavos, fecha, deudaId, obligacionId, metaId, venceEl FROM movimientos ORDER BY id"
+                )
+            )
+            assertEquals(
+                listOf(
+                    listOf("3", "Internet", "3500", "10", "1", "0"),
+                    listOf("4", "Gimnasio", "1000", "5", "1", "1"),
+                    listOf("5", "Gimnasio (2.º pago)", "1000", "20", "1", "1")
+                ),
+                db.filas("SELECT id, nombre, montoCentavos, diaVencimiento, categoriaId, activa FROM obligaciones ORDER BY id")
+            )
+        }
+    }
+
     private fun migrar(version: Int): SupportSQLiteDatabase =
         helper.runMigrationsAndValidate(NOMBRE, version, true, *AppDatabase.MIGRACIONES)
 

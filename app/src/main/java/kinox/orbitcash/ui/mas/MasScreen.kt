@@ -9,8 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Save
@@ -38,11 +36,9 @@ import kinox.orbitcash.ui.respaldo.textoUltimaCopia
 @Composable
 fun MasScreen(
     onVolver: () -> Unit,
-    onAbrirPeriodo: () -> Unit,
-    onAbrirPagosFijos: () -> Unit,
     onAbrirRecordatorios: () -> Unit,
     onAbrirRespaldo: () -> Unit,
-    onVerTutorial: () -> Unit,
+    onVerGuia: () -> Unit,
     vm: MasViewModel = viewModel(factory = MasViewModel.Factory)
 ) {
     val preferencias by vm.preferencias.collectAsStateWithLifecycle()
@@ -61,14 +57,6 @@ fun MasScreen(
                 item {
                     SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
                         FilaAjuste(
-                            Icons.Outlined.CalendarMonth, "Periodo", actuales.tipoPeriodo.descripcion(), onAbrirPeriodo
-                        )
-                        DivisorFila()
-                        FilaAjuste(
-                            Icons.Outlined.EventRepeat, "Pagos fijos", "Luz, internet, alquiler…", onAbrirPagosFijos
-                        )
-                        DivisorFila()
-                        FilaAjuste(
                             Icons.Outlined.Notifications, "Recordatorios", actuales.recordatorios.descripcion(),
                             onAbrirRecordatorios
                         )
@@ -83,10 +71,10 @@ fun MasScreen(
                 item {
                     SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
                         FilaAjuste(
-                            Icons.Outlined.Lightbulb, "Ver tutorial de nuevo", "La bienvenida y las pistas de Inicio"
+                            Icons.Outlined.Lightbulb, "Ver la guía de nuevo", "Te explica cada sección otra vez"
                         ) {
-                            vm.repetirPistas()
-                            onVerTutorial()
+                            vm.repetirAyudas()
+                            onVerGuia()
                         }
                         DivisorFila()
                         FilaAjuste(

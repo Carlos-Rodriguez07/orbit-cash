@@ -41,27 +41,19 @@ class DeshacerBorradoTest {
     }
 
     @Test
-    fun elPagoQueSaldoUnaDeudaVuelveADejarlaSaldada() = runBlocking {
-        val deuda = guardarDeuda(saldo = 0, activa = false)
-        val pago = guardar(TipoMovimiento.GASTO, 2_500, deudaId = deuda.id)
+    fun borrarLaUltimaCuotaReabreLaDeudaYDeshacerLaTermina() = runBlocking {
+        val id = db.deudaDao().insertar(
+            Deuda(nombre = "Tele", cuotaCentavos = 2_500, meses = 12, pagadasAntes = 11, diaPago = 15, inicio = 20_000)
+        )
+        val pago = guardar(TipoMovimiento.GASTO, 2_500, deudaId = id)
+        assertEquals(true, repo.obtenerDeuda(id)?.terminada)
 
-        repo.eliminarMovimiento(pago)
-        assertEquals(deuda.copy(saldoCentavos = 2_500, activa = true), repo.obtenerDeuda(deuda.id))
-
-        assertTrue(repo.restaurarMovimiento(pago))
-        assertEquals(deuda, repo.obtenerDeuda(deuda.id))
-    }
-
-    @Test
-    fun repetirElGestoNoCambiaElSaldoDosVeces() = runBlocking {
-        val deuda = guardarDeuda(saldo = 10_000, activa = true)
-        val pago = guardar(TipoMovimiento.GASTO, 2_500, deudaId = deuda.id)
-
+        // Si el gesto llega dos veces, cuenta una.
         repeat(2) { repo.eliminarMovimiento(pago) }
-        assertEquals(12_500L, repo.obtenerDeuda(deuda.id)?.saldoCentavos)
+        assertEquals(11, repo.obtenerDeuda(id)?.pagadas)
 
-        repeat(2) { repo.restaurarMovimiento(pago) }
-        assertEquals(10_000L, repo.obtenerDeuda(deuda.id)?.saldoCentavos)
+        repeat(2) { assertTrue(repo.restaurarMovimiento(pago)) }
+        assertEquals(true, repo.obtenerDeuda(id)?.terminada)
     }
 
     @Test
@@ -99,13 +91,5 @@ class DeshacerBorradoTest {
             categoriaId = null, deudaId = deudaId, metaId = metaId
         )
         return movimiento.copy(id = db.movimientoDao().insertar(movimiento))
-    }
-
-    private suspend fun guardarDeuda(saldo: Long, activa: Boolean): Deuda {
-        val deuda = Deuda(
-            nombre = "Tarjeta", saldoCentavos = saldo, tasaAnual = 24.0,
-            pagoMinimoCentavos = 2_500, diaPago = 15, activa = activa
-        )
-        return deuda.copy(id = db.deudaDao().insertar(deuda))
     }
 }

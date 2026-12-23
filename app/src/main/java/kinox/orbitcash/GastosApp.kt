@@ -9,13 +9,12 @@ import kinox.orbitcash.data.PreferenciasRepository
 import kinox.orbitcash.data.RespaldoRepository
 import kinox.orbitcash.data.dataStorePreferencias
 import kinox.orbitcash.domain.Recordatorios
-import kotlinx.coroutines.flow.map
 
 /** Contenedor sencillo de dependencias: una sola instancia de cada repositorio para toda la app. */
 class GastosApp : Application() {
     val avisos: AvisosDePago by lazy { AvisosDePago(this) }
     val repositorio: GastosRepository by lazy {
-        GastosRepository(AppDatabase.obtener(this), preferencias.preferencias.map { it.tipoPeriodo })
+        GastosRepository(AppDatabase.obtener(this))
     }
     val respaldo: RespaldoRepository by lazy {
         RespaldoRepository(this, AppDatabase.obtener(this))

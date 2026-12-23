@@ -249,7 +249,7 @@ fun AccionDeFormulario(texto: String, icono: ImageVector, onClick: () -> Unit) {
     )
 }
 
-/** Título de dos líneas con flechas a los lados, para cambiar de quincena o de mes. */
+/** Título de dos líneas con flechas a los lados, para cambiar de mes. */
 @Composable
 fun RowScope.SelectorFechas(
     titulo: String,

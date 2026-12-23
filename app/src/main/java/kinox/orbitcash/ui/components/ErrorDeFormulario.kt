@@ -1,7 +1,7 @@
 package kinox.orbitcash.ui.components
 
 /** A qué campo se refiere un error, para mostrarlo junto a él. */
-enum class Campo { NOMBRE, MONTO, INTERES, PAGO_MINIMO, DIA, DIA_CORTE, CATEGORIA }
+enum class Campo { NOMBRE, MONTO, MESES, DIA, PAGADAS, CATEGORIA }
 
 /** Con [campo] null el error es del formulario entero. */
 data class ErrorDeFormulario(val mensaje: String, val campo: Campo? = null)

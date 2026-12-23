@@ -1,6 +1,5 @@
 package kinox.orbitcash.ui.mes
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -35,8 +33,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kinox.orbitcash.data.entity.GastoPorCategoria
 import kinox.orbitcash.domain.Dinero
-import kinox.orbitcash.domain.Periodo
-import kinox.orbitcash.domain.ResumenPeriodo
+import kinox.orbitcash.domain.Guia
+import kinox.orbitcash.domain.ObjetivoGuia
+import kinox.orbitcash.domain.Totales
 import kinox.orbitcash.ui.components.BarraProgreso
 import kinox.orbitcash.ui.components.BotonTexto
 import kinox.orbitcash.ui.components.DivisorFila
@@ -55,6 +54,8 @@ import kinox.orbitcash.ui.components.estaDesplazada
 import kinox.orbitcash.ui.components.ocultarCifras
 import kinox.orbitcash.ui.components.rellenoLista
 import kinox.orbitcash.ui.components.visualDeCategoria
+import kinox.orbitcash.ui.guia.objetivoGuia
+import kinox.orbitcash.ui.guia.subirParaLaGuia
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.GastosTheme
 import kinox.orbitcash.ui.theme.LocalTokens
@@ -78,10 +79,16 @@ private fun ContenidoResumenMes(
     onRegistrar: () -> Unit
 ) {
     val lista = rememberLazyListState()
+    lista.subirParaLaGuia(Guia.RESUMEN)
     PantallaApp(
         titulo = "Resumen",
         conVidrio = lista.estaDesplazada(),
-        enLugarDelTitulo = { SelectorFechas(estado.titulo, estado.rango, "Mes", onAnterior, onSiguiente) }
+        enLugarDelTitulo = {
+            Row(
+                Modifier.weight(1f).objetivoGuia(ObjetivoGuia.RESUMEN_FECHAS),
+                verticalAlignment = Alignment.CenterVertically
+            ) { SelectorFechas(estado.titulo, estado.rango, "Mes", onAnterior, onSiguiente) }
+        }
     ) { relleno ->
         LazyColumn(
             state = lista,
@@ -97,7 +104,8 @@ private fun ContenidoResumenMes(
                         estado.ingresosCentavos == 0L -> "en ${estado.nombreMes}"
                         estado.esMesActual -> "de ${Dinero.formatear(estado.ingresosCentavos)} que entraron este mes"
                         else -> "de ${Dinero.formatear(estado.ingresosCentavos)} que entraron en ${estado.nombreMes}"
-                    }
+                    },
+                    Modifier.objetivoGuia(ObjetivoGuia.RESUMEN_MONTO)
                 )
             }
             if (estado.ingresosCentavos > 0 || estado.gastosCentavos > 0) {
@@ -105,7 +113,9 @@ private fun ContenidoResumenMes(
             }
             if (estado.categorias.isNotEmpty()) {
                 item(key = "titulo categorias") { TituloSeccion("Gastos por categoría") }
-                item(key = "categorias") { BloqueCategorias(estado) }
+                item(key = "categorias") {
+                    Box(Modifier.objetivoGuia(ObjetivoGuia.RESUMEN_CATEGORIAS)) { BloqueCategorias(estado) }
+                }
             } else if (!estado.cargando) {
                 item(key = "vacio") {
                     EstadoVacio(
@@ -113,14 +123,10 @@ private fun ContenidoResumenMes(
                         if (estado.esMesActual) "Sin gastos este mes" else "Sin gastos en ${estado.nombreMes}",
                         "Cuando registres uno, aquí verás en qué se va tu dinero.",
                         accion = "Registrar gasto".takeIf { estado.esMesActual },
-                        onAccion = onRegistrar
+                        onAccion = onRegistrar,
+                        modifier = Modifier.objetivoGuia(ObjetivoGuia.RESUMEN_CATEGORIAS)
                     )
                 }
-            }
-            // Con un solo pago al mes repetiría lo de arriba.
-            if (estado.periodos.size > 1 && estado.categorias.isNotEmpty()) {
-                item(key = "titulo periodos") { TituloSeccion("Por quincena") }
-                item(key = "periodos") { BloquePeriodos(estado.periodos) }
             }
             if (!estado.esMesActual) {
                 item(key = "actual") {
@@ -222,56 +228,13 @@ private fun FilaCategoria(categoria: GastoPorCategoria, total: Long, mayor: Long
     }
 }
 
-@Composable
-private fun BloquePeriodos(periodos: List<PeriodoDelMes>) {
-    val t = LocalTokens.current
-    SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
-        periodos.forEachIndexed { i, q ->
-            if (i > 0) {
-                Box(
-                    Modifier
-                        .padding(start = 20.dp)
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(t.divisor)
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "${q.periodo.numero}.ª quincena",
-                        style = EstilosTexto.cuerpo,
-                        color = t.textoPrincipal
-                    )
-                    TextoDetalle(q.rango)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    // Sin signo cuando es 0, para no mostrar "-$0.00".
-                    val ingresos = q.resumen.ingresosCentavos
-                    val gastos = q.resumen.gastosCentavos
-                    TextoMonto((if (ingresos > 0) "+" else "") + Dinero.formatear(ingresos))
-                    TextoMonto((if (gastos > 0) "-" else "") + Dinero.formatear(gastos))
-                }
-            }
-        }
-    }
-}
-
 // ---------- Previews ----------
 
 private val estadoEjemplo = ResumenMesUiState(
     titulo = "Noviembre 2026",
     rango = "1–30 nov",
     nombreMes = "noviembre",
-    periodos = listOf(
-        PeriodoDelMes(Periodo(2026, 11, 1), "1–12 nov", ResumenPeriodo(27_500, 18_000)),
-        PeriodoDelMes(Periodo(2026, 11, 2), "13–30 nov", ResumenPeriodo(27_500, 9_500))
-    ),
+    totales = Totales(55_000, 27_500),
     categorias = listOf(
         GastoPorCategoria("Vivienda", null, false, 12_000),
         GastoPorCategoria("Comida", null, false, 8_500),

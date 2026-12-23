@@ -33,11 +33,11 @@ class ActividadCsvTest {
     @Test
     fun `los movimientos de una meta se distinguen de los normales`() {
         val csv = ActividadCsv.generar(
-            listOf(TipoMovimiento.GASTO, TipoMovimiento.INGRESO, TipoMovimiento.GASTO_META)
+            listOf(TipoMovimiento.GASTO, TipoMovimiento.INGRESO, TipoMovimiento.GASTO_META, TipoMovimiento.YA_AHORRADO)
                 .map { item("Viaje", 1_000, it, meta = "Playa") }
         )
 
-        assertEquals(listOf("Ahorro", "Retiro de meta", "Gasto de meta"), filas(csv).map { it.split(",")[1] })
+        assertEquals(listOf("Ahorro", "Retiro de meta", "Gasto de meta", "Ya ahorrado"), filas(csv).map { it.split(",")[1] })
         assertTrue(filas(csv).all { it.endsWith(",Playa") })
     }
 
