@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- El tema real lo define Compose (ui/theme/Theme.kt); este solo evita la barra de acción. -->
-    <style name="Theme.GastosQuincena" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.GastosQuincena" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Al cerrar la apertura, el sistema vuelve a leer de aquí el color de la hora y la batería. -->
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 
     <!-- Solo mientras la app abre; después se usa el tema de arriba. -->
     <style name="Theme.GastosQuincena.Apertura" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/fondo_apertura</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_apertura</item>
         <item name="postSplashScreenTheme">@style/Theme.GastosQuincena</item>
     </style>
 </resources>

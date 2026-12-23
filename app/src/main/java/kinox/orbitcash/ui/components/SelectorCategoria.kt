@@ -2,26 +2,24 @@ package kinox.orbitcash.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,49 +27,49 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kinox.orbitcash.data.AppDatabase
 import kinox.orbitcash.data.entity.Categoria
 import kinox.orbitcash.data.entity.TipoMovimiento
+import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.LocalTokens
 
 private const val LARGO_MAXIMO_NOMBRE = 24
-private const val ALFA_SELECCION_ICONO = 0.15f
 
-/** Fila de categorías con la opción de crear una nueva, que queda seleccionada al guardarla. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Todas las categorías a la vista y, al final, la opción de crear una, que queda elegida al guardarla. */
 @Composable
 fun SelectorCategoria(
     categorias: List<Categoria>,
     seleccionadaId: Long?,
     onSeleccionar: (Long) -> Unit,
     onCrear: (nombre: String, icono: String) -> Unit,
-    /** Todas a la vista en varias filas, para elegir sin deslizar. */
-    enFilas: Boolean = false
+    error: String? = null,
+    conEtiqueta: Boolean = true
 ) {
     var creando by rememberSaveable { mutableStateOf(false) }
-    val lista = rememberLazyListState()
+    // La última celda, sin categoría, es "Nueva".
+    val celdas: List<Categoria?> = categorias + null
 
-    // El índice suma 1 porque "Nueva" ocupa la primera posición de la fila.
-    LaunchedEffect(seleccionadaId, categorias) {
-        val indice = categorias.indexOfFirst { it.id == seleccionadaId }
-        if (indice >= 0 && !enFilas) lista.animateScrollToItem(indice + 1)
-    }
-
-    Column {
-        EtiquetaCampo("Categoría")
-        if (enFilas) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                categorias.forEach { c -> ChipCategoria(c, seleccionadaId == c.id, onSeleccionar) }
-                ChipNueva { creando = true }
-            }
-        } else {
-            LazyRow(state = lista, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item(key = "nueva") { ChipNueva { creando = true } }
-                items(categorias, key = { it.id }) { c -> ChipCategoria(c, seleccionadaId == c.id, onSeleccionar) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (conEtiqueta) EtiquetaCampo("Categoría")
+        if (error != null) ErrorDeCampo(error)
+        Rejilla(celdas, columnas = 3) { categoria, modificador ->
+            if (categoria == null) {
+                CeldaCategoria("Nueva", Icons.Outlined.Add, null, modificador) { creando = true }
+            } else {
+                CeldaCategoria(
+                    categoria.nombre,
+                    visualDeCategoria(categoria.nombre, categoria.icono).icono,
+                    seleccionadaId == categoria.id,
+                    modificador
+                ) { onSeleccionar(categoria.id) }
             }
         }
     }
@@ -88,19 +86,54 @@ fun SelectorCategoria(
     }
 }
 
+/** Con [seleccionada] null no es una opción sino un botón. */
 @Composable
-private fun ChipNueva(onClick: () -> Unit) {
-    ChipAccion("Nueva", onClick, destacado = false, icono = Icons.Outlined.Add)
+private fun CeldaCategoria(
+    nombre: String,
+    icono: ImageVector,
+    seleccionada: Boolean?,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val t = LocalTokens.current
+    val color = if (seleccionada == true) t.acento else t.textoPrincipal
+    Column(
+        modifier
+            .celda(seleccionada == true)
+            .then(
+                if (seleccionada == null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier.selectable(selected = seleccionada, role = Role.RadioButton, onClick = onClick)
+                }
+            )
+            .height(58.dp)
+            .padding(horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
+    ) {
+        Icon(
+            icono, contentDescription = null, modifier = Modifier.size(20.dp),
+            tint = if (seleccionada == true) t.acento else t.icono
+        )
+        BasicText(
+            nombre,
+            style = EstilosTexto.detalle.copy(color = color, fontWeight = FontWeight.Medium),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.sp)
+        )
+    }
 }
 
+private val FormaCelda = RoundedCornerShape(16.dp)
+
 @Composable
-private fun ChipCategoria(categoria: Categoria, seleccionada: Boolean, onSeleccionar: (Long) -> Unit) {
-    ChipSeleccion(
-        seleccionado = seleccionada,
-        onClick = { onSeleccionar(categoria.id) },
-        texto = categoria.nombre,
-        icono = visualDeCategoria(categoria.nombre, categoria.icono).icono
-    )
+private fun Modifier.celda(seleccionada: Boolean): Modifier {
+    val t = LocalTokens.current
+    return clip(FormaCelda)
+        .background(if (seleccionada) t.seleccion else t.superficiePlana)
+        .border(1.dp, if (seleccionada) t.acento else t.bordePlano, FormaCelda)
 }
 
 @Composable
@@ -116,7 +149,7 @@ private fun DialogoNuevaCategoria(
     val repetido = limpio.equals(AppDatabase.CATEGORIA_DEUDAS, ignoreCase = true) ||
         existentes.any { it.nombre.equals(limpio, ignoreCase = true) }
 
-    DialogoVidrio(
+    DialogoApp(
         titulo = "Nueva categoría",
         textoConfirmar = "Crear",
         onConfirmar = { onCrear(limpio, icono) },
@@ -128,49 +161,38 @@ private fun DialogoNuevaCategoria(
             onCambio = { if (it.length <= LARGO_MAXIMO_NOMBRE) nombre = it },
             etiqueta = "Nombre",
             placeholder = "Ej. Mascotas",
-            ayuda = if (repetido) "Ya existe una categoría con ese nombre" else null
+            error = if (repetido) "Ya existe una categoría con ese nombre" else null
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             EtiquetaCampo("Ícono")
-            RejillaIconos(seleccionado = icono, onSeleccionar = { icono = it })
+            RejillaIconos(seleccionado = icono, onSeleccionar = { icono = it }, altoMaximo = 224.dp)
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Con [altoMaximo] se desplaza por dentro, para caber en un diálogo. */
 @Composable
-internal fun RejillaIconos(seleccionado: String, onSeleccionar: (String) -> Unit) {
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 220.dp)
-            .verticalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+internal fun RejillaIconos(seleccionado: String, onSeleccionar: (String) -> Unit, altoMaximo: Dp? = null) {
+    Box(
+        if (altoMaximo == null) Modifier else Modifier.heightIn(max = altoMaximo).verticalScroll(rememberScrollState())
     ) {
-        BibliotecaIconos.forEach { opcion ->
-            CeldaIcono(opcion, opcion.clave == seleccionado, onClick = { onSeleccionar(opcion.clave) })
+        Rejilla(BibliotecaIconos, columnas = 6) { opcion, modificador ->
+            CeldaIcono(opcion, opcion.clave == seleccionado, modificador) { onSeleccionar(opcion.clave) }
         }
     }
 }
 
 @Composable
-private fun CeldaIcono(opcion: IconoBiblioteca, seleccionada: Boolean, onClick: () -> Unit) {
+private fun CeldaIcono(opcion: IconoBiblioteca, seleccionada: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val t = LocalTokens.current
     Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(if (seleccionada) t.acento.copy(alpha = ALFA_SELECCION_ICONO) else Color.Transparent)
-            .border(1.dp, if (seleccionada) t.acento else Color.Transparent, CircleShape)
-            .selectable(selected = seleccionada, role = Role.RadioButton, onClick = onClick),
+        modifier = modifier
+            .celda(seleccionada)
+            .selectable(selected = seleccionada, role = Role.RadioButton, onClick = onClick)
+            .height(50.dp),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            opcion.vector,
-            contentDescription = opcion.descripcion,
-            tint = if (seleccionada) t.acento else t.textoPrincipal
-        )
+        Icon(opcion.vector, contentDescription = opcion.descripcion, tint = if (seleccionada) t.acento else t.icono)
     }
 }
 

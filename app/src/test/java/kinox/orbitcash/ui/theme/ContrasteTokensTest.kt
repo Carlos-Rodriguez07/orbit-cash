@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import kinox.orbitcash.ui.components.LUZ_A_MEDIAS
 import kinox.orbitcash.ui.components.rellenoRespaldo
 import kinox.orbitcash.ui.components.usarBlurVidrio
 import org.junit.Assert.assertEquals
@@ -12,8 +13,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * WCAG AA (4.5:1) en ambos modos. Los resplandores están en esquinas opuestas y no se tocan, así
- * que el peor caso es el pico de uno de ellos con el vidrio encima.
+ * WCAG AA (4.5:1) en ambos modos. Sobre la parte más intensa de la luz solo van [TokensColor.textoPrincipal]
+ * y [TokensColor.sobreLuz]; el resto de colores aparece más abajo, donde ya se apagó.
  */
 class ContrasteTokensTest {
 
@@ -25,21 +26,23 @@ class ContrasteTokensTest {
         return (maxOf(a, b) / minOf(a, b)).toDouble()
     }
 
-    private fun fondos(t: TokensColor) =
-        listOf(t.fondo, t.resplandor1.compositeOver(t.fondo), t.resplandor2.compositeOver(t.fondo))
+    /** La luz se apaga hacia el fondo: estos son sus tramos, del pico al final. */
+    private fun luces(t: TokensColor, tramos: List<Float> = listOf(1f, LUZ_A_MEDIAS, 0.4f, 0f)) =
+        listOf(t.luz, t.luzFalta).flatMap { luz -> tramos.map { luz.copy(alpha = luz.alpha * it).compositeOver(t.fondo) } }
 
-    private fun vidrios(t: TokensColor) = fondos(t).flatMap { f ->
+    private fun fondos(t: TokensColor) = luces(t, listOf(0.4f, 0f))
+
+    private fun vidrios(t: TokensColor) = luces(t).flatMap { f ->
         listOf(t.vidrioRelleno, rellenoRespaldo(t.vidrioRelleno)).map { relleno ->
-            t.vidrioBrillo.compositeOver(relleno.compositeOver(f))
+            relleno.compositeOver(f)
         }
     }
 
     private fun textos(t: TokensColor) = mapOf(
         "principal" to t.textoPrincipal,
         "secundario" to t.textoSecundario,
-        "ingreso" to t.ingreso,
-        "gasto" to t.gasto,
-        "pendiente" to t.pendiente
+        "acento" to t.acento,
+        "alerta" to t.alerta
     )
 
     private fun verificar(descripcion: String, pares: (TokensColor) -> List<Pair<Color, Color>>) {
@@ -55,8 +58,19 @@ class ContrasteTokensTest {
     }
 
     @Test
-    fun `textos sobre vidrio cumplen AA`() = verificar("vidrio") { t ->
-        textos(t).values.flatMap { texto -> vidrios(t).map { texto to it } }
+    fun `los textos de la barra superior de vidrio cumplen AA`() = verificar("vidrio") { t ->
+        listOf(t.textoPrincipal, t.sobreLuz).flatMap { texto -> vidrios(t).map { texto to it } }
+    }
+
+    @Test
+    fun `la barra de secciones cumple AA`() = verificar("barra") { t ->
+        listOf(t.acento to t.superficieElevada, t.textoSecundario to t.superficieElevada)
+    }
+
+    @Test
+    fun `la pildora se lee sobre la luz`() = verificar("píldora") { t ->
+        // Va debajo del monto, donde la luz ya bajó de su pico.
+        luces(t, listOf(LUZ_A_MEDIAS, 0.4f, 0f)).map { t.textoPrincipal to t.pastilla.compositeOver(it) }
     }
 
     @Test
@@ -68,12 +82,12 @@ class ContrasteTokensTest {
 
     @Test
     fun `texto sobre el boton principal cumple AA`() = verificar("botón") { t ->
-        listOf(t.sobreAcento to t.acento)
+        listOf(t.sobreAcento to t.acentoRelleno, t.sobreAlerta to t.alerta)
     }
 
     @Test
     fun `chip activo cumple AA`() = verificar("chip") { t ->
-        listOf(t.acento to t.acento.copy(alpha = 0.15f).compositeOver(t.superficiePlana))
+        listOf(t.acento to t.seleccion)
     }
 
     @Test
@@ -81,17 +95,12 @@ class ContrasteTokensTest {
 
     @Test
     fun `los textos de la cabecera se leen sobre la luz`() = verificar("luz") { t ->
-        // La luz se apaga hacia el fondo y en la esquina se le suma el reflejo.
-        val fondos = listOf(t.luz, t.luzFalta).flatMap { luz ->
-            listOf(1f, 0.85f, 0.38f, 0f).map { luz.copy(alpha = it).compositeOver(t.fondo) }
-        }
-        fondos.flatMap { listOf(t.textoPrincipal to it, t.sobreLuz to it) } +
-            fondos.map { t.textoPrincipal to t.luzReflejo.compositeOver(it) }
+        luces(t).flatMap { listOf(t.textoPrincipal to it, t.sobreLuz to it) }
     }
 
     @Test
-    fun `las tarjetas de pago cumplen AA`() = verificar("tarjeta") { _ ->
-        listOf(TarjetasPago.ConTiempo, TarjetasPago.Pronto, TarjetasPago.Vencido).flatMap {
+    fun `los degradados cumplen AA`() = verificar("tarjeta") { _ ->
+        listOf(Degradados.PorPagar, Degradados.Borrar).flatMap {
             listOf(it.texto to it.arriba, it.texto to it.abajo, Color.White to it.texto)
         }
     }

@@ -25,8 +25,13 @@ object EstilosTexto {
         fontWeight = FontWeight.ExtraBold,
         fontFeatureSettings = NUMEROS_TABULARES
     )
+    /** El monto con el que abre cada pantalla. */
+    val montoGrande = montoHero.copy(fontSize = 50.sp, letterSpacing = (-1).sp)
     val tituloPantalla = TextStyle(fontFamily = Manrope, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-    val tituloSeccion = TextStyle(fontFamily = Manrope, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    val tituloSeccion = TextStyle(fontFamily = Manrope, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    val tituloDialogo = TextStyle(fontFamily = Manrope, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+    /** Frase corta encima de un monto grande. */
+    val etiqueta = TextStyle(fontFamily = Manrope, fontSize = 15.sp, fontWeight = FontWeight.Medium)
     val cuerpo = TextStyle(fontFamily = Manrope, fontSize = 16.sp, fontWeight = FontWeight.Medium)
     val detalle = TextStyle(fontFamily = Manrope, fontSize = 13.sp, fontWeight = FontWeight.Normal)
     val montoLista = TextStyle(
@@ -36,11 +41,10 @@ object EstilosTexto {
         fontFeatureSettings = NUMEROS_TABULARES
     )
     val montoFila = montoLista.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-    val montoFormulario = montoHero.copy(fontSize = 28.sp)
     val boton = TextStyle(fontFamily = Manrope, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
 }
 
-/** Manrope también en los componentes Material que siguen en uso, como el calendario. */
+/** Manrope también en los componentes Material que siguen en uso. */
 val TipografiaMaterial: Typography = Typography().run {
     fun TextStyle.conManrope() = copy(fontFamily = Manrope)
     copy(

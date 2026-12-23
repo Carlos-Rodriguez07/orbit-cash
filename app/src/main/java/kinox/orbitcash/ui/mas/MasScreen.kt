@@ -1,6 +1,5 @@
 package kinox.orbitcash.ui.mas
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,13 +9,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,12 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.LocalDate
 import kinox.orbitcash.ui.components.DivisorFila
-import kinox.orbitcash.ui.components.FilaLista
+import kinox.orbitcash.ui.components.FilaEnlace
 import kinox.orbitcash.ui.components.PantallaApp
 import kinox.orbitcash.ui.components.SuperficiePlana
 import kinox.orbitcash.ui.components.TextoDetalle
@@ -37,8 +34,6 @@ import kinox.orbitcash.ui.components.VisualCategoria
 import kinox.orbitcash.ui.components.estaDesplazada
 import kinox.orbitcash.ui.components.rellenoLista
 import kinox.orbitcash.ui.respaldo.textoUltimaCopia
-import kinox.orbitcash.ui.theme.LocalTokens
-import java.time.LocalDate
 
 @Composable
 fun MasScreen(
@@ -111,13 +106,5 @@ fun MasScreen(
 
 @Composable
 private fun FilaAjuste(icono: ImageVector, titulo: String, detalle: String, onClick: () -> Unit) {
-    val t = LocalTokens.current
-    FilaLista(
-        visual = VisualCategoria(icono),
-        titulo = titulo,
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-        detalle = { TextoDetalle(detalle) }
-    ) {
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = t.textoSecundario)
-    }
+    FilaEnlace(VisualCategoria(icono), titulo, detalle, onClick)
 }

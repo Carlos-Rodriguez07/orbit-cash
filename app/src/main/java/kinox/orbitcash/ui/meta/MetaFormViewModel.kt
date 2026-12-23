@@ -12,6 +12,8 @@ import kinox.orbitcash.data.GastosRepository
 import kinox.orbitcash.data.entity.Meta
 import kinox.orbitcash.domain.Dinero
 import kinox.orbitcash.ui.components.CLAVE_ICONO_INICIAL
+import kinox.orbitcash.ui.components.Campo
+import kinox.orbitcash.ui.components.ErrorDeFormulario
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +28,7 @@ data class FormularioMeta(
     val saldoCentavos: Long = 0,
     val cargando: Boolean = false,
     val guardando: Boolean = false,
-    val error: String? = null,
+    val error: ErrorDeFormulario? = null,
     val guardado: Boolean = false
 )
 
@@ -49,7 +51,7 @@ class MetaFormViewModel(
                 val meta = repo.obtenerMeta(metaId)
                 original = meta
                 _form.value = if (meta == null) {
-                    FormularioMeta(error = "No se encontró la meta")
+                    FormularioMeta(error = ErrorDeFormulario("No se encontró la meta"))
                 } else {
                     FormularioMeta(
                         nombre = meta.nombre,
@@ -74,9 +76,9 @@ class MetaFormViewModel(
         if (esEdicion && original == null) return
 
         val nombre = f.nombre.trim()
-        if (nombre.isEmpty()) return mostrarError("Escribe un nombre")
+        if (nombre.isEmpty()) return mostrarError("Escribe un nombre", Campo.NOMBRE)
         val objetivo = if (f.conLimite) {
-            Dinero.aCentavos(f.objetivo) ?: return mostrarError("Escribe un monto objetivo mayor que 0")
+            Dinero.aCentavos(f.objetivo) ?: return mostrarError("Escribe un monto objetivo mayor que 0", Campo.MONTO)
         } else {
             null
         }
@@ -104,7 +106,8 @@ class MetaFormViewModel(
         }
     }
 
-    private fun mostrarError(mensaje: String) = _form.update { it.copy(error = mensaje) }
+    private fun mostrarError(mensaje: String, campo: Campo? = null) =
+        _form.update { it.copy(error = ErrorDeFormulario(mensaje, campo)) }
 
     companion object {
         val Factory = viewModelFactory {

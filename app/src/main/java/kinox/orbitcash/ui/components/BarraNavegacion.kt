@@ -1,299 +1,301 @@
 package kinox.orbitcash.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
+import android.graphics.Paint
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.LocalTokens
+import kinox.orbitcash.ui.theme.TokensColor
+import kotlin.math.abs
+import kotlin.math.min
+import kotlin.math.roundToInt
 
-private val AltoBarra = 68.dp
-private val TamanoBotonCrear = 50.dp
+/** Lo que hay encima del cuerpo: el círculo asoma 26 y el resto es el desvanecido del contenido. */
+private val AltoSobreCuerpo = 40.dp
+private val AltoCuerpo = 64.dp
+private val AsomaCirculo = 26.dp
+private val TamanoCirculo = 56.dp
+private val MargenLateral = 20.dp
 
 /** Espacio que la barra ocupa sobre el contenido, sin contar la barra del sistema. */
-val EspacioBarraNavegacion = AltoBarra
+val EspacioBarraNavegacion = AltoCuerpo + AsomaCirculo
 
-private val FormaPildora = RoundedCornerShape(percent = 50)
-private val AnchoMenu = 272.dp
-
-/** Retraso entre una opción del menú y la siguiente, para que aparezcan en cascada. */
-private const val ESCALONADO_MS = 45
+private const val DURACION_MS = 340
+private const val DURACION_NOMBRE_MS = 240
+private val Deslizamiento = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
 
 /** [etiqueta] se ve debajo del ícono: debe ser corta. */
 data class DestinoBarra(val ruta: String, val etiqueta: String, val icono: ImageVector)
 
-data class AccionCrear(val etiqueta: String, val icono: ImageVector, val onClick: () -> Unit)
+/** Dónde va el círculo, contado en secciones, y entre qué dos íconos está cambiando. */
+@Stable
+private class EstadoBarra(inicial: Int) {
+    val posicion = Animatable(inicial.toFloat())
+    var destino by mutableIntStateOf(inicial)
+        private set
+    var anterior by mutableIntStateOf(inicial)
+        private set
+    private var origen by mutableFloatStateOf(inicial.toFloat())
+
+    /** De 0 al salir a 1 al llegar. */
+    val avance: Float
+        get() = if (destino.toFloat() == origen) 1f else (posicion.value - origen) / (destino - origen)
+
+    suspend fun mover(indice: Int) {
+        if (indice == destino) return
+        anterior = destino
+        origen = posicion.value
+        destino = indice
+        posicion.animateTo(indice.toFloat(), tween(DURACION_MS, easing = Deslizamiento))
+        anterior = indice
+        origen = indice.toFloat()
+    }
+}
 
 /**
- * Barra fija: secciones principales a los costados, con su nombre, y un botón + al centro que abre
- * el menú de creación. Las acciones van de arriba hacia abajo; la última queda junto al botón.
+ * Barra fija de las secciones principales. La elegida va en un círculo que asoma por una muesca, y
+ * los dos se deslizan juntos al cambiar de sección.
  */
 @Composable
 fun BarraNavegacion(
-    izquierda: List<DestinoBarra>,
-    derecha: List<DestinoBarra>,
-    seleccionada: String?,
+    destinos: List<DestinoBarra>,
+    seleccionada: Int,
     onSeleccionar: (DestinoBarra) -> Unit,
-    menuAbierto: Boolean,
-    onAlternarMenu: () -> Unit,
-    acciones: List<AccionCrear>,
     modifier: Modifier = Modifier
 ) {
     val t = LocalTokens.current
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        MenuCrear(
-            abierto = menuAbierto,
-            acciones = acciones,
-            onElegir = { accion ->
-                onAlternarMenu()
-                accion.onClick()
-            }
-        )
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.fillMaxWidth().background(t.fondo)) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(t.divisor))
-            Row(
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .fillMaxWidth()
-                    .height(AltoBarra - 1.dp)
-                    .padding(horizontal = 8.dp)
-                    .selectableGroup(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                izquierda.forEach { destino ->
-                    ItemBarra(destino, destino.ruta == seleccionada, { onSeleccionar(destino) }, Modifier.weight(1f))
-                }
-                BotonCrear(
-                    abierto = menuAbierto,
-                    onClick = onAlternarMenu,
-                    modifier = Modifier.padding(horizontal = 8.dp)
+    val estado = remember { EstadoBarra(seleccionada) }
+    LaunchedEffect(seleccionada) { estado.mover(seleccionada) }
+    val sistema = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .height(AltoSobreCuerpo + AltoCuerpo + sistema)
+            .background(Brush.verticalGradient(0f to t.fondo.copy(alpha = 0f), 0.46f to t.fondo))
+    ) {
+        val paso = (maxWidth - MargenLateral * 2) / destinos.size
+        FormaBarra(estado, destinos.size, t, Modifier.matchParentSize())
+        Row(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = AltoSobreCuerpo)
+                .fillMaxWidth()
+                .height(AltoCuerpo)
+                // Un toque entre dos secciones no debe llegar a la lista que queda detrás.
+                .pointerInput(Unit) { detectTapGestures { } }
+                .padding(horizontal = MargenLateral)
+                .selectableGroup()
+        ) {
+            destinos.forEachIndexed { i, destino ->
+                ItemBarra(
+                    destino, i == seleccionada, i, estado, onClick = { onSeleccionar(destino) }, Modifier.weight(1f)
                 )
-                derecha.forEach { destino ->
-                    ItemBarra(destino, destino.ruta == seleccionada, { onSeleccionar(destino) }, Modifier.weight(1f))
-                }
             }
         }
+        Box(
+            Modifier
+                .offset {
+                    val centro = MargenLateral.toPx() + paso.toPx() * (estado.posicion.value + 0.5f)
+                    IntOffset(
+                        (centro - TamanoCirculo.toPx() / 2).roundToInt(),
+                        (AltoSobreCuerpo - AsomaCirculo).roundToPx()
+                    )
+                }
+                .size(TamanoCirculo),
+            contentAlignment = Alignment.Center
+        ) {
+            IconoCirculo(destinos[estado.anterior].icono) { 1f - estado.avance * 1.6f }
+            IconoCirculo(destinos[estado.destino].icono) { estado.avance * 1.6f - 0.6f }
+        }
     }
+}
+
+@Composable
+private fun IconoCirculo(icono: ImageVector, alfa: () -> Float) {
+    Icon(
+        icono,
+        contentDescription = null,
+        tint = LocalTokens.current.acento,
+        modifier = Modifier
+            .size(24.dp)
+            .graphicsLayer { alpha = alfa().coerceIn(0f, 1f) }
+    )
+}
+
+@Composable
+private fun FormaBarra(estado: EstadoBarra, secciones: Int, t: TokensColor, modifier: Modifier) {
+    val trazo = remember { Path() }
+    val pincel = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
+    Canvas(modifier) {
+        val margen = MargenLateral.toPx()
+        val paso = (size.width - margen * 2) / secciones
+        val x = margen + paso * (estado.posicion.value + 0.5f)
+        // En pantallas angostas la muesca llega casi al borde: la esquina se achica para no cruzarla.
+        val esquina = min(18.dp.toPx(), margen + paso / 2 - 44.3.dp.toPx()).coerceAtLeast(0f)
+        trazo.barraConMuesca(this, x, esquina)
+        val centro = Offset(x, (AltoSobreCuerpo - AsomaCirculo + TamanoCirculo / 2).toPx())
+        val radio = TamanoCirculo.toPx() / 2
+        val borde = Stroke(1.dp.toPx())
+        val lienzo = drawContext.canvas.nativeCanvas
+
+        pincel.color = t.superficieElevada.toArgb()
+        pincel.setShadowLayer(12.dp.toPx(), 0f, -4.dp.toPx(), t.sombra.toArgb())
+        lienzo.drawPath(trazo.asAndroidPath(), pincel)
+        drawPath(trazo, t.bordePlano, style = borde)
+        pincel.setShadowLayer(14.dp.toPx(), 0f, 4.dp.toPx(), t.sombra.toArgb())
+        lienzo.drawCircle(centro.x, centro.y, radio, pincel)
+        drawCircle(t.bordePlano, radio, centro, style = borde)
+    }
+}
+
+/** La muesca es un arco de 35 alrededor del círculo, unido al borde por dos curvas de 10. */
+private fun Path.barraConMuesca(densidad: DrawScope, x: Float, esquina: Float) = with(densidad) {
+    fun d(valor: Float) = valor.dp.toPx()
+    fun circulo(cx: Float, cy: Float, radio: Float) = Rect(Offset(cx, cy), radio)
+    val arriba = AltoSobreCuerpo.toPx()
+    val bajoBorde = d(1f) // El borde de abajo y los lados quedan fuera de la pantalla.
+    reset()
+    moveTo(-bajoBorde, size.height + bajoBorde)
+    lineTo(-bajoBorde, arriba + esquina)
+    if (esquina > 0f) arcTo(circulo(esquina - bajoBorde, arriba + esquina, esquina), 180f, 90f, false)
+    arcTo(circulo(x - d(44.3f), arriba + d(10f), d(10f)), -90f, 79.7f, false)
+    arcTo(circulo(x, arriba + d(2f), d(35f)), 169.8f, -159.6f, false)
+    arcTo(circulo(x + d(44.3f), arriba + d(10f), d(10f)), 190.3f, 79.7f, false)
+    val derecha = size.width + bajoBorde
+    if (esquina > 0f) arcTo(circulo(derecha - esquina, arriba + esquina, esquina), 270f, 90f, false)
+    lineTo(derecha, size.height + bajoBorde)
+    close()
 }
 
 @Composable
 private fun ItemBarra(
     destino: DestinoBarra,
     seleccionado: Boolean,
+    indice: Int,
+    estado: EstadoBarra,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val t = LocalTokens.current
-    val color by animateColorAsState(if (seleccionado) t.acento else t.textoSecundario, label = "seleccion")
-    Column(
-        modifier = modifier
-            .height(AltoBarra)
+    val color by animateColorAsState(
+        if (seleccionado) t.acento else t.textoSecundario, tween(DURACION_NOMBRE_MS), label = "nombre"
+    )
+    val escala by animateFloatAsState(if (seleccionado) 13f / 12f else 1f, tween(DURACION_NOMBRE_MS), label = "tamaño")
+    Box(
+        modifier
+            .fillMaxHeight()
             .selectable(
                 selected = seleccionado,
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = false, radius = 32.dp),
+                indication = ripple(bounded = false, radius = 36.dp),
                 role = Role.Tab,
                 onClick = onClick
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
+            )
     ) {
-        Icon(destino.icono, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+        // El ancho de la sección es el paso entre una y otra: así se sabe qué tan cerca pasa el círculo.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    val distancia = abs(indice - estado.posicion.value) * size.width
+                    val visible = ((distancia - 34.dp.toPx()) / 34.dp.toPx()).coerceIn(0f, 1f)
+                    alpha = visible
+                    translationY = (1f - visible) * 8.dp.toPx()
+                }
+                .padding(top = 14.dp),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Icon(destino.icono, contentDescription = null, tint = t.textoSecundario, modifier = Modifier.size(24.dp))
+        }
         // Se encoge antes que cortarse: el nombre es lo que explica el ícono.
         BasicText(
             destino.etiqueta,
-            style = EstilosTexto.detalle.copy(color = color),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp)
-        )
-    }
-}
-
-/** Círculo de acento; el + gira hasta convertirse en una × al abrir el menú. */
-@Composable
-private fun BotonCrear(abierto: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val t = LocalTokens.current
-    val interaccion = remember { MutableInteractionSource() }
-    val presionado by interaccion.collectIsPressedAsState()
-    val escala by animateFloatAsState(
-        if (presionado) 0.9f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "presion"
-    )
-    val giro by animateFloatAsState(
-        if (abierto) 135f else 0f,
-        spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
-        label = "giro"
-    )
-    Box(
-        modifier = modifier
-            .size(TamanoBotonCrear)
-            .graphicsLayer {
-                scaleX = escala
-                scaleY = escala
-            }
-            .clip(CircleShape)
-            .background(t.acento)
-            .clickable(
-                interactionSource = interaccion,
-                indication = ripple(color = t.sobreAcento),
-                role = Role.Button,
-                onClick = onClick
+            style = EstilosTexto.detalle.copy(
+                color = color,
+                fontWeight = if (seleccionado) FontWeight.SemiBold else FontWeight.Medium,
+                textAlign = TextAlign.Center
             ),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            Icons.Outlined.Add,
-            contentDescription = if (abierto) "Cerrar menú" else "Crear",
-            tint = t.sobreAcento,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp),
             modifier = Modifier
-                .size(28.dp)
-                .graphicsLayer { rotationZ = giro }
+                .padding(top = 41.dp)
+                .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = escala
+                    scaleY = escala
+                }
         )
     }
 }
-
-/** Las opciones suben en cascada desde el botón, empezando por la más cercana. */
-@Composable
-private fun MenuCrear(abierto: Boolean, acciones: List<AccionCrear>, onElegir: (AccionCrear) -> Unit) {
-    // Todas las opciones con el mismo ancho, para que la columna se lea como un solo bloque.
-    Column(
-        modifier = Modifier.width(AnchoMenu),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        acciones.forEachIndexed { i, accion ->
-            val retraso = (acciones.lastIndex - i) * ESCALONADO_MS
-            AnimatedVisibility(
-                visible = abierto,
-                enter = fadeIn(tween(200, retraso)) +
-                    scaleIn(tween(280, retraso, FastOutSlowInEasing), initialScale = 0.8f) +
-                    slideInVertically(tween(280, retraso, FastOutSlowInEasing)) { it },
-                exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.9f)
-            ) {
-                OpcionMenu(accion, onClick = { onElegir(accion) })
-            }
-        }
-    }
-}
-
-@Composable
-private fun OpcionMenu(accion: AccionCrear, onClick: () -> Unit) {
-    val t = LocalTokens.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .materialVidrio(FormaPildora)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Icon(accion.icono, contentDescription = null, tint = t.acento, modifier = Modifier.size(20.dp))
-        Text(accion.etiqueta, style = EstilosTexto.cuerpo, color = t.textoPrincipal)
-    }
-}
-
-/** Oscurece la pantalla detrás del menú; tocarlo lo cierra. */
-@Composable
-fun VeloMenu(visible: Boolean, onCerrar: () -> Unit) {
-    val t = LocalTokens.current
-    AnimatedVisibility(visible = visible, enter = fadeIn(tween(220)), exit = fadeOut(tween(180))) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = t.velo))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClickLabel = "Cerrar menú",
-                    onClick = onCerrar
-                )
-        )
-    }
-}
-
-// ---------- Previews ----------
-
-private val izquierdaEjemplo = listOf(
-    DestinoBarra("inicio", "Inicio", Icons.Outlined.Home),
-    DestinoBarra("mes", "Mes", Icons.Outlined.BarChart)
-)
-private val derechaEjemplo = listOf(
-    DestinoBarra("metas", "Metas", Icons.Outlined.Savings),
-    DestinoBarra("deudas", "Deudas", Icons.Outlined.CreditCard)
-)
 
 @PreviewLightDark
 @Composable
 private fun PreviewBarraNavegacion() = VistaPrevia {
-    BarraNavegacion(izquierdaEjemplo, derechaEjemplo, "inicio", {}, false, {}, emptyList())
-}
-
-@PreviewLightDark
-@Composable
-private fun PreviewBarraConMenu() = VistaPrevia {
-    BarraNavegacion(
-        izquierdaEjemplo, derechaEjemplo, "mes", {}, true, {},
-        listOf(
-            AccionCrear("Nueva meta", Icons.Outlined.Savings) {},
-            AccionCrear("Nuevo gasto o ingreso", Icons.Outlined.Payments) {}
-        )
+    val destinos = listOf(
+        DestinoBarra("inicio", "Inicio", Icons.Outlined.Home),
+        DestinoBarra("mes", "Resumen", Icons.Outlined.BarChart),
+        DestinoBarra("metas", "Metas", Icons.Outlined.Savings),
+        DestinoBarra("deudas", "Deudas", Icons.Outlined.CreditCard)
     )
+    destinos.indices.forEach { BarraNavegacion(destinos, it, {}) }
 }

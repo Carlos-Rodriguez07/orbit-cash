@@ -22,3 +22,9 @@ fun vencimientosEn(periodo: Periodo, frecuencia: Frecuencia, dia: Int): List<Loc
         .filter { periodo.contiene(it) }
         .toList()
 }
+
+/** La próxima vez que toca el [dia] del mes, contando desde [desde] inclusive. */
+fun proximaFecha(dia: Int, desde: LocalDate): LocalDate {
+    val esteMes = YearMonth.from(desde).dia(dia)
+    return if (esteMes.isBefore(desde)) YearMonth.from(desde).plusMonths(1).dia(dia) else esteMes
+}

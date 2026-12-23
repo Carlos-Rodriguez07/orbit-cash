@@ -22,7 +22,7 @@ private fun esquemaDe(t: TokensColor): ColorScheme {
         onSurfaceVariant = t.textoSecundario,
         surfaceContainerHigh = t.superficiePlana,
         surfaceContainerHighest = t.superficiePlana,
-        error = t.gasto
+        error = t.alerta
     )
 }
 

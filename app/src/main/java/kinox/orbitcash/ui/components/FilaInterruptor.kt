@@ -36,7 +36,7 @@ fun FilaInterruptor(titulo: String, detalle: String, activo: Boolean, onCambio: 
             Switch(
                 checked = activo,
                 onCheckedChange = null,
-                colors = SwitchDefaults.colors(checkedTrackColor = t.acento, checkedThumbColor = t.sobreAcento)
+                colors = SwitchDefaults.colors(checkedTrackColor = t.acentoRelleno, checkedThumbColor = t.sobreAcento)
             )
         }
     }

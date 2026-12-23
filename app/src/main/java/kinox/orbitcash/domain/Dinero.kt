@@ -14,6 +14,9 @@ object Dinero {
         return signo + "$" + String.format(Locale.US, "%,.2f", valor)
     }
 
+    /** Sin los centavos cuando son cero, para frases cortas: 3500 -> "$35" */
+    fun formatearCorto(centavos: Long): String = formatear(centavos).removeSuffix(".00")
+
     /** Texto para precargar un campo editable: 125050 -> "1250.50" */
     fun aTextoEditable(centavos: Long): String =
         BigDecimal.valueOf(centavos).movePointLeft(2).toPlainString()

@@ -1,75 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  OrbitCash · primer plano del ícono adaptativo (Concepto C: monograma O).
-  El diseño original mide 100x100; el grupo lo escala al 70% y lo centra en 108x108
-  para que todo quede dentro de la zona segura (círculo de 66dp).
--->
+<!-- OrbitCash · planeta con su anillo y un satélite, dentro de la zona segura del ícono (círculo de 66dp) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <group
-        android:pivotX="50"
-        android:pivotY="50"
-        android:scaleX="0.7"
-        android:scaleY="0.7"
-        android:translateX="4"
-        android:translateY="4">
-
-        <!-- Órbita fina -->
-        <path
-            android:pathData="M8,50a42,42 0,1 0,84 0a42,42 0,1 0,-84 0"
-            android:strokeColor="#38FFFFFF"
-            android:strokeWidth="1.2" />
-
-        <!-- Mitad izquierda de la O (1.ª quincena) -->
-        <path
-            android:pathData="M47.56,77.89A28,28 0,0 1,47.56 22.11"
-            android:strokeWidth="12">
-            <aapt:attr name="android:strokeColor">
-                <gradient
-                    android:type="linear"
-                    android:startX="50"
-                    android:startY="22"
-                    android:endX="50"
-                    android:endY="78"
-                    android:startColor="#F5D3A2"
-                    android:endColor="#FA7877" />
-            </aapt:attr>
-        </path>
-
-        <!-- Mitad derecha de la O (2.ª quincena) -->
-        <path
-            android:pathData="M52.44,22.11A28,28 0,0 1,52.44 77.89"
-            android:strokeWidth="12">
-            <aapt:attr name="android:strokeColor">
-                <gradient
-                    android:type="linear"
-                    android:startX="50"
-                    android:startY="22"
-                    android:endX="50"
-                    android:endY="78"
-                    android:startColor="#A0BEA6"
-                    android:endColor="#70C1A4" />
-            </aapt:attr>
-        </path>
-
-        <!-- Reflejo especular -->
-        <path
-            android:pathData="M23.15,34.5A31,31 0,0 1,34.5 23.15"
-            android:strokeColor="#BFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="1.4" />
-
+    <group android:scaleX="0.0735" android:scaleY="0.0735" android:translateX="17.140" android:translateY="17.140">
         <!-- Planeta -->
-        <path
-            android:fillColor="#70C1A4"
-            android:pathData="M77.37,23a4.8,4.8 0,1 0,9.6 0a4.8,4.8 0,1 0,-9.6 0" />
-        <path
-            android:fillColor="#D9FFFFFF"
-            android:pathData="M79.1,21.5a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0" />
+        <path android:pathData="M273 626A266 266 0 0 1 507 235A266 266 0 0 1 746 394L678 443A180 180 0 0 0 507 321A180 180 0 0 0 353 599Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="230" android:endX="0" android:endY="770"
+                    android:startColor="#1A2206" android:endColor="#0A0B08" />
+            </aapt:attr>
+        </path>
+        <!-- Planeta: parte de abajo -->
+        <path android:pathData="M397 742A266 266 0 0 0 766 562Q588 676 397 742Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="230" android:endX="0" android:endY="770"
+                    android:startColor="#1A2206" android:endColor="#0A0B08" />
+            </aapt:attr>
+        </path>
+        <!-- Anillo -->
+        <path android:pathData="M212 527C150 570 95 625 95 675C95 722 140 747 205 747C330 747 530 668 690 565C790 502 868 440 907 380L848 344C800 408 700 474 570 542C410 626 270 680 155 672C160 645 185 612 222 582Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="230" android:endX="0" android:endY="770"
+                    android:startColor="#1A2206" android:endColor="#0A0B08" />
+            </aapt:attr>
+        </path>
+        <!-- Satélite -->
+        <path android:pathData="M742,284a53,53 0,1 0,106 0a53,53 0,1 0,-106 0Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="230" android:endX="0" android:endY="770"
+                    android:startColor="#1A2206" android:endColor="#0A0B08" />
+            </aapt:attr>
+        </path>
     </group>
 </vector>

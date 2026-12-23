@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Primer cuadro de la entrada: el planeta solo, del mismo tamaño y en el mismo lugar que en Entrada.kt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <!-- Radio 266 y grosor 86 del logo, a 0.2dp por unidad. -->
+    <path
+        android:pathData="M99.4,144a44.6,44.6 0,1 0,89.2 0a44.6,44.6 0,1 0,-89.2 0z"
+        android:strokeWidth="17.2"
+        android:strokeColor="#FFB8FF2E" />
+</vector>

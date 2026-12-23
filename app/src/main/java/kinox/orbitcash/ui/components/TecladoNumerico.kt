@@ -1,6 +1,7 @@
 package kinox.orbitcash.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,8 +22,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kinox.orbitcash.domain.TecladoMonto
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.LocalTokens
@@ -53,7 +56,7 @@ fun TecladoNumerico(onTecla: (Char) -> Unit, onBorrar: () -> Unit, modifier: Mod
 @Composable
 private fun RowScope.TeclaTexto(tecla: Char, onTecla: (Char) -> Unit) {
     Tecla(onClick = { onTecla(tecla) }) {
-        Text(tecla.toString(), style = EstilosTexto.montoFormulario, color = LocalTokens.current.textoPrincipal)
+        Text(tecla.toString(), style = EstilosTexto.cuerpo.copy(fontSize = 24.sp, fontWeight = FontWeight.SemiBold), color = LocalTokens.current.textoPrincipal)
     }
 }
 
@@ -63,9 +66,10 @@ private fun RowScope.Tecla(onClick: () -> Unit, contenido: @Composable () -> Uni
     Box(
         Modifier
             .weight(1f)
-            .height(56.dp)
+            .height(52.dp)
             .clip(FormaTecla)
             .background(LocalTokens.current.superficiePlana)
+            .border(1.dp, LocalTokens.current.bordePlano, FormaTecla)
             .clickable(role = Role.Button) {
                 vibracion.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                 onClick()

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.time.LocalDate
 import kinox.orbitcash.GastosApp
 import kinox.orbitcash.avisos.AvisosDePago
 import kinox.orbitcash.data.GastosRepository
@@ -30,7 +31,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /** Mensaje cuando una acción no se pudo hacer. */
 data class Aviso(val titulo: String, val mensaje: String)
@@ -53,6 +53,9 @@ data class InicioUiState(
 
     /** Lo que de verdad se puede gastar: ingresos menos gastos y menos lo que falta por pagar. */
     val teQuedanCentavos: Long get() = resumen.balanceCentavos - pendienteCentavos
+
+    /** Nada registrado ni por pagar: se muestran los primeros pasos. */
+    val estaVacio: Boolean get() = !cargando && pagos.isEmpty() && movimientos.isEmpty()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -156,11 +159,11 @@ class InicioViewModel(
     private var cierreBorrado: Job? = null
 
     /** Borra al instante y permite deshacerlo durante [milisParaDeshacer]. */
-    fun eliminar(item: MovimientoConCategoria, milisParaDeshacer: Long) {
+    fun eliminar(movimiento: Movimiento, milisParaDeshacer: Long) {
         viewModelScope.launch {
-            if (repo.eliminarMovimiento(item.movimiento)) {
+            if (repo.eliminarMovimiento(movimiento)) {
                 cierreBorrado?.cancel()
-                _borrado.value = item.movimiento
+                _borrado.value = movimiento
                 cierreBorrado = launch {
                     delay(milisParaDeshacer)
                     _borrado.value = null
@@ -173,6 +176,10 @@ class InicioViewModel(
                 )
             }
         }
+    }
+
+    fun eliminar(id: Long, milisParaDeshacer: Long) {
+        viewModelScope.launch { repo.obtenerMovimiento(id)?.let { eliminar(it, milisParaDeshacer) } }
     }
 
     fun deshacerBorrado() {

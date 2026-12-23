@@ -34,13 +34,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kinox.orbitcash.domain.Dinero
 import kinox.orbitcash.domain.PagoPendiente
 import kinox.orbitcash.domain.Urgencia
@@ -49,15 +52,14 @@ import kinox.orbitcash.domain.urgencia
 import kinox.orbitcash.ui.components.LocalCifrasOcultas
 import kinox.orbitcash.ui.components.MargenPantalla
 import kinox.orbitcash.ui.components.TextoDetalle
+import kinox.orbitcash.ui.components.conConteo
+import kinox.orbitcash.ui.components.hastaElBorde
 import kinox.orbitcash.ui.components.ocultarCifras
 import kinox.orbitcash.ui.components.visualDeCategoria
 import kinox.orbitcash.ui.theme.ColoresTarjeta
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.LocalTokens
-import kinox.orbitcash.ui.theme.TarjetasPago
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kinox.orbitcash.ui.theme.Degradados
 
 private val formatoDia = DateTimeFormatter.ofPattern("EEE d", Locale("es"))
 private val formatoDisponible = DateTimeFormatter.ofPattern("d MMM", Locale("es"))
@@ -87,22 +89,15 @@ internal fun TarjetasDePago(
     }
 }
 
-private fun Modifier.hastaElBorde(margen: Dp) = layout { medible, limites ->
-    val ancho = limites.maxWidth + margen.roundToPx() * 2
-    val puesto = medible.measure(limites.copy(minWidth = ancho, maxWidth = ancho))
-    layout(limites.maxWidth, puesto.height) { puesto.place(-margen.roundToPx(), 0) }
-}
-
 @Composable
 private fun TarjetaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: () -> Unit) {
     val t = LocalTokens.current
     val hoy = LocalDate.now()
     val urgencia = pago.urgencia(hoy)
-    val colores = when (urgencia) {
-        Urgencia.VENCIDO -> TarjetasPago.Vencido
-        Urgencia.PRONTO -> TarjetasPago.Pronto
-        Urgencia.CON_TIEMPO -> TarjetasPago.ConTiempo
-        Urgencia.PAGADO -> ColoresTarjeta(t.superficiePlana, t.superficiePlana, t.textoPrincipal)
+    val colores = if (pago.pagado) {
+        ColoresTarjeta(t.superficiePlana, t.superficiePlana, t.textoPrincipal)
+    } else {
+        Degradados.PorPagar
     }
     val arriba by animateColorAsState(colores.arriba, label = "arriba")
     val abajo by animateColorAsState(colores.abajo, label = "abajo")
@@ -115,7 +110,7 @@ private fun TarjetaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: 
             .width(AnchoTarjeta)
             .clip(FormaTarjetaPago)
             .background(Brush.linearGradient(listOf(arriba, abajo)))
-            .then(if (pago.pagado) Modifier.border(1.dp, t.bordePlano, FormaTarjetaPago) else Modifier)
+            .then(if (pago.pagado) Modifier.border(1.dp, t.bordeFuerte, FormaTarjetaPago) else Modifier)
             .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 14.dp)
     ) {
         Row(
@@ -143,9 +138,15 @@ private fun TarjetaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: 
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(pago.nombre, style = EstilosTexto.detalle, color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            pago.nombre, style = EstilosTexto.detalle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+            color = if (pago.pagado) t.textoSecundario else texto, maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        var medido by remember { mutableStateOf<TextLayoutResult?>(null) }
         BasicText(
             Dinero.formatear(pago.montoCentavos).let { if (LocalCifrasOcultas.current) ocultarCifras(it) else it },
+            modifier = Modifier.conConteo(texto, { medido }),
+            onTextLayout = { medido = it },
             style = EstilosTexto.montoFila.copy(color = texto),
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 21.sp)
@@ -159,7 +160,9 @@ private fun TarjetaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: 
                 pago.vence == hoy -> "Vence hoy"
                 else -> "Vence ${pago.vence.format(formatoDia)}"
             },
-            color = if (pago.pagado) t.ingreso else texto
+            color = if (pago.pagado) t.acento else texto,
+            // Todas las tarjetas son del mismo color: un pago atrasado se nota por la negrita.
+            peso = if (urgencia == Urgencia.VENCIDO) FontWeight.ExtraBold else null
         )
     }
 }

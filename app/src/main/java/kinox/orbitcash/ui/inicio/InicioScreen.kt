@@ -6,31 +6,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -38,15 +33,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.LocalDate
 import kinox.orbitcash.data.entity.Movimiento
 import kinox.orbitcash.data.entity.MovimientoConCategoria
 import kinox.orbitcash.data.entity.TipoMovimiento
@@ -56,28 +49,31 @@ import kinox.orbitcash.domain.OrigenPago
 import kinox.orbitcash.domain.PagoPendiente
 import kinox.orbitcash.domain.Pista
 import kinox.orbitcash.domain.ResumenPeriodo
+import kinox.orbitcash.domain.TipoPeriodo
 import kinox.orbitcash.domain.porDia
 import kinox.orbitcash.domain.tituloDelDia
 import kinox.orbitcash.ui.components.AvisoDeshacer
-import kinox.orbitcash.ui.components.ChipAccion
-import kinox.orbitcash.ui.components.DialogoVidrio
-import kinox.orbitcash.ui.components.EstadoVacio
+import kinox.orbitcash.ui.components.BotonPrincipal
+import kinox.orbitcash.ui.components.BotonTexto
+import kinox.orbitcash.ui.components.DialogoApp
+import kinox.orbitcash.ui.components.DivisorFila
 import kinox.orbitcash.ui.components.FilaDeslizable
+import kinox.orbitcash.ui.components.FilaEnlace
 import kinox.orbitcash.ui.components.FilaLista
-import kinox.orbitcash.ui.components.LocalCifrasOcultas
 import kinox.orbitcash.ui.components.PantallaApp
 import kinox.orbitcash.ui.components.RaizApp
+import kinox.orbitcash.ui.components.SelectorFechas
 import kinox.orbitcash.ui.components.SuperficiePlana
 import kinox.orbitcash.ui.components.TextoDetalle
+import kinox.orbitcash.ui.components.TextoDialogo
 import kinox.orbitcash.ui.components.TextoMonto
+import kinox.orbitcash.ui.components.VisualCategoria
 import kinox.orbitcash.ui.components.estaDesplazada
-import kinox.orbitcash.ui.components.ocultarCifras
 import kinox.orbitcash.ui.components.rellenoLista
 import kinox.orbitcash.ui.components.visualDeCategoria
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.GastosTheme
 import kinox.orbitcash.ui.theme.LocalTokens
-import java.time.LocalDate
 
 private val SeparacionBloques = 16.dp
 
@@ -87,7 +83,10 @@ private const val MILIS_PARA_DESHACER = 6_000L
 fun InicioScreen(
     onEditarMovimiento: (Long) -> Unit,
     onAbrirMas: () -> Unit,
-    onNuevoPagoFijo: () -> Unit,
+    acciones: AccionesInicio,
+    /** Lo pidió el formulario de edición; se borra aquí porque aquí sale "Deshacer". */
+    movimientoAEliminar: Long?,
+    onEliminacionAtendida: () -> Unit,
     vm: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
     val estado by vm.uiState.collectAsStateWithLifecycle()
@@ -98,6 +97,12 @@ fun InicioScreen(
     val milisParaDeshacer = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
         MILIS_PARA_DESHACER, containsText = true, containsControls = true
     ) ?: MILIS_PARA_DESHACER
+    LaunchedEffect(movimientoAEliminar) {
+        if (movimientoAEliminar != null) {
+            vm.eliminar(movimientoAEliminar, milisParaDeshacer)
+            onEliminacionAtendida()
+        }
+    }
     var aQuitar by remember { mutableStateOf<PagoPendiente?>(null) }
 
     ContenidoInicio(
@@ -109,10 +114,10 @@ fun InicioScreen(
         onDeshacerAdelanto = vm::deshacerAdelanto,
         onPagar = vm::pagar,
         onQuitarPago = { aQuitar = it },
-        onEliminar = { vm.eliminar(it, milisParaDeshacer) },
+        onEliminar = { vm.eliminar(it.movimiento, milisParaDeshacer) },
         onEditar = onEditarMovimiento,
         onAbrirMas = onAbrirMas,
-        onNuevoPagoFijo = onNuevoPagoFijo,
+        acciones = acciones,
         onAlternarCifras = vm::alternarCifras,
         pista = pista,
         onCerrarPista = vm::cerrarPista,
@@ -131,32 +136,31 @@ fun InicioScreen(
     )
 
     aQuitar?.let { pago ->
-        DialogoVidrio(
+        DialogoApp(
             titulo = "¿Quitar pago?",
             textoConfirmar = "Quitar pago",
             onConfirmar = { vm.quitarPago(pago); aQuitar = null },
             onCancelar = { aQuitar = null }
         ) {
-            Text(
+            TextoDialogo(
                 "Se elimina el gasto de ${Dinero.formatear(pago.montoCentavos)} de \"${pago.nombre}\" " +
                     if (pago.origen == OrigenPago.DEUDA) {
                         "y el saldo de la deuda vuelve a subir."
                     } else {
                         "y vuelve a quedar pendiente."
-                    },
-                style = EstilosTexto.cuerpo
+                    }
             )
         }
     }
 
     aviso?.let {
-        DialogoVidrio(
+        DialogoApp(
             titulo = it.titulo,
             textoConfirmar = "Entendido",
             onConfirmar = vm::cerrarAviso,
-            onCancelar = vm::cerrarAviso
+            onCancelar = null
         ) {
-            Text(it.mensaje, style = EstilosTexto.cuerpo)
+            TextoDialogo(it.mensaje)
         }
     }
 }
@@ -174,7 +178,7 @@ private fun ContenidoInicio(
     onEliminar: (MovimientoConCategoria) -> Unit,
     onEditar: (Long) -> Unit,
     onAbrirMas: () -> Unit,
-    onNuevoPagoFijo: () -> Unit,
+    acciones: AccionesInicio,
     onAlternarCifras: () -> Unit = {},
     pista: Pista? = null,
     onCerrarPista: (Pista) -> Unit = {},
@@ -185,7 +189,15 @@ private fun ContenidoInicio(
     PantallaApp(
         titulo = "Mis gastos",
         conVidrio = lista.estaDesplazada(),
-        enLugarDelTitulo = { SelectorPeriodo(estado, onAnterior, onSiguiente) },
+        enLugarDelTitulo = {
+            SelectorFechas(
+                estado.periodo.etiqueta(),
+                estado.rango,
+                estado.periodo.tipo.nombre.replaceFirstChar { it.uppercase() },
+                onAnterior,
+                onSiguiente
+            )
+        },
         accion = {
             IconButton(onClick = onAbrirMas) {
                 Icon(
@@ -203,22 +215,20 @@ private fun ContenidoInicio(
             contentPadding = rellenoLista(relleno),
             verticalArrangement = Arrangement.spacedBy(SeparacionBloques)
         ) {
-            item(key = "cabecera") {
-                CabeceraInicio(
-                    estado, relleno.calculateTopPadding(), onAlternarCifras, onPagar, onQuitarPago, onNuevoPagoFijo
-                )
+            item(key = "monto") { MontoPrincipal(estado, onAlternarCifras) }
+            item(key = "acciones") { FilaAcciones(acciones) }
+            if (estado.estaVacio && estado.esActual) {
+                item(key = "empezar") { PrimerosPasos(estado, acciones) }
+            } else if (!estado.cargando) {
+                item(key = "pagos") { SeccionPagos(estado, onPagar, onQuitarPago) }
             }
             if (estado.puedeIniciarHoy || estado.adelantoManual || !estado.esActual) {
                 item(key = "periodo") { AccionesPeriodo(estado, onHoy, onIniciarHoy, onDeshacerAdelanto) }
             }
-            item(key = "resumen") { TarjetaResumen(estado) }
             pista?.let { item(key = "pista") { TarjetaPista(it, onCerrar = { onCerrarPista(it) }) } }
-            if (dias.isEmpty() && !estado.cargando) {
-                item {
-                    EstadoVacio(
-                        Icons.AutoMirrored.Outlined.ReceiptLong,
-                        "Aún no hay actividad. Toca + para registrar un gasto."
-                    )
+            if (dias.isEmpty() && estado.pagos.isNotEmpty() && estado.esActual) {
+                item(key = "sin actividad") {
+                    TextoDetalle("Aún no hay movimientos. Toca Registrar para anotar un gasto o un ingreso.")
                 }
             }
             items(dias, key = { it.fecha.toEpochDay() }) { dia -> BloqueDia(dia, onEliminar, onEditar) }
@@ -226,25 +236,54 @@ private fun ContenidoInicio(
     }
 }
 
+/** Lo primero que hay que anotar para que el monto de arriba diga algo. */
 @Composable
-private fun RowScope.SelectorPeriodo(estado: InicioUiState, onAnterior: () -> Unit, onSiguiente: () -> Unit) {
+private fun PrimerosPasos(estado: InicioUiState, acciones: AccionesInicio) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Para empezar", style = EstilosTexto.tituloSeccion, color = LocalTokens.current.textoPrincipal)
+        SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
+            FilaEnlace(
+                VisualCategoria(Icons.Outlined.Payments), "Anota tu ingreso",
+                "Lo que recibes ${estado.periodo.tipo.este}", acciones.registrarIngreso
+            )
+            DivisorFila()
+            FilaEnlace(
+                VisualCategoria(Icons.Outlined.EventRepeat), "Agrega tus pagos fijos",
+                "Luz, internet, alquiler…", acciones.nuevoPagoFijo
+            )
+            DivisorFila()
+            FilaEnlace(
+                VisualCategoria(Icons.AutoMirrored.Outlined.ReceiptLong), "Registra tu primer gasto",
+                "Aparecerá aquí, ordenado por día", acciones.registrar
+            )
+        }
+    }
+}
+
+@Composable
+private fun SeccionPagos(
+    estado: InicioUiState,
+    onPagar: (PagoPendiente) -> Unit,
+    onQuitarPago: (PagoPendiente) -> Unit
+) {
     val t = LocalTokens.current
-    val nombre = estado.periodo.tipo.nombre.replaceFirstChar { it.uppercase() }
-    // Alinea la flecha con el margen: el botón mide 48dp y el ícono, 24dp.
-    IconButton(onClick = onAnterior, modifier = Modifier.offset(x = (-12).dp)) {
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "$nombre anterior", tint = t.textoPrincipal)
-    }
-    Column(Modifier.weight(1f).offset(x = (-8).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        BasicText(
-            estado.periodo.etiqueta(),
-            style = EstilosTexto.boton.copy(color = t.textoPrincipal),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp)
-        )
-        TextoDetalle(estado.rango, color = t.sobreLuz)
-    }
-    IconButton(onClick = onSiguiente, modifier = Modifier.offset(x = (-4).dp)) {
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "$nombre siguiente", tint = t.textoPrincipal)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Próximos pagos",
+                style = EstilosTexto.tituloSeccion,
+                color = t.textoPrincipal,
+                modifier = Modifier.weight(1f)
+            )
+            // Las tarjetas que no caben quedan fuera de la vista: el número avisa que hay más.
+            val porPagar = estado.pagos.count { !it.pagado }
+            if (porPagar > 0) TextoDetalle("$porPagar por pagar · ${Dinero.formatear(estado.pendienteCentavos)}")
+        }
+        if (estado.pagos.isEmpty()) {
+            TextoDetalle("Nada por pagar en ${estado.periodo.tipo.este}.")
+        } else {
+            TarjetasDePago(estado.pagos, onPagar, onQuitarPago)
+        }
     }
 }
 
@@ -256,54 +295,21 @@ private fun AccionesPeriodo(
     onIniciarHoy: () -> Unit,
     onDeshacerAdelanto: () -> Unit
 ) {
+    val t = LocalTokens.current
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (estado.puedeIniciarHoy) {
             // Cuando el pago llega antes (feriado, Semana Santa, adelanto de la empresa).
-            TextoDetalle("¿Ya te pagaron?")
-            ChipAccion("Iniciar ${estado.periodo.tipo.este} hoy", onIniciarHoy)
+            SuperficiePlana(Modifier.fillMaxWidth()) {
+                Text("¿Ya te pagaron?", style = EstilosTexto.tituloSeccion, color = t.textoPrincipal)
+                TextoDetalle("Empieza ${estado.periodo.tipo.este} hoy, sin esperar a la fecha.")
+                BotonPrincipal(
+                    "Iniciar ${estado.periodo.tipo.este} hoy", onIniciarHoy,
+                    Modifier.padding(top = 10.dp).fillMaxWidth(), compacto = true
+                )
+            }
         }
-        if (estado.adelantoManual) EnlaceAccion("Deshacer inicio adelantado", onDeshacerAdelanto)
-        if (!estado.esActual) EnlaceAccion("Ir a la actual", onHoy)
-    }
-}
-
-@Composable
-internal fun EnlaceAccion(texto: String, onClick: () -> Unit, color: Color = LocalTokens.current.acento) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(texto, style = EstilosTexto.detalle, color = color)
-    }
-}
-
-@Composable
-private fun TarjetaResumen(estado: InicioUiState) {
-    val t = LocalTokens.current
-    SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues(horizontal = 20.dp, vertical = 16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ColumnaDato("Ingresos", estado.resumen.ingresosCentavos, t.ingreso, Modifier.weight(1f))
-            ColumnaDato("Gastos", estado.resumen.gastosCentavos, t.gasto, Modifier.weight(1f))
-            ColumnaDato("Por pagar", estado.pendienteCentavos, t.pendiente, Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun ColumnaDato(etiqueta: String, centavos: Long, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        TextoDetalle(etiqueta)
-        // Se encoge para que los montos grandes quepan en una columna angosta.
-        BasicText(
-            text = Dinero.formatear(centavos).let { if (LocalCifrasOcultas.current) ocultarCifras(it) else it },
-            style = EstilosTexto.montoLista.copy(color = color),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp)
-        )
+        if (estado.adelantoManual) BotonTexto("Deshacer inicio adelantado", onDeshacerAdelanto)
+        if (!estado.esActual) BotonTexto("Ir ${if (estado.periodo.tipo is TipoPeriodo.Mensual) "al" else "a la"} actual", onHoy)
     }
 }
 
@@ -315,7 +321,7 @@ private fun TarjetaPista(pista: Pista, onCerrar: () -> Unit) {
             Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = t.acento, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f).padding(vertical = 12.dp)) { TextoDetalle(pista.texto, color = t.textoPrincipal) }
-            EnlaceAccion("Entendido", onCerrar)
+            BotonTexto("Entendido", onCerrar)
         }
     }
 }
@@ -372,14 +378,10 @@ private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
         // Un gasto sin descripción lleva el nombre de su categoría: no hace falta repetirlo.
         detalle = { if (origen != m.descripcion) TextoDetalle(origen) }
     ) {
-        // Lo gastado desde una meta ya se descontó al aportarlo: se muestra sin color de gasto.
+        // Lo gastado desde una meta ya se descontó al aportarlo: se muestra más claro.
         TextoMonto(
             (if (esIngreso) "+" else "-") + Dinero.formatear(m.montoCentavos),
-            color = when (m.tipo) {
-                TipoMovimiento.INGRESO -> t.ingreso
-                TipoMovimiento.GASTO -> t.gasto
-                TipoMovimiento.GASTO_META -> t.textoSecundario
-            }
+            color = if (m.tipo == TipoMovimiento.GASTO_META) t.textoSecundario else t.textoPrincipal
         )
     }
 }
@@ -419,7 +421,7 @@ private val estadoEjemplo = InicioUiState(
 private fun PreviewInicio() {
     GastosTheme {
         RaizApp {
-            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, AccionesInicio())
         }
     }
 }

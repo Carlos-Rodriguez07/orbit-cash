@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Un planeta y su órbita, en un solo color como pide la barra de estado. -->
+<!-- El planeta en un solo color, como pide la barra de estado. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:pathData="M12,3.5a8.5,8.5 0,1 0,8.5 8.5"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:strokeColor="#FFFFFFFF" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,8.5a3.5,3.5 0,1 0,0 7a3.5,3.5 0,1 0,0 -7z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M18,4a2,2 0,1 0,0 4a2,2 0,1 0,0 -4z" />
+    <group android:scaleX="0.027" android:scaleY="0.027" android:translateX="-1.540" android:translateY="-1.540">
+        <!-- Planeta -->
+        <path android:pathData="M273 626A266 266 0 0 1 507 235A266 266 0 0 1 746 394L678 443A180 180 0 0 0 507 321A180 180 0 0 0 353 599Z" android:fillColor="#FFFFFFFF" />
+        <!-- Planeta: parte de abajo -->
+        <path android:pathData="M397 742A266 266 0 0 0 766 562Q588 676 397 742Z" android:fillColor="#FFFFFFFF" />
+        <!-- Anillo -->
+        <path android:pathData="M212 527C150 570 95 625 95 675C95 722 140 747 205 747C330 747 530 668 690 565C790 502 868 440 907 380L848 344C800 408 700 474 570 542C410 626 270 680 155 672C160 645 185 612 222 582Z" android:fillColor="#FFFFFFFF" />
+        <!-- Satélite -->
+        <path android:pathData="M742,284a53,53 0,1 0,106 0a53,53 0,1 0,-106 0Z" android:fillColor="#FFFFFFFF" />
+    </group>
 </vector>

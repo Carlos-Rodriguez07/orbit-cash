@@ -5,46 +5,48 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kinox.orbitcash.R
 import kinox.orbitcash.domain.Dinero
 import kinox.orbitcash.ui.components.BotonPrincipal
+import kinox.orbitcash.ui.components.BotonTexto
 import kinox.orbitcash.ui.components.CampoMonto
 import kinox.orbitcash.ui.components.CampoTexto
-import kinox.orbitcash.ui.components.ChipSeleccion
 import kinox.orbitcash.ui.components.FilaInterruptor
+import kinox.orbitcash.ui.components.LogoOrbitCash
+import kinox.orbitcash.ui.components.Opciones
 import kinox.orbitcash.ui.components.RaizApp
-import kinox.orbitcash.ui.components.TextoDetalle
 import kinox.orbitcash.ui.components.rememberPedirPermisoAvisos
 import kinox.orbitcash.ui.mas.CamposPeriodo
 import kinox.orbitcash.ui.theme.EstilosTexto
@@ -69,12 +71,20 @@ fun BienvenidaScreen(
         transitionSpec = { fadeIn() togetherWith fadeOut() },
         label = "paso"
     ) { paso ->
+        // La portada no cuenta como paso.
+        val numero = estado.pasos.indexOf(paso)
+        val total = estado.pasos.size - 1
         when (paso) {
-            Paso.PORTADA -> PasoBienvenida("Empezar", onContinuar = vm::continuar, onSaltar = vm::terminar) { Portada() }
+            Paso.PORTADA -> PasoBienvenida(
+                "Empezar", onContinuar = vm::continuar, onSaltar = vm::terminar, centrado = true
+            ) { Portada() }
             Paso.PERIODO -> PasoBienvenida(
                 if (estado.repaso) "Listo" else "Continuar",
                 onContinuar = vm::continuar,
                 onSaltar = vm::saltarPeriodo,
+                onVolver = vm::retroceder,
+                numero = numero,
+                total = total,
                 continuarHabilitado = !estado.guardando && estado.periodo.tipo != null
             ) {
                 TituloPaso("Tus días de pago")
@@ -84,20 +94,26 @@ fun BienvenidaScreen(
                 "Continuar",
                 onContinuar = vm::continuar,
                 onSaltar = vm::saltarIngreso,
+                onVolver = vm::retroceder,
+                numero = numero,
+                total = total,
                 continuarHabilitado = Dinero.aCentavos(estado.ingreso) != null
             ) {
                 TituloPaso("¿Cuánto recibes normalmente?")
-                TextoDetalle("Se anota como tu ingreso de ${estado.periodo.tipo?.este ?: "este periodo"}. Lo puedes cambiar después.")
-                CampoMonto(estado.ingreso, vm::cambiarIngreso, "Ingreso")
+                Explicacion("Se anota como tu ingreso de ${estado.periodo.tipo?.este ?: "este periodo"}. Lo puedes cambiar después.")
+                CampoMonto(estado.ingreso, vm::cambiarIngreso, "Ingreso", Modifier.padding(top = 16.dp))
             }
             Paso.PAGO_FIJO -> PasoBienvenida(
                 "Terminar",
                 onContinuar = vm::continuar,
                 onSaltar = vm::saltarPagoFijo,
+                onVolver = vm::retroceder,
+                numero = numero,
+                total = total,
                 continuarHabilitado = !estado.guardando && estado.pagoFijo.esValido
             ) {
                 TituloPaso("Tu primer pago fijo")
-                TextoDetalle("Algo que pagas todos los meses. Si prefieres, sáltalo y agrégalo después.")
+                Explicacion("Algo que pagas todos los meses. Si prefieres, sáltalo y agrégalo después.")
                 CamposPagoFijo(estado.pagoFijo, vm::cambiarPagoFijo)
             }
         }
@@ -106,18 +122,13 @@ fun BienvenidaScreen(
 
 private val EjemplosDePago = listOf("Luz", "Agua", "Internet", "Alquiler")
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CamposPagoFijo(pago: PagoFijoInicial, onCambio: (PagoFijoInicial) -> Unit) {
     // Si no da permiso se deja apagado: un aviso que no llega es peor que ninguno.
     val pedirPermiso = rememberPedirPermisoAvisos { concedido -> onCambio(pago.copy(avisar = concedido)) }
     CampoTexto(pago.nombre, { onCambio(pago.copy(nombre = it)) }, "Nombre", placeholder = "Ej. Luz")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        EjemplosDePago.forEach { nombre ->
-            ChipSeleccion(pago.nombre == nombre, { onCambio(pago.copy(nombre = nombre)) }, nombre)
-        }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Opciones(EjemplosDePago, pago.nombre, { it }, { onCambio(pago.copy(nombre = it)) }, columnas = EjemplosDePago.size)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         CampoTexto(
             pago.monto, { onCambio(pago.copy(monto = it)) }, "Monto", Modifier.weight(1f),
             prefijo = "$", teclado = KeyboardType.Decimal
@@ -137,34 +148,68 @@ private fun TituloPaso(texto: String) {
     Text(texto, style = EstilosTexto.tituloPantalla, color = LocalTokens.current.textoPrincipal)
 }
 
-/** Un paso: "Saltar" arriba, el contenido en medio y el botón principal abajo. */
+@Composable
+private fun Explicacion(texto: String) {
+    Text(texto, style = EstilosTexto.etiqueta.copy(fontWeight = FontWeight.Normal), color = LocalTokens.current.sobreLuz)
+}
+
+/** Un paso: volver, avance y "Saltar" arriba; el contenido en medio y el botón principal abajo. */
 @Composable
 internal fun PasoBienvenida(
     textoContinuar: String,
     onContinuar: () -> Unit,
     onSaltar: () -> Unit,
+    onVolver: (() -> Unit)? = null,
+    numero: Int = 0,
+    total: Int = 0,
     continuarHabilitado: Boolean = true,
+    centrado: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit
 ) {
+    val t = LocalTokens.current
     Column(
         Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
     ) {
-        TextButton(onClick = onSaltar, modifier = Modifier.align(Alignment.End)) {
-            Text("Saltar", style = EstilosTexto.boton, color = LocalTokens.current.textoSecundario)
+        Box(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+            if (onVolver != null) {
+                IconButton(onVolver, Modifier.align(Alignment.CenterStart).offset(x = (-12).dp)) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Volver", tint = t.textoPrincipal)
+                }
+            }
+            if (total > 1) Avance(numero, total, Modifier.align(Alignment.Center))
+            BotonTexto("Saltar", onSaltar, Modifier.align(Alignment.CenterEnd).offset(x = 12.dp), color = t.sobreLuz)
         }
         Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp, if (centrado) Alignment.CenterVertically else Alignment.Top),
             content = contenido
         )
         BotonPrincipal(textoContinuar, onContinuar, Modifier.fillMaxWidth(), habilitado = continuarHabilitado)
+    }
+}
+
+/** "Paso 2 de 3" con una barrita por paso. */
+@Composable
+private fun Avance(numero: Int, total: Int, modifier: Modifier) {
+    val t = LocalTokens.current
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            "Paso $numero de $total",
+            style = EstilosTexto.detalle.copy(fontWeight = FontWeight.Medium),
+            color = t.sobreLuz
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(total) { i ->
+                Box(Modifier.size(28.dp, 4.dp).background(if (i < numero) t.avance else t.pista, CircleShape))
+            }
+        }
     }
 }
 
@@ -174,14 +219,11 @@ internal fun Portada() {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(top = 64.dp),
+            .padding(bottom = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, Modifier.logo())
-            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.logo())
-        }
+        LogoOrbitCash(Modifier.size(136.dp))
         Text("OrbitCash", style = EstilosTexto.montoHero, color = t.textoPrincipal)
         Text(
             "Gestiona tu órbita de gastos",
@@ -191,19 +233,17 @@ internal fun Portada() {
         )
         Text(
             "Mira cuánto te queda después de pagar lo que debes.",
-            style = EstilosTexto.cuerpo,
-            color = t.textoSecundario,
+            style = EstilosTexto.etiqueta.copy(fontWeight = FontWeight.Normal),
+            color = t.sobreLuz,
             textAlign = TextAlign.Center
         )
     }
 }
 
-private fun Modifier.logo() = size(144.dp).clip(CircleShape)
-
 @PreviewLightDark
 @Composable
 private fun PreviewPortada() {
     GastosTheme {
-        RaizApp { PasoBienvenida("Empezar", {}, {}) { Portada() } }
+        RaizApp { PasoBienvenida("Empezar", {}, {}, centrado = true) { Portada() } }
     }
 }

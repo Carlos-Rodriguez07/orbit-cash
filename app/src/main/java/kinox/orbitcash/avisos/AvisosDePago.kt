@@ -81,6 +81,6 @@ class AvisosDePago(private val context: Context) {
         const val CANAL = "pagos"
         const val ID = 1
         const val MILIS_CONFIRMACION = 6_000L
-        const val COLOR = 0xFF6366F1.toInt()
+        const val COLOR = 0xFF3F6B00.toInt()
     }
 }

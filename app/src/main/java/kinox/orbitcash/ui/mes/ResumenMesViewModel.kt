@@ -30,6 +30,8 @@ data class ResumenMesUiState(
     val mes: YearMonth = YearMonth.now(),
     val titulo: String = "",
     val rango: String = "",
+    /** En minúscula, para dentro de una frase. */
+    val nombreMes: String = "",
     val esMesActual: Boolean = true,
     val periodos: List<PeriodoDelMes> = emptyList(),
     val categorias: List<GastoPorCategoria> = emptyList(),
@@ -41,6 +43,7 @@ data class ResumenMesUiState(
 }
 
 private val formatoMes = DateTimeFormatter.ofPattern("MMMM yyyy", Locale("es"))
+private val formatoNombreMes = DateTimeFormatter.ofPattern("MMMM", Locale("es"))
 private val formatoMesCorto = DateTimeFormatter.ofPattern("MMM", Locale("es"))
 
 /** Ej.: "29 ene" (sin el punto que agregan algunos formatos en español). */
@@ -67,7 +70,12 @@ class ResumenMesViewModel(private val repo: GastosRepository) : ViewModel() {
                 ResumenMesUiState(
                     mes = mes,
                     titulo = mes.format(formatoMes).replaceFirstChar { it.uppercase() },
-                    rango = "${diaMes(desde)} – ${diaMes(hasta)}",
+                    rango = if (YearMonth.from(desde) == YearMonth.from(hasta)) {
+                        "${desde.dayOfMonth}–${diaMes(hasta)}"
+                    } else {
+                        "${diaMes(desde)} – ${diaMes(hasta)}"
+                    },
+                    nombreMes = mes.format(formatoNombreMes),
                     esMesActual = mes == actual,
                     periodos = periodos.zip(resumenes) { p, resumen -> PeriodoDelMes(p, cal.rango(p), resumen) },
                     categorias = categorias,

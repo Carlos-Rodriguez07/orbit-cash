@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.LocalTokens
 
-/** Aviso temporal con "Deshacer"; con [mensaje] null se oculta. Es plano porque la barra ya es vidrio. */
+/** Aviso temporal con "Deshacer"; con [mensaje] null se oculta. */
 @Composable
 fun AvisoDeshacer(mensaje: String?, onDeshacer: () -> Unit) {
     // Conserva el último texto para que no desaparezca durante la animación de salida.
@@ -42,7 +42,8 @@ fun AvisoDeshacer(mensaje: String?, onDeshacer: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-            relleno = PaddingValues(start = 20.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
+            relleno = PaddingValues(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            color = LocalTokens.current.superficieElevada
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -54,7 +55,7 @@ fun AvisoDeshacer(mensaje: String?, onDeshacer: () -> Unit) {
                         .semantics { liveRegion = LiveRegionMode.Polite }
                 )
                 Spacer(Modifier.width(12.dp))
-                ChipAccion("Deshacer", onDeshacer)
+                BotonTexto("Deshacer", onDeshacer)
             }
         }
     }

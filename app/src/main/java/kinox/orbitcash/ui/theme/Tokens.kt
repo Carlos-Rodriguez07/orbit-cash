@@ -9,104 +9,128 @@ import androidx.compose.ui.graphics.Color
 data class TokensColor(
     val esOscuro: Boolean,
     val fondo: Color,
-    val resplandor1: Color,
-    val resplandor2: Color,
     val superficiePlana: Color,
+    /** Lo que queda por encima del contenido: la barra de secciones, los diálogos y los avisos. */
+    val superficieElevada: Color,
     val bordePlano: Color,
+    /** Borde de lo que se puede tocar o escribir: campos, diálogos y la barra. */
+    val bordeFuerte: Color,
+    /** Relleno de lo que va directo sobre la luz. */
+    val pastilla: Color,
+    /** Parte vacía de una barra de progreso. */
+    val pista: Color,
     val vidrioRelleno: Color,
-    val vidrioBordeArriba: Color,
-    val vidrioBordeAbajo: Color,
-    val vidrioBrillo: Color,
     val sombra: Color,
     val velo: Float,
     val textoPrincipal: Color,
     val textoSecundario: Color,
     val divisor: Color,
+    /** Lima para texto, íconos y bordes. En claro es verde bosque: el lima no se lee sobre blanco. */
     val acento: Color,
+    /** Lima de los rellenos: botones, día elegido, interruptores. */
+    val acentoRelleno: Color,
     val sobreAcento: Color,
-    val ingreso: Color,
-    val gasto: Color,
-    val pendiente: Color,
+    /** Fondo de una opción elegida. */
+    val seleccion: Color,
+    /** Pasos completados de la bienvenida. */
+    val avance: Color,
+    /** Barras de metas y categorías. */
+    val grafica: Color,
+    /** Solo para errores y borrar: los montos y los vencimientos van en color neutro. */
+    val alerta: Color,
+    val sobreAlerta: Color,
     val icono: Color,
-    /** Luz de la cabecera de Inicio, su reflejo en la esquina y el color que toma si no alcanza. */
+    /** Luz de arriba en todas las pantallas y el color que toma si el dinero no alcanza. */
     val luz: Color,
-    val luzReflejo: Color,
     val luzFalta: Color,
     val sobreLuz: Color
 )
 
-private fun blanco(alfa: Float) = Color.White.copy(alpha = alfa)
-private fun negro(alfa: Float) = Color.Black.copy(alpha = alfa)
+private val Lima = Color(0xFFB8FF2E)
+private val LimaClaro = Color(0xFFDCFF8A)
+private val LimaProfundo = Color(0xFF7ED600)
+private val OlivaNegro = Color(0xFF1A2206)
+private val Negro = Color(0xFF0A0B08)
 
 val TokensClaros = TokensColor(
     esOscuro = false,
-    fondo = Color(0xFFF7F4EE),
-    resplandor1 = Color(0xFFFE9F87).copy(alpha = 0.30f),
-    resplandor2 = Color(0xFF70C1A4).copy(alpha = 0.30f),
+    fondo = Color(0xFFF6F8EF),
     superficiePlana = Color.White,
-    bordePlano = negro(0.06f),
-    vidrioRelleno = blanco(0.60f),
-    vidrioBordeArriba = blanco(0.90f),
-    vidrioBordeAbajo = blanco(0.40f),
-    vidrioBrillo = blanco(0.10f),
-    sombra = Color(0xFF1E3029).copy(alpha = 0.10f),
-    velo = 0.40f,
-    textoPrincipal = Color(0xFF111816),
-    textoSecundario = Color(0xFF55605C),
-    divisor = negro(0.06f),
-    // Jade, salvia, coral y arena de la paleta, oscurecidos: tal cual no se leen sobre fondo claro.
-    acento = Color(0xFF1B6650),
-    sobreAcento = Color.White,
-    ingreso = Color(0xFF2B6B40),
-    gasto = Color(0xFFA83236),
-    pendiente = Color(0xFF7D4E10),
-    icono = Color(0xFF46524D),
-    luz = Color(0xFF8FD0B8),
-    luzReflejo = Color(0xFFFE9F87).copy(alpha = 0.50f),
-    luzFalta = Color(0xFFFDB3A6),
-    sobreLuz = Color(0xFF34463F)
+    superficieElevada = Color.White,
+    bordePlano = Color(0xFFDEE3D2),
+    bordeFuerte = Color(0xFFDEE3D2),
+    pastilla = Color.White,
+    pista = Color(0xFFDEE3D2),
+    vidrioRelleno = Color(0xFFF6F8EF).copy(alpha = 0.60f),
+    sombra = OlivaNegro.copy(alpha = 0.14f),
+    velo = 0.45f,
+    textoPrincipal = Negro,
+    textoSecundario = Color(0xFF565C4A),
+    divisor = Color(0xFFDEE3D2),
+    acento = Color(0xFF3F6B00),
+    acentoRelleno = Lima,
+    sobreAcento = Negro,
+    seleccion = Color(0xFFECFBCB),
+    avance = LimaProfundo,
+    grafica = Color(0xFF5B45B8),
+    alerta = Color(0xFFB3261E),
+    sobreAlerta = Color.White,
+    icono = Color(0xFF565C4A),
+    luz = LimaClaro.copy(alpha = 0.70f),
+    luzFalta = Color(0xFFFFD3CB).copy(alpha = 0.70f),
+    sobreLuz = Color(0xFF565C4A)
 )
 
 val TokensOscuros = TokensColor(
     esOscuro = true,
-    fondo = Color(0xFF0A100F),
-    resplandor1 = Color(0xFFFE9F87).copy(alpha = 0.12f),
-    resplandor2 = Color(0xFF70C1A4).copy(alpha = 0.13f),
-    superficiePlana = Color(0xFF141C1A),
-    bordePlano = blanco(0.06f),
-    vidrioRelleno = blanco(0.08f),
-    vidrioBordeArriba = blanco(0.22f),
-    vidrioBordeAbajo = blanco(0.06f),
-    vidrioBrillo = blanco(0.05f),
-    sombra = negro(0.40f),
-    velo = 0.60f,
-    textoPrincipal = blanco(0.95f),
-    textoSecundario = blanco(0.65f),
-    divisor = blanco(0.07f),
-    acento = Color(0xFF70C1A4),
-    // Texto oscuro: el blanco no se lee sobre este jade.
-    sobreAcento = Color(0xFF0A100F),
-    // Entre la salvia y el jade: la salvia sola se ve gris en un monto.
-    ingreso = Color(0xFF8FD6AC),
-    // Un poco más claro que el coral de la paleta (#FA7877), que sobre el vidrio no se lee bien.
-    gasto = Color(0xFFFF9190),
-    pendiente = Color(0xFFF5D3A2),
-    icono = Color(0xFFD5DEDA),
-    luz = Color(0xFF1F6E56),
-    luzReflejo = Color(0xFFFE9F87).copy(alpha = 0.22f),
-    luzFalta = Color(0xFF8A3534),
-    sobreLuz = Color(0xFFE6F4EE)
+    fondo = Negro,
+    superficiePlana = Color(0xFF14160F),
+    superficieElevada = Color(0xFF1E2118),
+    bordePlano = Color(0xFF2C3121),
+    bordeFuerte = Color(0xFF2C3121),
+    pastilla = Color(0xFF1E2118),
+    pista = Color(0xFF2C3121),
+    // Oscuro y no blanco: sobre la luz, un velo blanco le quita contraste al texto de la barra.
+    vidrioRelleno = Negro.copy(alpha = 0.45f),
+    sombra = Color.Black.copy(alpha = 0.40f),
+    velo = 0.62f,
+    textoPrincipal = Color.White,
+    textoSecundario = Color(0xFFB4B9A8),
+    divisor = Color(0xFF2C3121),
+    acento = Lima,
+    acentoRelleno = Lima,
+    sobreAcento = Negro,
+    seleccion = Color(0xFF222B10),
+    avance = Lima,
+    grafica = Color(0xFFB7A5FF),
+    alerta = Color(0xFFFF7A66),
+    sobreAlerta = Negro,
+    icono = Color(0xFFDEE3D2),
+    luz = OlivaNegro,
+    luzFalta = Color(0xFF3E1610),
+    sobreLuz = Color(0xFFB4B9A8)
 )
 
 val LocalTokens = staticCompositionLocalOf { TokensOscuros }
 
-/** Tarjeta de un pago: degradado de fondo y color del texto, que también es el fondo de su botón. */
+/** Fondo en degradado y el color de lo que va encima. */
 @Immutable
 data class ColoresTarjeta(val arriba: Color, val abajo: Color, val texto: Color)
 
-/** Iguales en ambos modos: son los colores de la paleta tal cual, con texto oscuro encima. */
-object TarjetasPago {
-    val ConTiempo = ColoresTarjeta(Color(0xFF8ACFB5), Color(0xFF62B296), Color(0xFF0B2A21))
-    val Pronto = ColoresTarjeta(Color(0xFFF8DEB8), Color(0xFFEFC38A), Color(0xFF3D270B))
-    val Vencido = ColoresTarjeta(Color(0xFFFE9F87), Color(0xFFFA7877), Color(0xFF3F0C0C))
+/** Iguales en ambos modos. */
+object Degradados {
+    /** Un pago por hacer, sin importar cuándo vence. */
+    val PorPagar = ColoresTarjeta(LimaClaro, Lima, OlivaNegro)
+
+    /** Lo que aparece al deslizar una fila para borrarla. */
+    val Borrar = ColoresTarjeta(Color(0xFFFF9D8D), Color(0xFFFF7A66), Color(0xFF3F0C0C))
+}
+
+/** Los colores del logo y de la entrada, que no cambian con el modo. */
+object ColoresMarca {
+    val lima = Lima
+    val limaClaro = LimaClaro
+    val limaProfundo = LimaProfundo
+    val olivaNegro = OlivaNegro
+    val negro = Negro
 }

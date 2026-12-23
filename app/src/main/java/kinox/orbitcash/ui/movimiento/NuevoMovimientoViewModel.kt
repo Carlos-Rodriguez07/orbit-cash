@@ -6,6 +6,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.time.LocalDate
 import kinox.orbitcash.GastosApp
 import kinox.orbitcash.Rutas
 import kinox.orbitcash.data.GastosRepository
@@ -14,6 +15,8 @@ import kinox.orbitcash.data.entity.Movimiento
 import kinox.orbitcash.data.entity.TipoMovimiento
 import kinox.orbitcash.domain.Dinero
 import kinox.orbitcash.domain.TecladoMonto
+import kinox.orbitcash.ui.components.Campo
+import kinox.orbitcash.ui.components.ErrorDeFormulario
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,7 +28,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 data class FormularioMovimiento(
     val tipo: TipoMovimiento = TipoMovimiento.GASTO,
@@ -35,7 +37,7 @@ data class FormularioMovimiento(
     val fecha: LocalDate = LocalDate.now(),
     val cargando: Boolean = false,
     val guardando: Boolean = false,
-    val error: String? = null,
+    val error: ErrorDeFormulario? = null,
     val guardado: Boolean = false
 )
 
@@ -43,12 +45,18 @@ data class FormularioMovimiento(
 @OptIn(ExperimentalCoroutinesApi::class)
 class NuevoMovimientoViewModel(
     private val repo: GastosRepository,
-    private val movimientoId: Long?
+    private val movimientoId: Long?,
+    empezarEnIngreso: Boolean = false
 ) : ViewModel() {
 
     val esEdicion: Boolean = movimientoId != null
 
-    private val _form = MutableStateFlow(FormularioMovimiento(cargando = esEdicion))
+    private val _form = MutableStateFlow(
+        FormularioMovimiento(
+            tipo = if (empezarEnIngreso) TipoMovimiento.INGRESO else TipoMovimiento.GASTO,
+            cargando = esEdicion
+        )
+    )
     val form: StateFlow<FormularioMovimiento> = _form.asStateFlow()
 
     // Se conserva para no perder los campos que el formulario no muestra (id y enlaces de pago).
@@ -60,7 +68,7 @@ class NuevoMovimientoViewModel(
                 val movimiento = repo.obtenerMovimiento(movimientoId)
                 original = movimiento
                 _form.value = if (movimiento == null) {
-                    FormularioMovimiento(error = "No se encontró este registro")
+                    FormularioMovimiento(error = ErrorDeFormulario("No se encontró este registro"))
                 } else {
                     FormularioMovimiento(
                         tipo = movimiento.tipo,
@@ -82,7 +90,7 @@ class NuevoMovimientoViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun cambiarTipo(tipo: TipoMovimiento) =
-        _form.update { if (it.tipo == tipo) it else it.copy(tipo = tipo, categoriaId = null) }
+        _form.update { if (it.tipo == tipo) it else it.copy(tipo = tipo, categoriaId = null, error = null) }
 
     fun presionarTecla(tecla: Char) =
         _form.update { it.copy(monto = TecladoMonto.agregar(it.monto, tecla), error = null) }
@@ -102,6 +110,9 @@ class NuevoMovimientoViewModel(
         }
     }
 
+    /** null si se está agregando o el registro ya no existe. */
+    val idParaEliminar: Long? get() = original?.id
+
     fun guardar() {
         val f = _form.value
         if (f.cargando || f.guardando) return
@@ -109,8 +120,8 @@ class NuevoMovimientoViewModel(
 
         val centavos = Dinero.aCentavos(f.monto)
         val error = when {
-            centavos == null -> "Escribe un monto válido mayor que 0"
-            f.categoriaId == null -> "Elige una categoría"
+            centavos == null -> ErrorDeFormulario("Escribe un monto mayor que 0", Campo.MONTO)
+            f.categoriaId == null -> ErrorDeFormulario("Elige una categoría", Campo.CATEGORIA)
             else -> null
         }
         if (error != null) {
@@ -150,8 +161,11 @@ class NuevoMovimientoViewModel(
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                val id = createSavedStateHandle().get<Long>(Rutas.ARG_ID)?.takeIf { it != Rutas.SIN_ID }
-                NuevoMovimientoViewModel((this[APPLICATION_KEY] as GastosApp).repositorio, id)
+                val argumentos = createSavedStateHandle()
+                val id = argumentos.get<Long>(Rutas.ARG_ID)?.takeIf { it != Rutas.SIN_ID }
+                NuevoMovimientoViewModel(
+                    (this[APPLICATION_KEY] as GastosApp).repositorio, id, argumentos[Rutas.ARG_INGRESO] ?: false
+                )
             }
         }
     }

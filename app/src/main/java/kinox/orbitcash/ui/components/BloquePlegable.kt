@@ -61,7 +61,7 @@ private fun PreviewBloquePlegable() = VistaPrevia {
     BloquePlegable("Ocultas (1)", visible = true, onAlternar = {}) {
         DivisorFila()
         FilaLista(visualDeCategoria("Servicios"), "Internet", detalle = { TextoDetalle("Oculta") }) {
-            ChipAccion("Reactivar", {})
+            BotonTexto("Reactivar", {})
         }
     }
 }

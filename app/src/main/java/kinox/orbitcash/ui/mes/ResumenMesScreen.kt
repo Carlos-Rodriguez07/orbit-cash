@@ -1,7 +1,6 @@
 package kinox.orbitcash.ui.mes
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,31 +10,27 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kinox.orbitcash.data.entity.GastoPorCategoria
@@ -43,18 +38,21 @@ import kinox.orbitcash.domain.Dinero
 import kinox.orbitcash.domain.Periodo
 import kinox.orbitcash.domain.ResumenPeriodo
 import kinox.orbitcash.ui.components.BarraProgreso
+import kinox.orbitcash.ui.components.BotonTexto
 import kinox.orbitcash.ui.components.DivisorFila
 import kinox.orbitcash.ui.components.EstadoVacio
 import kinox.orbitcash.ui.components.IconoCategoria
-import kinox.orbitcash.ui.components.MontoAnimado
+import kinox.orbitcash.ui.components.LocalCifrasOcultas
+import kinox.orbitcash.ui.components.MontoGrande
 import kinox.orbitcash.ui.components.PantallaApp
 import kinox.orbitcash.ui.components.RaizApp
+import kinox.orbitcash.ui.components.SelectorFechas
 import kinox.orbitcash.ui.components.SuperficiePlana
-import kinox.orbitcash.ui.components.SuperficieVidrio
 import kinox.orbitcash.ui.components.TextoDetalle
 import kinox.orbitcash.ui.components.TextoMonto
 import kinox.orbitcash.ui.components.VisualCategoria
 import kinox.orbitcash.ui.components.estaDesplazada
+import kinox.orbitcash.ui.components.ocultarCifras
 import kinox.orbitcash.ui.components.rellenoLista
 import kinox.orbitcash.ui.components.visualDeCategoria
 import kinox.orbitcash.ui.theme.EstilosTexto
@@ -63,9 +61,12 @@ import kinox.orbitcash.ui.theme.LocalTokens
 import kotlin.math.roundToInt
 
 @Composable
-fun ResumenMesScreen(vm: ResumenMesViewModel = viewModel(factory = ResumenMesViewModel.Factory)) {
+fun ResumenMesScreen(
+    onRegistrar: () -> Unit,
+    vm: ResumenMesViewModel = viewModel(factory = ResumenMesViewModel.Factory)
+) {
     val estado by vm.uiState.collectAsStateWithLifecycle()
-    ContenidoResumenMes(estado, vm::mesAnterior, vm::mesSiguiente, vm::irAlMesActual)
+    ContenidoResumenMes(estado, vm::mesAnterior, vm::mesSiguiente, vm::irAlMesActual, onRegistrar)
 }
 
 @Composable
@@ -73,89 +74,92 @@ private fun ContenidoResumenMes(
     estado: ResumenMesUiState,
     onAnterior: () -> Unit,
     onSiguiente: () -> Unit,
-    onActual: () -> Unit
+    onActual: () -> Unit,
+    onRegistrar: () -> Unit
 ) {
     val lista = rememberLazyListState()
-    PantallaApp(titulo = "Resumen del mes", conVidrio = lista.estaDesplazada()) { relleno ->
+    PantallaApp(
+        titulo = "Resumen",
+        conVidrio = lista.estaDesplazada(),
+        enLugarDelTitulo = { SelectorFechas(estado.titulo, estado.rango, "Mes", onAnterior, onSiguiente) }
+    ) { relleno ->
         LazyColumn(
             state = lista,
             modifier = Modifier.fillMaxSize(),
             contentPadding = rellenoLista(relleno),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item { SelectorMes(estado, onAnterior, onSiguiente, onActual) }
-            item { TarjetaMes(estado) }
-            item { TituloSeccion("Gastos por categoría") }
-            item { BloqueCategorias(estado) }
-            // Con un solo pago al mes repetiría lo de arriba.
-            if (estado.periodos.size > 1) {
-                item { TituloSeccion("Por quincena") }
-                item { BloquePeriodos(estado.periodos) }
+            item(key = "monto") {
+                MontoGrande(
+                    "Gastaste",
+                    estado.gastosCentavos,
+                    when {
+                        estado.ingresosCentavos == 0L -> "en ${estado.nombreMes}"
+                        estado.esMesActual -> "de ${Dinero.formatear(estado.ingresosCentavos)} que entraron este mes"
+                        else -> "de ${Dinero.formatear(estado.ingresosCentavos)} que entraron en ${estado.nombreMes}"
+                    }
+                )
             }
-        }
-    }
-}
-
-@Composable
-private fun SelectorMes(
-    estado: ResumenMesUiState,
-    onAnterior: () -> Unit,
-    onSiguiente: () -> Unit,
-    onActual: () -> Unit
-) {
-    val t = LocalTokens.current
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onAnterior) {
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Mes anterior", tint = t.textoPrincipal)
-        }
-        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(estado.titulo, style = EstilosTexto.cuerpo, color = t.textoPrincipal)
-            TextoDetalle(estado.rango)
+            if (estado.ingresosCentavos > 0 || estado.gastosCentavos > 0) {
+                item(key = "totales") { TarjetaTotales(estado) }
+            }
+            if (estado.categorias.isNotEmpty()) {
+                item(key = "titulo categorias") { TituloSeccion("Gastos por categoría") }
+                item(key = "categorias") { BloqueCategorias(estado) }
+            } else if (!estado.cargando) {
+                item(key = "vacio") {
+                    EstadoVacio(
+                        Icons.Outlined.BarChart,
+                        if (estado.esMesActual) "Sin gastos este mes" else "Sin gastos en ${estado.nombreMes}",
+                        "Cuando registres uno, aquí verás en qué se va tu dinero.",
+                        accion = "Registrar gasto".takeIf { estado.esMesActual },
+                        onAccion = onRegistrar
+                    )
+                }
+            }
+            // Con un solo pago al mes repetiría lo de arriba.
+            if (estado.periodos.size > 1 && estado.categorias.isNotEmpty()) {
+                item(key = "titulo periodos") { TituloSeccion("Por quincena") }
+                item(key = "periodos") { BloquePeriodos(estado.periodos) }
+            }
             if (!estado.esMesActual) {
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(percent = 50))
-                        .clickable(role = Role.Button, onClick = onActual)
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Ir al actual", style = EstilosTexto.detalle, color = t.acento)
+                item(key = "actual") {
+                    BotonTexto("Ir al mes actual", onActual, Modifier.fillMaxWidth())
                 }
             }
         }
-        IconButton(onClick = onSiguiente) {
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Mes siguiente", tint = t.textoPrincipal)
+    }
+}
+
+@Composable
+private fun TarjetaTotales(estado: ResumenMesUiState) {
+    SuperficiePlana(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Dato("Ingresos", estado.ingresosCentavos, Modifier.weight(1f))
+            Dato("Gastos", estado.gastosCentavos, Modifier.weight(1f))
+            Dato("Balance", estado.balanceCentavos, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun TarjetaMes(estado: ResumenMesUiState) {
-    val t = LocalTokens.current
-    SuperficieVidrio(Modifier.fillMaxWidth()) {
-        TextoDetalle("Gastos del mes")
-        MontoAnimado(Dinero.formatear(estado.gastosCentavos), t.textoPrincipal, EstilosTexto.montoHero)
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
-                TextoDetalle("Ingresos")
-                TextoMonto(Dinero.formatear(estado.ingresosCentavos), color = t.ingreso)
-            }
-            Column(Modifier.weight(1f)) {
-                TextoDetalle("Balance")
-                TextoMonto(
-                    Dinero.formatear(estado.balanceCentavos),
-                    color = if (estado.balanceCentavos < 0) t.gasto else t.textoPrincipal
-                )
-            }
-        }
+private fun Dato(etiqueta: String, centavos: Long, modifier: Modifier) {
+    val texto = Dinero.formatear(centavos)
+    Column(modifier) {
+        TextoDetalle(etiqueta)
+        // Se encoge para que los montos grandes quepan en una columna angosta.
+        BasicText(
+            if (LocalCifrasOcultas.current) ocultarCifras(texto) else texto,
+            style = EstilosTexto.montoLista.copy(color = LocalTokens.current.textoPrincipal),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp)
+        )
     }
 }
 
 @Composable
 private fun TituloSeccion(texto: String) {
-    Text(texto, style = EstilosTexto.tituloSeccion, color = LocalTokens.current.textoSecundario)
+    Text(texto, style = EstilosTexto.tituloSeccion, color = LocalTokens.current.textoPrincipal)
 }
 
 /**
@@ -164,10 +168,6 @@ private fun TituloSeccion(texto: String) {
  */
 @Composable
 private fun BloqueCategorias(estado: ResumenMesUiState) {
-    if (estado.categorias.isEmpty()) {
-        if (!estado.cargando) EstadoVacio(Icons.Outlined.BarChart, "Sin gastos este mes")
-        return
-    }
     val total = estado.categorias.sumOf { it.totalCentavos }.coerceAtLeast(1)
     val mayor = estado.categorias.maxOf { it.totalCentavos }.coerceAtLeast(1)
     SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
@@ -213,11 +213,10 @@ private fun FilaCategoria(categoria: GastoPorCategoria, total: Long, mayor: Long
                 // El largo se mide contra la categoría mayor para que las barras se comparen entre sí.
                 BarraProgreso(
                     fraccion = categoria.totalCentavos.toFloat() / mayor,
-                    color = t.acento,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(12.dp))
-                TextoDetalle("$porcentaje %")
+                Box(Modifier.widthIn(min = 36.dp), contentAlignment = Alignment.CenterEnd) { TextoDetalle("$porcentaje %") }
             }
         }
     }
@@ -255,8 +254,8 @@ private fun BloquePeriodos(periodos: List<PeriodoDelMes>) {
                     // Sin signo cuando es 0, para no mostrar "-$0.00".
                     val ingresos = q.resumen.ingresosCentavos
                     val gastos = q.resumen.gastosCentavos
-                    TextoMonto((if (ingresos > 0) "+" else "") + Dinero.formatear(ingresos), color = t.ingreso)
-                    TextoMonto((if (gastos > 0) "-" else "") + Dinero.formatear(gastos), color = t.gasto)
+                    TextoMonto((if (ingresos > 0) "+" else "") + Dinero.formatear(ingresos))
+                    TextoMonto((if (gastos > 0) "-" else "") + Dinero.formatear(gastos))
                 }
             }
         }
@@ -267,7 +266,8 @@ private fun BloquePeriodos(periodos: List<PeriodoDelMes>) {
 
 private val estadoEjemplo = ResumenMesUiState(
     titulo = "Noviembre 2026",
-    rango = "1 nov – 30 nov",
+    rango = "1–30 nov",
+    nombreMes = "noviembre",
     periodos = listOf(
         PeriodoDelMes(Periodo(2026, 11, 1), "1–12 nov", ResumenPeriodo(27_500, 18_000)),
         PeriodoDelMes(Periodo(2026, 11, 2), "13–30 nov", ResumenPeriodo(27_500, 9_500))
@@ -286,7 +286,7 @@ private val estadoEjemplo = ResumenMesUiState(
 private fun PreviewResumenMes() {
     GastosTheme {
         RaizApp {
-            ContenidoResumenMes(estadoEjemplo, {}, {}, {})
+            ContenidoResumenMes(estadoEjemplo, {}, {}, {}, {})
         }
     }
 }

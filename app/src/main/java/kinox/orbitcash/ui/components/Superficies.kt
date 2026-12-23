@@ -1,6 +1,8 @@
 package kinox.orbitcash.ui.components
 
 import android.os.Build
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,16 +20,21 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -39,15 +46,16 @@ import dev.chrisbanes.haze.rememberHazeState
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.GastosTheme
 import kinox.orbitcash.ui.theme.LocalTokens
-import kotlin.math.max
 
 /** Estado de Haze compartido: el fondo y el contenido de las pantallas se registran en él. */
 val LocalHaze = staticCompositionLocalOf<HazeState?> { null }
 
 internal val FormaTarjeta = RoundedCornerShape(24.dp)
 private val RadioBlur = 24.dp
-private val ElevacionVidrio = 12.dp
 private val ElevacionPlanaClara = 2.dp
+private const val DURACION_LUZ_MS = 500
+/** Cuánto queda de la luz a mitad de camino. */
+internal const val LUZ_A_MEDIAS = 0.7f
 private const val FACTOR_RESPALDO = 1.25f
 
 /** Única decisión sobre el blur: sin Haze disponible o en API < 31 se usa el relleno de respaldo. */
@@ -58,62 +66,33 @@ internal fun usarBlurVidrio(hayHaze: Boolean, sdk: Int = Build.VERSION.SDK_INT):
 internal fun rellenoRespaldo(relleno: Color): Color =
     relleno.copy(alpha = (relleno.alpha * FACTOR_RESPALDO).coerceAtMost(1f))
 
-/** Material de nivel 2 (DISENO.md §5). Usarlo solo en elementos flotantes, nunca dentro de listas. */
+/** Vidrio de la barra superior cuando el contenido pasa por debajo. Nunca dentro de listas. */
 @Composable
-internal fun Modifier.materialVidrio(forma: Shape, conSombra: Boolean = true): Modifier {
+internal fun Modifier.materialVidrio(): Modifier {
     val t = LocalTokens.current
     val haze = LocalHaze.current
-    val borde = remember(t) { Brush.verticalGradient(listOf(t.vidrioBordeArriba, t.vidrioBordeAbajo)) }
     val base = if (haze != null && usarBlurVidrio(hayHaze = true)) {
-        val conElevacion = if (conSombra) {
-            shadow(ElevacionVidrio, forma, ambientColor = t.sombra, spotColor = t.sombra)
-        } else {
-            this
+        clipToBounds().hazeEffect(haze) {
+            blurRadius = RadioBlur
+            backgroundColor = t.fondo
+            tints = listOf(HazeTint(t.vidrioRelleno))
+            noiseFactor = 0f
         }
-        conElevacion
-            .clip(forma)
-            .hazeEffect(haze) {
-                blurRadius = RadioBlur
-                backgroundColor = t.fondo
-                tints = listOf(HazeTint(t.vidrioRelleno))
-                noiseFactor = 0f
-            }
     } else {
-        clip(forma).background(rellenoRespaldo(t.vidrioRelleno))
+        background(rellenoRespaldo(t.vidrioRelleno))
     }
-    return base
-        .drawBehind {
-            drawRect(
-                Brush.radialGradient(
-                    colors = listOf(t.vidrioBrillo, Color.Transparent),
-                    center = Offset.Zero,
-                    radius = max(size.width, size.height) * 0.6f
-                )
-            )
-        }
-        .border(1.dp, borde, forma)
-}
-
-/** Nivel 2 · flotante: tarjeta de resumen y similares. Máximo dos visibles a la vez. */
-@Composable
-fun SuperficieVidrio(
-    modifier: Modifier = Modifier,
-    relleno: PaddingValues = PaddingValues(20.dp),
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(
-        modifier = modifier
-            .materialVidrio(FormaTarjeta)
-            .padding(relleno),
-        content = content
-    )
+    return base.drawBehind {
+        val grosor = 1.dp.toPx()
+        drawRect(t.divisor, Offset(0f, size.height - grosor), Size(size.width, grosor))
+    }
 }
 
 /** Nivel 1 · contenido: todo lo que se lee mucho va plano y sin blur. */
 @Composable
 fun SuperficiePlana(
     modifier: Modifier = Modifier,
-    relleno: PaddingValues = PaddingValues(20.dp),
+    relleno: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+    color: Color = LocalTokens.current.superficiePlana,
     etiquetaClic: String? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
@@ -129,7 +108,7 @@ fun SuperficiePlana(
                 }
             )
             .clip(FormaTarjeta)
-            .background(t.superficiePlana)
+            .background(color)
             .border(1.dp, t.bordePlano, FormaTarjeta)
             .then(
                 if (onClick != null) {
@@ -143,32 +122,29 @@ fun SuperficiePlana(
     )
 }
 
-/** Nivel 0: color sólido y dos resplandores estáticos en esquinas opuestas. */
+/** Inicio lo pone en true cuando el dinero no alcanza, para que la luz de todo el fondo cambie. */
+val LocalLuzFalta = staticCompositionLocalOf { mutableStateOf(false) }
+
+/** Nivel 0: color sólido con una luz que nace arriba y se apaga hacia abajo. */
 @Composable
 fun FondoApp(modifier: Modifier = Modifier) {
     val t = LocalTokens.current
+    val falta by LocalLuzFalta.current
+    val luz by animateColorAsState(if (falta) t.luzFalta else t.luz, tween(DURACION_LUZ_MS), label = "luz")
     Canvas(modifier.fillMaxSize()) {
         drawRect(t.fondo)
-        val radio = size.width * 0.9f
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(t.resplandor1, Color.Transparent),
-                center = Offset.Zero,
-                radius = radio
-            ),
-            radius = radio,
-            center = Offset.Zero
+        drawElipse(
+            Offset(size.width * 0.25f, 0f), size.width * 1.3f, size.height * 0.44f,
+            0f to luz, 0.4f to luz.copy(alpha = luz.alpha * LUZ_A_MEDIAS), 1f to luz.copy(alpha = 0f)
         )
-        val esquina = Offset(size.width, size.height)
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(t.resplandor2, Color.Transparent),
-                center = esquina,
-                radius = radio
-            ),
-            radius = radio,
-            center = esquina
-        )
+    }
+}
+
+/** Un degradado radial solo sabe hacer círculos: se dibuja uno y se aplasta. */
+private fun DrawScope.drawElipse(centro: Offset, radioX: Float, radioY: Float, vararg paradas: Pair<Float, Color>) {
+    if (radioX <= 0f) return
+    scale(1f, radioY / radioX, pivot = centro) {
+        drawCircle(Brush.radialGradient(*paradas, center = centro, radius = radioX), radioX, centro)
     }
 }
 
@@ -177,13 +153,16 @@ fun FondoApp(modifier: Modifier = Modifier) {
 fun RaizApp(content: @Composable () -> Unit) {
     val t = LocalTokens.current
     val haze = rememberHazeState()
-    Box(Modifier.fillMaxSize()) {
-        FondoApp(Modifier.hazeSource(haze, zIndex = -1f))
-        CompositionLocalProvider(
-            LocalHaze provides haze,
-            LocalContentColor provides t.textoPrincipal,
-            content = content
-        )
+    val luzFalta = remember { mutableStateOf(false) }
+    CompositionLocalProvider(
+        LocalHaze provides haze,
+        LocalLuzFalta provides luzFalta,
+        LocalContentColor provides t.textoPrincipal
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            FondoApp(Modifier.hazeSource(haze, zIndex = -1f))
+            content()
+        }
     }
 }
 
@@ -204,14 +183,6 @@ internal fun VistaPrevia(content: @Composable ColumnScope.() -> Unit) {
                 )
             }
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun PreviewSuperficieVidrio() = VistaPrevia {
-    SuperficieVidrio(Modifier.fillMaxWidth()) {
-        Text("Vidrio · flotante", style = EstilosTexto.cuerpo)
     }
 }
 

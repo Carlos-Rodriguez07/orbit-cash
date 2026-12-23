@@ -1,11 +1,11 @@
 package kinox.orbitcash.ui.inicio
 
+import java.time.LocalDate
 import kinox.orbitcash.domain.OrigenPago
 import kinox.orbitcash.domain.PagoPendiente
 import kinox.orbitcash.domain.ResumenPeriodo
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
 
 class InicioUiStateTest {
 

@@ -11,6 +11,8 @@ import kinox.orbitcash.Rutas
 import kinox.orbitcash.data.GastosRepository
 import kinox.orbitcash.data.entity.Deuda
 import kinox.orbitcash.domain.Dinero
+import kinox.orbitcash.ui.components.Campo
+import kinox.orbitcash.ui.components.ErrorDeFormulario
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +28,7 @@ data class FormularioDeuda(
     val diaCorte: String = "",
     val cargando: Boolean = false,
     val guardando: Boolean = false,
-    val error: String? = null,
+    val error: ErrorDeFormulario? = null,
     val guardado: Boolean = false
 )
 
@@ -50,7 +52,7 @@ class DeudaFormViewModel(
                 val deuda = repo.obtenerDeuda(deudaId)
                 original = deuda
                 _form.value = if (deuda == null) {
-                    FormularioDeuda(error = "No se encontró la deuda")
+                    FormularioDeuda(error = ErrorDeFormulario("No se encontró la deuda"))
                 } else {
                     FormularioDeuda(
                         nombre = deuda.nombre,
@@ -78,19 +80,19 @@ class DeudaFormViewModel(
         if (esEdicion && original == null) return
 
         val nombre = f.nombre.trim()
-        if (nombre.isEmpty()) return mostrarError("Escribe un nombre")
+        if (nombre.isEmpty()) return mostrarError("Escribe un nombre", Campo.NOMBRE)
         val saldo = Dinero.aCentavos(f.saldo)
-            ?: return mostrarError("Escribe un saldo válido mayor que 0")
+            ?: return mostrarError("Escribe un saldo válido mayor que 0", Campo.MONTO)
         val tasa = f.tasaAnual.trim().replace(",", ".").toDoubleOrNull()?.takeIf { it in 0.0..1000.0 }
-            ?: return mostrarError("Escribe la tasa anual (0 si no cobra interés)")
+            ?: return mostrarError("Escribe un número, o 0 si no cobra interés", Campo.INTERES)
         val pagoMinimo = Dinero.aCentavos(f.pagoMinimo)
-            ?: return mostrarError("Escribe un pago mínimo válido mayor que 0")
+            ?: return mostrarError("Escribe un monto mayor que 0", Campo.PAGO_MINIMO)
         val diaPago = leerDia(f.diaPago)
-            ?: return mostrarError("El día de pago debe estar entre 1 y 31")
+            ?: return mostrarError("Escribe un día entre 1 y 31", Campo.DIA)
         val diaCorte = if (f.diaCorte.isBlank()) {
             null
         } else {
-            leerDia(f.diaCorte) ?: return mostrarError("El día de corte debe estar entre 1 y 31")
+            leerDia(f.diaCorte) ?: return mostrarError("Escribe un día entre 1 y 31", Campo.DIA_CORTE)
         }
 
         _form.update { it.copy(guardando = true) }
@@ -123,9 +125,19 @@ class DeudaFormViewModel(
         }
     }
 
+    /** Deja de salir en los próximos pagos, pero no se borra: se puede reactivar desde Deudas. */
+    fun ocultar() {
+        val deuda = original ?: return
+        viewModelScope.launch {
+            repo.archivarDeuda(deuda.id)
+            _form.update { it.copy(guardado = true) }
+        }
+    }
+
     private fun leerDia(texto: String): Int? = texto.trim().toIntOrNull()?.takeIf { it in 1..31 }
 
-    private fun mostrarError(mensaje: String) = _form.update { it.copy(error = mensaje) }
+    private fun mostrarError(mensaje: String, campo: Campo? = null) =
+        _form.update { it.copy(error = ErrorDeFormulario(mensaje, campo)) }
 
     companion object {
         val Factory = viewModelFactory {

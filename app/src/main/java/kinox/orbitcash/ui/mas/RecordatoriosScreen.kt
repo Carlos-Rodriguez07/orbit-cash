@@ -2,35 +2,44 @@ package kinox.orbitcash.ui.mas
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kinox.orbitcash.ui.components.BotonSecundario
-import kinox.orbitcash.ui.components.ChipSeleccion
 import kinox.orbitcash.ui.components.EtiquetaCampo
 import kinox.orbitcash.ui.components.FilaInterruptor
-import kinox.orbitcash.ui.components.MensajeError
+import kinox.orbitcash.ui.components.FormaTarjeta
+import kinox.orbitcash.ui.components.Opciones
 import kinox.orbitcash.ui.components.PantallaApp
 import kinox.orbitcash.ui.components.TextoDetalle
 import kinox.orbitcash.ui.components.estaDesplazada
 import kinox.orbitcash.ui.components.rellenoLista
 import kinox.orbitcash.ui.components.rememberPedirPermisoAvisos
+import kinox.orbitcash.ui.theme.LocalTokens
 
 private val DiasAntes = listOf(0, 1, 2, 3, 5)
 private val Horas = listOf(7, 9, 12, 18, 20)
@@ -69,33 +78,29 @@ fun RecordatoriosScreen(
                 }
                 if (r.activos && !permitidos) {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MensajeError("Tu teléfono no deja que OrbitCash muestre notificaciones, así que no te llegarán.")
-                            BotonSecundario(
-                                "Permitirlas en los ajustes",
-                                onClick = {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
+                        SinPermiso(
+                            onPermitir = {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                )
+                            }
+                        )
                     }
                 }
                 if (r.activos) {
                     item {
-                        Opciones("¿Cuándo empezar a avisarte?", DiasAntes, r.diasAntes, ::textoDiasAntes) {
+                        GrupoDeOpciones("¿Cuándo empezar a avisarte?", DiasAntes, r.diasAntes, ::textoDiasAntes) {
                             vm.cambiar(r.copy(diasAntes = it))
                         }
                     }
                     item {
-                        Opciones("¿A qué hora?", Horas, r.hora, ::textoHora) { vm.cambiar(r.copy(hora = it)) }
+                        GrupoDeOpciones("¿A qué hora?", Horas, r.hora, ::textoHora) { vm.cambiar(r.copy(hora = it)) }
                     }
                     item {
                         TextoDetalle(
-                            "El aviso puede llegar un poco después de la hora si el teléfono está ahorrando batería."
+                            "El aviso puede llegar un poco después de la hora si el teléfono está ahorrando batería.",
+                            color = LocalTokens.current.sobreLuz
                         )
                     }
                 }
@@ -104,19 +109,39 @@ fun RecordatoriosScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Opciones(
+private fun SinPermiso(onPermitir: () -> Unit) {
+    val t = LocalTokens.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(FormaTarjeta)
+            .background(t.superficiePlana)
+            .border(1.dp, t.alerta, FormaTarjeta)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = t.alerta, modifier = Modifier.size(22.dp))
+            TextoDetalle(
+                "Tu teléfono no deja que OrbitCash muestre notificaciones, así que no te llegarán.",
+                color = t.textoPrincipal
+            )
+        }
+        BotonSecundario("Permitirlas en los ajustes", onPermitir, Modifier.fillMaxWidth(), destacado = true)
+    }
+}
+
+@Composable
+private fun GrupoDeOpciones(
     titulo: String,
     valores: List<Int>,
     elegido: Int,
     texto: (Int) -> String,
     onElegir: (Int) -> Unit
 ) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         EtiquetaCampo(titulo)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            valores.forEach { valor -> ChipSeleccion(valor == elegido, { onElegir(valor) }, texto(valor)) }
-        }
+        Opciones(valores, elegido, texto, onElegir, columnas = 3)
     }
 }

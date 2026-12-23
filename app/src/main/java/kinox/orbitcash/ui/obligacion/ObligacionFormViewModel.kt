@@ -14,6 +14,8 @@ import kinox.orbitcash.data.entity.Frecuencia
 import kinox.orbitcash.data.entity.Obligacion
 import kinox.orbitcash.data.entity.TipoMovimiento
 import kinox.orbitcash.domain.Dinero
+import kinox.orbitcash.ui.components.Campo
+import kinox.orbitcash.ui.components.ErrorDeFormulario
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +32,7 @@ data class FormularioObligacion(
     val categoriaId: Long? = null,
     val cargando: Boolean = false,
     val guardando: Boolean = false,
-    val error: String? = null,
+    val error: ErrorDeFormulario? = null,
     val guardado: Boolean = false
 )
 
@@ -57,7 +59,7 @@ class ObligacionFormViewModel(
                 val obligacion = repo.obtenerObligacion(obligacionId)
                 original = obligacion
                 _form.value = if (obligacion == null) {
-                    FormularioObligacion(error = "No se encontró el pago fijo")
+                    FormularioObligacion(error = ErrorDeFormulario("No se encontró el pago fijo"))
                 } else {
                     FormularioObligacion(
                         nombre = obligacion.nombre,
@@ -92,14 +94,14 @@ class ObligacionFormViewModel(
         if (esEdicion && original == null) return
 
         val nombre = f.nombre.trim()
-        if (nombre.isEmpty()) return mostrarError("Escribe un nombre")
+        if (nombre.isEmpty()) return mostrarError("Escribe un nombre", Campo.NOMBRE)
         val monto = Dinero.aCentavos(f.monto)
-            ?: return mostrarError("Escribe un monto válido mayor que 0")
+            ?: return mostrarError("Escribe un monto mayor que 0", Campo.MONTO)
         // En QUINCENAL el día es el de la 1.ª quincena; en la 2.ª vence ese día + 15.
         val diaMaximo = if (f.frecuencia == Frecuencia.QUINCENAL) 15 else 31
         val dia = f.diaVencimiento.trim().toIntOrNull()?.takeIf { it in 1..diaMaximo }
-            ?: return mostrarError("El día de vencimiento debe estar entre 1 y $diaMaximo")
-        val categoriaId = f.categoriaId ?: return mostrarError("Elige una categoría")
+            ?: return mostrarError("Escribe un día entre 1 y $diaMaximo", Campo.DIA)
+        val categoriaId = f.categoriaId ?: return mostrarError("Elige una categoría", Campo.CATEGORIA)
 
         _form.update { it.copy(guardando = true) }
         viewModelScope.launch {
@@ -129,7 +131,17 @@ class ObligacionFormViewModel(
         }
     }
 
-    private fun mostrarError(mensaje: String) = _form.update { it.copy(error = mensaje) }
+    /** Deja de salir en los próximos pagos, pero no se borra: se puede reactivar desde Pagos fijos. */
+    fun ocultar() {
+        val obligacion = original ?: return
+        viewModelScope.launch {
+            repo.archivarObligacion(obligacion.id)
+            _form.update { it.copy(guardado = true) }
+        }
+    }
+
+    private fun mostrarError(mensaje: String, campo: Campo? = null) =
+        _form.update { it.copy(error = ErrorDeFormulario(mensaje, campo)) }
 
     companion object {
         val Factory = viewModelFactory {
