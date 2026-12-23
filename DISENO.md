@@ -47,7 +47,7 @@ Los valores viven en `ui/theme/Tokens.kt` (`TokensColor`, una instancia clara y 
 
 Los montos de ingresos y gastos van en `textoPrincipal` y se distinguen por el signo.
 Las tarjetas de pago van todas en lima (`Degradados.PorPagar`): lo vencido se distingue por "Venció" en negrita,
-no por el color. El logo y la entrada usan `ColoresMarca`, igual en ambos modos.
+no por el color. El logo son tres barras que suben, el planeta y su anillo con puntas finas. El logo y la entrada usan `ColoresMarca`, igual en ambos modos.
 Seguir el modo del sistema. Color dinámico desactivado.
 
 ---
@@ -126,7 +126,7 @@ Sin MAYÚSCULAS forzadas. Los títulos van en tipo oración.
 
 - Transiciones entre pantallas: fade + desplazamiento de 24dp, 250ms.
 - **Entrada** (`ui/Entrada.kt`, unos 3 s): una línea llega desde la izquierda, le da vueltas al planeta hasta ser
-  su anillo y el planeta pasa a ser la "O" de OrbitCash. Después se abre un círculo hacia la app.
+  su anillo, del planeta suben las barras del logo y al lado aparece el nombre. Después se abre un círculo hacia la app.
   Solo sale al abrir la app; un toque la adelanta y el atajo "Registrar gasto" la salta.
 - **Conteo** (`Conteo.kt`, 1.7 s): tras la entrada, cada cifra rueda hacia arriba dentro de su línea y se detiene
   de izquierda a derecha. No actúa con las cifras ocultas.
