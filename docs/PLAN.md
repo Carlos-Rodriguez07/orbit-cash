@@ -4,39 +4,36 @@ Meta: una 1.0 pequeña, simple e intuitiva para compartir con amigos.
 Los pasos, en commits pequeños, están en `docs/ROADMAP.md`.
 
 ## Principio rector
-La app responde una pregunta: **"¿cuánto me queda después de pagar lo que debo este periodo?"**
+La app responde una pregunta: **"¿cuánto dinero tengo para mi día a día, y me alcanza para lo que debo pagar?"**
 Cada función nueva debe ayudar a responderla; si no, espera.
 La experiencia debe sentirse tan natural como el scroll de Instagram: nada que aprender, nada que pensar.
 
 ## Alcance 1.0
 1. Editar movimientos; ocultar (archivar) y reactivar deudas y pagos fijos
 2. Respaldo: exportar/importar copia completa + exportar a CSV
-3. Periodo quincenal o mensual, con los días de pago que elija cada usuario (uno para toda la app; cambiarlo no altera datos)
+3. Dinero diario continuo, sin quincenas ni periodos; los ahorros van aparte, en Metas
 4. Recordatorios de pago (notificaciones)
 5. Primer uso guiado (ver detalle abajo)
-6. La tarjeta de crédito sigue como deuda con día de corte y de pago
-7. Las metas quedan como están
+6. Deudas por cuotas: meses y cuota al mes; la app calcula el porcentaje pagado
+7. Metas: aportar del dinero diario o anotar lo que ya se tenía ahorrado
 8. Extras rápidos propuestos (pendientes de aprobar): atajo "Registrar gasto" en el ícono, ocultar cifras con un toque, "Enviar comentario"
 
 ## Primer uso (solo la primera vez que se abre la app)
-**Bienvenida + configuración, máximo 4 pantallas, todas con "Saltar":**
-1. Bienvenida: logo y "Gestiona tu órbita de gastos" → Empezar
-2. ¿Cada cuánto cobras? Quincenal / Mensual + días de pago
-3. ¿Cuánto recibes normalmente? (opcional; se crea como primer ingreso)
-4. Agrega tu primer pago fijo (luz, internet…) o "Lo hago después"
-→ Termina en Inicio, ya con datos.
+**Guía por sección, una sola vez en cada una, siempre con "Saltar":**
+- Oscurece la pantalla, ilumina una parte y explica para qué sirve.
+- Inicio al abrir la app; Resumen, Metas y Pagos la primera vez que se entra.
+- No pide datos: el dinero y el primer pago fijo se anotan desde "Para empezar" en Inicio.
 
-**Pistas en contexto (una sola vez cada una), en lugar de un tutorial largo:**
+**Pistas en contexto (una sola vez cada una), para lo que solo se entiende con datos:**
 - Primera vez en Inicio con actividad: "Desliza para borrar"
 - Primer pago pendiente: "Toca Pagar cuando lo hayas pagado"
 - Primer gasto registrado: "¡Listo! Así de rápido"
 Cada pista se cierra con un toque y no vuelve a salir.
 
 **Técnico:**
-- Bandera onboardingCompletado (y una por pista) en DataStore.
-- La pantalla de inicio de la navegación se decide al arrancar según la bandera; usar la Splash Screen API para esperar la lectura y evitar un parpadeo de Inicio.
-- Si la base ya tiene datos (usuarios existentes), se marca como completado sin mostrarlo.
-- "Ver tutorial de nuevo" en Más.
+- Las guías y las pistas ya vistas se guardan en DataStore.
+- La Splash Screen API espera a que se lean los ajustes, para evitar un parpadeo de Inicio.
+- "Ver la guía de nuevo" en Más.
 
 ## Principios de UX
 - **Inicio = un solo scroll:** "Te quedan $X" grande arriba → próximos pagos como tarjetas con botón Pagar → actividad agrupada por día.

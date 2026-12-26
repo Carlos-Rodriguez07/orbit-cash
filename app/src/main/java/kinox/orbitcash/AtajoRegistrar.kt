@@ -19,10 +19,15 @@ object AtajoRegistrar {
             ShortcutInfoCompat.Builder(context, ID)
                 .setShortLabel("Registrar gasto")
                 .setIcon(IconCompat.createWithResource(context, R.drawable.ic_atajo_registrar))
-                .setIntent(Intent(context, MainActivity::class.java).setAction(ACCION))
+                .setIntent(intent(context))
                 .build()
         )
     }
+
+    /** Abre la app directo en el registro. Si ya estaba abierta, usa esa misma pantalla y no otra encima. */
+    fun intent(context: Context): Intent = Intent(context, MainActivity::class.java)
+        .setAction(ACCION)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
     fun esAtajo(intent: Intent?): Boolean = intent?.action == ACCION
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Con esto One UI desenfoca lo que hay detrás del widget. No está documentado: si un día deja de
+     funcionar, el widget sigue igual pero sin desenfoque. Los demás teléfonos lo ignoran. -->
+<samsung-appwidget-info xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:initialLayoutSmall="@layout/widget_dinero"
+    app:initialLayoutWideSmall="@layout/widget_dinero"
+    app:previewLayoutSmall="@layout/widget_muestra"
+    app:previewLayoutWideSmall="@layout/widget_muestra"
+    app:widgetSize="small|wideSmall" />

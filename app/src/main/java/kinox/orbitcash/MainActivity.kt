@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -49,8 +51,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kinox.orbitcash.domain.Guia
 import kinox.orbitcash.ui.Entrada
-import kinox.orbitcash.ui.bienvenida.BienvenidaScreen
 import kinox.orbitcash.ui.components.BarraNavegacion
 import kinox.orbitcash.ui.components.Conteo
 import kinox.orbitcash.ui.components.DestinoBarra
@@ -60,31 +62,29 @@ import kinox.orbitcash.ui.components.LocalConteo
 import kinox.orbitcash.ui.components.LocalEspacioBarraInferior
 import kinox.orbitcash.ui.components.RaizApp
 import kinox.orbitcash.ui.deuda.DeudaFormScreen
-import kinox.orbitcash.ui.deuda.DeudasScreen
+import kinox.orbitcash.ui.guia.EstadoGuia
+import kinox.orbitcash.ui.guia.GuiaEnPantalla
+import kinox.orbitcash.ui.guia.LocalGuia
 import kinox.orbitcash.ui.inicio.AccionesInicio
 import kinox.orbitcash.ui.inicio.InicioScreen
 import kinox.orbitcash.ui.mas.MasScreen
-import kinox.orbitcash.ui.mas.PeriodoScreen
 import kinox.orbitcash.ui.mas.RecordatoriosScreen
 import kinox.orbitcash.ui.mes.ResumenMesScreen
 import kinox.orbitcash.ui.meta.MetaFormScreen
 import kinox.orbitcash.ui.meta.MetasScreen
 import kinox.orbitcash.ui.movimiento.NuevoMovimientoScreen
 import kinox.orbitcash.ui.obligacion.ObligacionFormScreen
-import kinox.orbitcash.ui.obligacion.ObligacionesScreen
+import kinox.orbitcash.ui.pagos.PagosScreen
 import kinox.orbitcash.ui.respaldo.RespaldoScreen
 import kinox.orbitcash.ui.theme.GastosTheme
 import kotlinx.coroutines.launch
 
 object Rutas {
     const val INICIO = "inicio"
-    const val DEUDAS = "deudas"
-    const val OBLIGACIONES = "obligaciones"
+    const val PAGOS = "pagos"
     const val METAS = "metas"
     const val MES = "mes"
     const val MAS = "mas"
-    const val PERIODO = "periodo"
-    const val TUTORIAL = "tutorial"
     const val RECORDATORIOS = "recordatorios"
     const val RESPALDO = "respaldo"
 
@@ -113,7 +113,15 @@ private val Destinos = listOf(
     DestinoBarra(Rutas.INICIO, "Inicio", Icons.Outlined.Home),
     DestinoBarra(Rutas.MES, "Resumen", Icons.Outlined.BarChart),
     DestinoBarra(Rutas.METAS, "Metas", Icons.Outlined.Savings),
-    DestinoBarra(Rutas.DEUDAS, "Deudas", Icons.Outlined.CreditCard)
+    DestinoBarra(Rutas.PAGOS, "Pagos", Icons.Outlined.CreditCard)
+)
+
+/** La guía que sale la primera vez que se entra a cada sección. */
+private val GuiasPorRuta = mapOf(
+    Rutas.INICIO to Guia.INICIO,
+    Rutas.MES to Guia.RESUMEN,
+    Rutas.METAS to Guia.METAS,
+    Rutas.PAGOS to Guia.PAGOS
 )
 
 private const val DURACION_TRANSICION_MS = 250
@@ -135,9 +143,9 @@ class MainActivity : ComponentActivity() {
     private var iconosDeEstadoOscuros = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // La apertura se queda hasta saber qué pantalla toca, para que no parpadee Inicio.
+        // La apertura se queda hasta leer los ajustes, para que no parpadee Inicio.
         installSplashScreen().apply {
-            setKeepOnScreenCondition { arranque.esPrimerUso.value == null }
+            setKeepOnScreenCondition { arranque.guiasVistas.value == null }
             // Sin animación de salida: la entrada empieza con el planeta en el mismo lugar.
             setOnExitAnimationListener {
                 it.remove()
@@ -153,33 +161,33 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         )
         setContent {
-            val primerUso by arranque.esPrimerUso.collectAsStateWithLifecycle()
+            val guiasVistas by arranque.guiasVistas.collectAsStateWithLifecycle()
             val registrarGasto by arranque.registrarGasto.collectAsStateWithLifecycle()
             val cifrasOcultas by arranque.cifrasOcultas.collectAsStateWithLifecycle()
             // Solo al abrir la app. Con el atajo se quiere registrar ya: va directo.
             var enEntrada by rememberSaveable { mutableStateOf(!registrarGasto) }
             val conteo = remember { Conteo(terminado = !enEntrada) }
             val alcance = rememberCoroutineScope()
-            // La entrada es negra en los dos modos: la hora y la batería van en blanco mientras dura.
-            val iconosOscuros = !isSystemInDarkTheme() && !enEntrada
+            val guia = remember { EstadoGuia() }
+            // La entrada y la guía son negras en los dos modos: la hora y la batería van en blanco mientras duran.
+            val iconosOscuros = !isSystemInDarkTheme() && !enEntrada && !guia.visible
             LaunchedEffect(iconosOscuros) {
                 iconosDeEstadoOscuros = iconosOscuros
                 aplicarIconosDeEstado()
             }
             GastosTheme {
                 RaizApp {
-                    when (primerUso) {
-                        null -> Unit
-                        true -> BienvenidaScreen(onTerminar = arranque::terminarBienvenida)
-                        false -> CompositionLocalProvider(
+                    guiasVistas?.let { vistas ->
+                        CompositionLocalProvider(
                             LocalCifrasOcultas provides cifrasOcultas,
-                            LocalConteo provides conteo
+                            LocalConteo provides conteo,
+                            LocalGuia provides guia
                         ) {
-                            Navegacion(registrarGasto, arranque::registroAbierto)
+                            Navegacion(registrarGasto, arranque::registroAbierto, vistas, arranque::guiaTerminada)
                         }
                     }
                 }
-                if (enEntrada && primerUso != null) {
+                if (enEntrada && guiasVistas != null) {
                     Entrada(
                         onAbrir = { alcance.launch { conteo.contar() } },
                         onTerminar = { enEntrada = false }
@@ -201,7 +209,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Navegacion(registrarGasto: Boolean, onRegistroAbierto: () -> Unit) {
+private fun Navegacion(
+    registrarGasto: Boolean,
+    onRegistroAbierto: () -> Unit,
+    guiasVistas: Set<Guia>,
+    onGuiaTerminada: (Guia) -> Unit
+) {
     val nav = rememberNavController()
     val entrada by nav.currentBackStackEntryAsState()
     val rutaActual = entrada?.destination?.route
@@ -216,11 +229,15 @@ private fun Navegacion(registrarGasto: Boolean, onRegistroAbierto: () -> Unit) {
             onRegistroAbierto()
         }
     }
+    val estadoGuia = LocalGuia.current
+    val guia = GuiasPorRuta[rutaActual]?.takeIf { it !in guiasVistas }
+    LaunchedEffect(guia) { estadoGuia.pendiente = guia }
     val desplazamiento = with(LocalDensity.current) { 24.dp.roundToPx() }
     val curva = tween<Float>(DURACION_TRANSICION_MS)
     val curvaDesplazamiento = tween<IntOffset>(DURACION_TRANSICION_MS)
 
-    Box(Modifier.fillMaxSize()) {
+    // Con la guía encima, un lector de pantalla solo debe encontrar la guía.
+    Box(Modifier.fillMaxSize().then(if (estadoGuia.visible) Modifier.clearAndSetSemantics { } else Modifier)) {
         CompositionLocalProvider(
             LocalEspacioBarraInferior provides if (conBarra) EspacioBarraNavegacion else 0.dp
         ) {
@@ -251,8 +268,7 @@ private fun Navegacion(registrarGasto: Boolean, onRegistroAbierto: () -> Unit) {
                             registrarIngreso = { nav.navigate(Rutas.formMovimiento(ingreso = true)) },
                             nuevoPagoFijo = { nav.navigate(Rutas.formObligacion()) },
                             nuevaDeuda = { nav.navigate(Rutas.formDeuda()) },
-                            nuevaMeta = { nav.navigate(Rutas.formMeta()) },
-                            verPagosFijos = { nav.navigate(Rutas.OBLIGACIONES) }
+                            nuevaMeta = { nav.navigate(Rutas.formMeta()) }
                         ),
                         movimientoAEliminar = aEliminar,
                         onEliminacionAtendida = { entradaInicio.savedStateHandle[Rutas.RESULTADO_ELIMINAR] = null }
@@ -261,22 +277,13 @@ private fun Navegacion(registrarGasto: Boolean, onRegistroAbierto: () -> Unit) {
                 composable(Rutas.MAS) {
                     MasScreen(
                         onVolver = { nav.popBackStack() },
-                        onAbrirPeriodo = { nav.navigate(Rutas.PERIODO) },
-                        onAbrirPagosFijos = { nav.navigate(Rutas.OBLIGACIONES) },
                         onAbrirRecordatorios = { nav.navigate(Rutas.RECORDATORIOS) },
                         onAbrirRespaldo = { nav.navigate(Rutas.RESPALDO) },
-                        onVerTutorial = { nav.navigate(Rutas.TUTORIAL) }
+                        onVerGuia = { nav.popBackStack(Rutas.INICIO, inclusive = false) }
                     )
                 }
                 composable(Rutas.RECORDATORIOS) {
                     RecordatoriosScreen(onVolver = { nav.popBackStack() })
-                }
-                composable(Rutas.TUTORIAL) {
-                    // Termina en Inicio, donde salen las pistas.
-                    BienvenidaScreen(onTerminar = { nav.popBackStack(Rutas.INICIO, inclusive = false) })
-                }
-                composable(Rutas.PERIODO) {
-                    PeriodoScreen(onVolver = { nav.popBackStack() })
                 }
                 composable(Rutas.RESPALDO) {
                     RespaldoScreen(onVolver = { nav.popBackStack() })
@@ -293,21 +300,16 @@ private fun Navegacion(registrarGasto: Boolean, onRegistroAbierto: () -> Unit) {
                         }
                     )
                 }
-                composable(Rutas.DEUDAS) {
-                    DeudasScreen(
-                        onNueva = { nav.navigate(Rutas.formDeuda()) },
-                        onEditar = { id -> nav.navigate(Rutas.formDeuda(id)) }
+                composable(Rutas.PAGOS) {
+                    PagosScreen(
+                        onNuevaDeuda = { nav.navigate(Rutas.formDeuda()) },
+                        onEditarDeuda = { id -> nav.navigate(Rutas.formDeuda(id)) },
+                        onNuevoFijo = { nav.navigate(Rutas.formObligacion()) },
+                        onEditarFijo = { id -> nav.navigate(Rutas.formObligacion(id)) }
                     )
                 }
                 composable(Rutas.FORM_DEUDA, arguments = argumentosFormulario) {
                     DeudaFormScreen(onVolver = { nav.popBackStack() })
-                }
-                composable(Rutas.OBLIGACIONES) {
-                    ObligacionesScreen(
-                        onVolver = { nav.popBackStack() },
-                        onNueva = { nav.navigate(Rutas.formObligacion()) },
-                        onEditar = { id -> nav.navigate(Rutas.formObligacion(id)) }
-                    )
                 }
                 composable(Rutas.FORM_OBLIGACION, arguments = argumentosFormulario) {
                     ObligacionFormScreen(onVolver = { nav.popBackStack() })
@@ -343,5 +345,8 @@ private fun Navegacion(registrarGasto: Boolean, onRegistroAbierto: () -> Unit) {
                 }
             )
         }
+    }
+    guia?.let { actual ->
+        key(actual) { GuiaEnPantalla(actual, estadoGuia, onTerminar = { onGuiaTerminada(actual) }) }
     }
 }

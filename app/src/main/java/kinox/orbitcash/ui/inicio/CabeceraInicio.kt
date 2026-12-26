@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.EventRepeat
@@ -47,15 +46,15 @@ class AccionesInicio(
     val registrarIngreso: () -> Unit = {},
     val nuevoPagoFijo: () -> Unit = {},
     val nuevaDeuda: () -> Unit = {},
-    val nuevaMeta: () -> Unit = {},
-    val verPagosFijos: () -> Unit = {}
+    val nuevaMeta: () -> Unit = {}
 )
 
-/** Lo que queda del periodo. Tocarlo oculta o muestra las cifras. */
+/** El dinero de uso diario. Tocarlo oculta o muestra las cifras. */
 @Composable
 internal fun MontoPrincipal(estado: InicioUiState, onAlternarCifras: () -> Unit) {
     val ocultas = LocalCifrasOcultas.current
-    val falta = estado.teQuedanCentavos < 0
+    val enNegativo = estado.dineroCentavos < 0
+    val falta = enNegativo || estado.noAlcanzaCentavos > 0
     // El monto va siempre en el color de texto, que se lee mejor: si no alcanza, avisa la luz.
     val luzFalta = LocalLuzFalta.current
     DisposableEffect(falta) {
@@ -75,26 +74,19 @@ internal fun MontoPrincipal(estado: InicioUiState, onAlternarCifras: () -> Unit)
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         MontoGrande(
-            etiqueta = if (falta) "Te faltan" else "Te quedan",
-            centavos = abs(estado.teQuedanCentavos),
+            etiqueta = if (enNegativo) "Te faltan" else "Tienes",
+            centavos = abs(estado.dineroCentavos),
             detalle = when {
                 ocultas -> "Toca para mostrar las cifras"
-                falta && estado.pendienteCentavos > 0 -> "para cubrir lo pendiente"
-                falta -> "para cubrir tus gastos"
-                estado.resumen.ingresosCentavos == 0L -> "Anota tu ingreso para ver cuánto te queda"
-                estado.pendienteCentavos > 0 -> "después de pagar lo pendiente"
-                else -> "después de tus gastos"
+                enNegativo -> "Has gastado más de lo que anotaste como ingreso"
+                estado.pendienteCentavos > 0 -> "Te falta pagar ${Dinero.formatear(estado.pendienteCentavos)}"
+                else -> "Tu dinero de uso diario"
             }
         )
-        textoPildora(estado, falta)?.takeUnless { ocultas }?.let { Pildora(it) }
+        if (!ocultas && !enNegativo && estado.noAlcanzaCentavos > 0) {
+            Pildora("No alcanza para todo: faltan ${Dinero.formatearCorto(estado.noAlcanzaCentavos)}")
+        }
     }
-}
-
-/** De dónde sale lo que falta. */
-private fun textoPildora(estado: InicioUiState, falta: Boolean): String? {
-    val balance = estado.resumen.balanceCentavos
-    if (!falta || estado.pendienteCentavos == 0L || balance < 0) return null
-    return "Tienes ${Dinero.formatearCorto(balance)} y debes pagar ${Dinero.formatearCorto(estado.pendienteCentavos)}"
 }
 
 @Composable
@@ -116,9 +108,8 @@ internal fun FilaAcciones(acciones: AccionesInicio) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         AccionCircular("Registrar", Icons.Outlined.Add, acciones.registrar, Modifier.weight(1f), destacada = true)
         AccionCircular("Pago fijo", Icons.Outlined.EventRepeat, acciones.nuevoPagoFijo, Modifier.weight(1f))
-        AccionCircular("Deuda", Icons.Outlined.CreditCard, acciones.nuevaDeuda, Modifier.weight(1f))
+        AccionCircular("Cuotas", Icons.Outlined.CreditCard, acciones.nuevaDeuda, Modifier.weight(1f))
         AccionCircular("Meta", Icons.Outlined.Savings, acciones.nuevaMeta, Modifier.weight(1f))
-        AccionCircular("Ver fijos", Icons.AutoMirrored.Outlined.List, acciones.verPagosFijos, Modifier.weight(1f))
     }
 }
 

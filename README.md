@@ -1,7 +1,6 @@
 # OrbitCash
 
-App Android para controlar ingresos, gastos, obligaciones fijas y deudas **por quincena**
-(1–15 y 16–fin de mes).
+App Android para controlar ingresos, gastos, pagos fijos y deudas por cuotas.
 
 **Stack:** Kotlin · Jetpack Compose (Material 3) · Room (SQLite) · Navigation Compose · MVVM
 
@@ -24,14 +23,15 @@ app/src/main/java/kinox/orbitcash/
 │   ├── entity/Entidades.kt   # Tablas: categorias, movimientos, deudas, obligaciones
 │   ├── dao/Daos.kt           # Consultas SQL (Room)
 │   ├── AppDatabase.kt        # Base de datos + categorías precargadas
-│   └── GastosRepository.kt   # Lógica de datos: resumen, pagos de la quincena, registrar pago
+│   └── GastosRepository.kt   # Lógica de datos: dinero diario, próximos pagos, registrar pago
 ├── domain/
-│   ├── Quincena.kt           # Cálculo de rangos de quincena
+│   ├── Pagos.kt              # Cuotas, vencimientos y próximos pagos
 │   ├── Dinero.kt             # Centavos <-> texto
-│   └── Modelos.kt            # ResumenQuincena, PagoPendiente
+│   └── Modelos.kt            # Totales, PagoPendiente
 └── ui/
     ├── theme/Theme.kt
-    ├── inicio/               # Pantalla principal por quincena
+    ├── inicio/               # Dinero diario, próximos pagos y actividad
+    ├── pagos/                # Cuotas y pagos fijos
     └── movimiento/           # Formulario para registrar ingreso/gasto
 ```
 
@@ -40,21 +40,12 @@ app/src/main/java/kinox/orbitcash/
 - **Dinero en centavos (`Long`)**: evita errores de redondeo de `Double` ($0.10 + $0.20 ≠ $0.30).
 - **Fechas como `epochDay`**: consultas por rango simples (`BETWEEN inicio AND fin`).
 - **Pagos enlazados**: un movimiento puede apuntar a una deuda (`deudaId`) u obligación
-  (`obligacionId`). Así la app sabe qué ya pagaste en la quincena.
-- **Pagar una deuda** crea el gasto *y* descuenta el saldo en una sola transacción.
-- **Obligaciones quincenales**: el día indicado es de la 1.ª quincena; en la 2.ª vencen ese día + 15.
+  (`obligacionId`). Así la app sabe qué ya pagaste.
+- **El dinero baja al pagar**: lo pendiente se muestra aparte y no se descuenta antes.
+- **Las cuotas pagadas se calculan** con los pagos enlazados; no se guardan aparte.
 
-## Qué hace la versión 0.1
+## Qué hace
 
-- Navegar entre quincenas y ver: ingresos, gastos, pagos pendientes y **disponible después de pagos**.
-- Lista de obligaciones y cuotas de deuda que vencen en la quincena, con botón **Pagar** y aviso de vencido.
-- Registrar ingresos y gastos con categoría y fecha; eliminar movimientos.
-
-## Siguientes pasos
-
-- [ ] Pantallas para crear/editar **deudas** (ej. tarjeta BAC: corte 27, pago 16) y **obligaciones fijas**
-- [ ] Editar movimientos
-- [ ] Resumen mensual y gráfico de gastos por categoría
-- [ ] Plan de pago de deudas (avalancha / bola de nieve)
-- [ ] Recordatorios con notificaciones (WorkManager) antes de cada vencimiento
-- [ ] Respaldo/exportación a CSV
+- Muestra el dinero de uso diario, separado de lo ahorrado en metas.
+- Deudas por cuotas con porcentaje pagado, y pagos fijos mensuales, con recordatorios.
+- Registrar ingresos y gastos, resumen por mes, respaldo y exportación a CSV.

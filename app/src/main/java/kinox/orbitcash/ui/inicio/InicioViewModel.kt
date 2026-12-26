@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import java.time.LocalDate
 import kinox.orbitcash.GastosApp
 import kinox.orbitcash.avisos.AvisosDePago
 import kinox.orbitcash.data.GastosRepository
@@ -13,13 +12,9 @@ import kinox.orbitcash.data.PreferenciasRepository
 import kinox.orbitcash.data.entity.Movimiento
 import kinox.orbitcash.data.entity.MovimientoConCategoria
 import kinox.orbitcash.data.entity.TipoMovimiento
-import kinox.orbitcash.domain.CalendarioPeriodos
 import kinox.orbitcash.domain.PagoPendiente
-import kinox.orbitcash.domain.Periodo
 import kinox.orbitcash.domain.Pista
-import kinox.orbitcash.domain.ResumenPeriodo
 import kinox.orbitcash.domain.pistaPara
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,86 +22,47 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Mensaje cuando una acción no se pudo hacer. */
 data class Aviso(val titulo: String, val mensaje: String)
 
 data class InicioUiState(
-    val periodo: Periodo = Periodo.actual(),
-    /** Fechas reales, ej. "13–30 nov" si se adelantó. */
-    val rango: String = "",
-    val esActual: Boolean = true,
-    /** Es la quincena siguiente y todavía no empieza: se puede iniciar hoy si ya llegó el pago. */
-    val puedeIniciarHoy: Boolean = false,
-    val adelantoManual: Boolean = false,
-    val resumen: ResumenPeriodo = ResumenPeriodo(0, 0),
+    /** El dinero de uso diario, tal cual: baja solo cuando se paga o se gasta. */
+    val dineroCentavos: Long = 0,
     val pagos: List<PagoPendiente> = emptyList(),
     val movimientos: List<MovimientoConCategoria> = emptyList(),
     val cargando: Boolean = true
 ) {
-    /** Lo que falta pagar de obligaciones y deudas en esta quincena. */
     val pendienteCentavos: Long get() = pagos.filterNot { it.pagado }.sumOf { it.montoCentavos }
 
-    /** Lo que de verdad se puede gastar: ingresos menos gastos y menos lo que falta por pagar. */
-    val teQuedanCentavos: Long get() = resumen.balanceCentavos - pendienteCentavos
+    /** Lo que falta para poder pagar todo lo pendiente; 0 si alcanza. */
+    val noAlcanzaCentavos: Long get() = (pendienteCentavos - dineroCentavos).coerceAtLeast(0)
 
     /** Nada registrado ni por pagar: se muestran los primeros pasos. */
     val estaVacio: Boolean get() = !cargando && pagos.isEmpty() && movimientos.isEmpty()
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class InicioViewModel(
     private val repo: GastosRepository,
     private val avisos: AvisosDePago,
     private val ajustes: PreferenciasRepository
 ) : ViewModel() {
 
-    /** Quincena elegida con las flechas; null = la actual según el calendario (con adelantos). */
-    private val seleccion = MutableStateFlow<Periodo?>(null)
-
-    val uiState: StateFlow<InicioUiState> = combine(repo.calendario(), seleccion, ::Pair)
-        .flatMapLatest { (cal, elegida) ->
-            val hoy = LocalDate.now()
-            val actual = cal.de(hoy)
-            // Si se cambió el tipo de periodo, el elegido antes ya no existe.
-            val q = elegida?.takeIf { it.tipo == cal.tipo } ?: actual
-            combine(
-                repo.resumen(q, cal),
-                repo.pagosDelPeriodo(q, cal),
-                repo.movimientos(q, cal)
-            ) { resumen, pagos, movimientos ->
-                InicioUiState(
-                    periodo = q,
-                    rango = cal.rango(q),
-                    esActual = q == actual,
-                    // Solo la quincena siguiente, en los días previos al pago y sin dejar vacía la actual.
-                    puedeIniciarHoy = q == actual.siguiente() &&
-                        hoy.isBefore(cal.inicio(q)) &&
-                        hoy.isAfter(cal.inicio(actual)) &&
-                        CalendarioPeriodos.adelantoPermitido(q, hoy),
-                    adelantoManual = cal.tieneAdelantoManual(q),
-                    resumen = resumen,
-                    pagos = pagos,
-                    movimientos = movimientos,
-                    cargando = false
-                )
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
+    val uiState: StateFlow<InicioUiState> =
+        combine(repo.dineroDiario(), repo.pagos(), repo.movimientos()) { dinero, pagos, movimientos ->
+            InicioUiState(dinero, pagos, movimientos, cargando = false)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
 
     val pista: StateFlow<Pista?> = combine(uiState, ajustes.preferencias) { estado, preferencias ->
-        val hoy = LocalDate.now()
         pistaPara(
             // Un gasto anotado a mano, no un pago ni un aporte a una meta.
             hayGastos = estado.movimientos.any {
                 val m = it.movimiento
                 m.tipo == TipoMovimiento.GASTO && m.deudaId == null && m.obligacionId == null && m.metaId == null
             },
-            hayPagosPorHacer = estado.pagos.any { !it.pagado && it.sePuedePagar(hoy) },
+            hayPagosPorHacer = estado.pagos.any { !it.pagado },
             vistas = preferencias.pistasVistas
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -119,24 +75,21 @@ class InicioViewModel(
         viewModelScope.launch { ajustes.alternarCifras() }
     }
 
-    fun periodoAnterior() = seleccion.update { uiState.value.periodo.anterior() }
-    fun periodoSiguiente() = seleccion.update { uiState.value.periodo.siguiente() }
-    fun irAlPeriodoActual() = seleccion.update { null }
+    private val _sinDinero = MutableStateFlow<PagoPendiente?>(null)
 
-    /** La quincena que se está viendo empieza hoy; sigue seleccionada para ver el cambio. */
-    fun iniciarHoy() {
-        val q = uiState.value.periodo
-        seleccion.value = q
-        viewModelScope.launch { repo.adelantarPeriodo(q, LocalDate.now()) }
-    }
+    /** El pago que se quiso hacer sin tener lo suficiente: se pregunta antes de registrarlo. */
+    val sinDinero: StateFlow<PagoPendiente?> = _sinDinero.asStateFlow()
 
-    fun deshacerAdelanto() {
-        val q = uiState.value.periodo
-        seleccion.value = q
-        viewModelScope.launch { repo.quitarAdelanto(q) }
+    fun olvidarPago() {
+        _sinDinero.value = null
     }
 
     fun pagar(pago: PagoPendiente) {
+        if (pago.montoCentavos > uiState.value.dineroCentavos) _sinDinero.value = pago else pagarDeTodasFormas(pago)
+    }
+
+    fun pagarDeTodasFormas(pago: PagoPendiente) {
+        olvidarPago()
         // Deshacer después de volver a pagar dejaría el pago duplicado.
         olvidarBorrado()
         viewModelScope.launch {

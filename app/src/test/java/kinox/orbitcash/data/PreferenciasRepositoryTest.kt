@@ -5,9 +5,9 @@ import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
+import kinox.orbitcash.domain.Guia
 import kinox.orbitcash.domain.Pista
 import kinox.orbitcash.domain.Recordatorios
-import kinox.orbitcash.domain.TipoPeriodo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,32 +38,27 @@ class PreferenciasRepositoryTest {
     @Test
     fun `guardar un ajuste no cambia los demas`() = conRepositorio { repositorio ->
         repositorio.guardarUltimoRespaldo(20_000)
-        repositorio.guardarOnboardingCompletado(true)
+        repositorio.marcarGuiaVista(Guia.METAS)
 
-        assertEquals(Preferencias(true, 20_000), repositorio.preferencias.first())
+        assertEquals(Preferencias(ultimoRespaldo = 20_000, guiasVistas = setOf(Guia.METAS)), repositorio.preferencias.first())
     }
 
     @Test
     fun `los ajustes siguen ahi al volver a abrir la app`() {
-        conRepositorio { it.guardarOnboardingCompletado(true) }
+        conRepositorio { it.marcarGuiaVista(Guia.INICIO) }
 
-        conRepositorio { assertEquals(Preferencias(onboardingCompletado = true), it.preferencias.first()) }
+        conRepositorio { assertEquals(Preferencias(guiasVistas = setOf(Guia.INICIO)), it.preferencias.first()) }
     }
 
     @Test
-    fun `el tipo de periodo se guarda y se puede cambiar`() = conRepositorio { repositorio ->
-        for (tipo in listOf(TipoPeriodo.Quincenal(10, 25), TipoPeriodo.Mensual(5), TipoPeriodo.Quincenal())) {
-            repositorio.guardarTipoPeriodo(tipo)
-            assertEquals(tipo, repositorio.preferencias.first().tipoPeriodo)
-        }
-    }
-
-    @Test
-    fun `repetir las pistas no trae la del primer gasto`() = conRepositorio { repositorio ->
+    fun `repetir las ayudas trae todo menos la pista del primer gasto`() = conRepositorio { repositorio ->
         Pista.entries.forEach { repositorio.marcarPistaVista(it) }
+        Guia.entries.forEach { repositorio.marcarGuiaVista(it) }
+        assertEquals(Guia.entries.toSet(), repositorio.preferencias.first().guiasVistas)
         assertEquals(Pista.entries.toSet(), repositorio.preferencias.first().pistasVistas)
 
-        repositorio.repetirPistas()
+        repositorio.repetirAyudas()
+        assertEquals(emptySet<Guia>(), repositorio.preferencias.first().guiasVistas)
         assertEquals(setOf(Pista.PRIMER_GASTO), repositorio.preferencias.first().pistasVistas)
     }
 

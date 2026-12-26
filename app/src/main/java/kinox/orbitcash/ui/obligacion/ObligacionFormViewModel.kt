@@ -6,11 +6,11 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.time.LocalDate
 import kinox.orbitcash.GastosApp
 import kinox.orbitcash.Rutas
 import kinox.orbitcash.data.GastosRepository
 import kinox.orbitcash.data.entity.Categoria
-import kinox.orbitcash.data.entity.Frecuencia
 import kinox.orbitcash.data.entity.Obligacion
 import kinox.orbitcash.data.entity.TipoMovimiento
 import kinox.orbitcash.domain.Dinero
@@ -28,7 +28,6 @@ data class FormularioObligacion(
     val nombre: String = "",
     val monto: String = "",
     val diaVencimiento: String = "",
-    val frecuencia: Frecuencia = Frecuencia.MENSUAL,
     val categoriaId: Long? = null,
     val cargando: Boolean = false,
     val guardando: Boolean = false,
@@ -65,7 +64,6 @@ class ObligacionFormViewModel(
                         nombre = obligacion.nombre,
                         monto = Dinero.aTextoEditable(obligacion.montoCentavos),
                         diaVencimiento = obligacion.diaVencimiento.toString(),
-                        frecuencia = obligacion.frecuencia,
                         categoriaId = obligacion.categoriaId
                     )
                 }
@@ -76,7 +74,6 @@ class ObligacionFormViewModel(
     fun cambiarNombre(valor: String) = _form.update { it.copy(nombre = valor, error = null) }
     fun cambiarMonto(valor: String) = _form.update { it.copy(monto = valor, error = null) }
     fun cambiarDia(valor: String) = _form.update { it.copy(diaVencimiento = valor, error = null) }
-    fun cambiarFrecuencia(valor: Frecuencia) = _form.update { it.copy(frecuencia = valor, error = null) }
     fun cambiarCategoria(id: Long) = _form.update { it.copy(categoriaId = id, error = null) }
 
     fun crearCategoria(nombre: String, icono: String) {
@@ -97,14 +94,13 @@ class ObligacionFormViewModel(
         if (nombre.isEmpty()) return mostrarError("Escribe un nombre", Campo.NOMBRE)
         val monto = Dinero.aCentavos(f.monto)
             ?: return mostrarError("Escribe un monto mayor que 0", Campo.MONTO)
-        // En QUINCENAL el día es el de la 1.ª quincena; en la 2.ª vence ese día + 15.
-        val diaMaximo = if (f.frecuencia == Frecuencia.QUINCENAL) 15 else 31
-        val dia = f.diaVencimiento.trim().toIntOrNull()?.takeIf { it in 1..diaMaximo }
-            ?: return mostrarError("Escribe un día entre 1 y $diaMaximo", Campo.DIA)
+        val dia = f.diaVencimiento.trim().toIntOrNull()?.takeIf { it in 1..31 }
+            ?: return mostrarError("Escribe un día entre 1 y 31", Campo.DIA)
         val categoriaId = f.categoriaId ?: return mostrarError("Elige una categoría", Campo.CATEGORIA)
 
         _form.update { it.copy(guardando = true) }
         viewModelScope.launch {
+            val hoy = LocalDate.now().toEpochDay()
             val existente = original
             if (existente == null) {
                 repo.agregarObligacion(
@@ -112,8 +108,8 @@ class ObligacionFormViewModel(
                         nombre = nombre,
                         montoCentavos = monto,
                         diaVencimiento = dia,
-                        frecuencia = f.frecuencia,
-                        categoriaId = categoriaId
+                        categoriaId = categoriaId,
+                        desde = hoy
                     )
                 )
             } else {
@@ -122,8 +118,9 @@ class ObligacionFormViewModel(
                         nombre = nombre,
                         montoCentavos = monto,
                         diaVencimiento = dia,
-                        frecuencia = f.frecuencia,
-                        categoriaId = categoriaId
+                        categoriaId = categoriaId,
+                        // Con otro día, lo que ya pasó de este mes no debe salir como vencido.
+                        desde = if (dia == existente.diaVencimiento) existente.desde else hoy
                     )
                 )
             }
@@ -131,7 +128,7 @@ class ObligacionFormViewModel(
         }
     }
 
-    /** Deja de salir en los próximos pagos, pero no se borra: se puede reactivar desde Pagos fijos. */
+    /** Deja de salir en los próximos pagos, pero no se borra: se puede reactivar desde Pagos. */
     fun ocultar() {
         val obligacion = original ?: return
         viewModelScope.launch {

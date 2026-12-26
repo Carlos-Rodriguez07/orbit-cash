@@ -92,6 +92,8 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 - [x] `build: activar R8 y reglas necesarias` + probar la versión release
 - [x] `build: versionName 1.0.0 y versionCode`
 - [x] `docs: política de privacidad`
+- [x] `feat: dinero diario sin quincenas, deudas por cuotas y pestaña Pagos`
+- [x] `feat: guía por sección la primera vez, en lugar de la bienvenida`
 - [ ] `docs: CHANGELOG 1.0.0` → etiqueta `v1.0.0`
 
 ---
@@ -105,4 +107,4 @@ _Ojo: `CalendarioQuincenas` ya mueve el inicio por fines de semana, 15 de septie
 _(Anotar aquí lo que aparezca fuera de la tarea actual.)_
 
 ## Para la 1.1
-Cuentas y transferencias · metas integradas en cuentas · widget "Te quedan" · gastos favoritos · bloqueo con huella · respaldo automático · plan de pago de deudas · modo sin periodo · periodo semanal.
+Cuentas y transferencias · metas integradas en cuentas · widget "Te quedan" · gastos favoritos · bloqueo con huella · respaldo automático · plan de pago de deudas.

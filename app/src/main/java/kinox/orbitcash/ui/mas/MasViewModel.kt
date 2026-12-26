@@ -19,8 +19,8 @@ class MasViewModel(private val ajustes: PreferenciasRepository) : ViewModel() {
     val preferencias: StateFlow<Preferencias?> = ajustes.preferencias
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun repetirPistas() {
-        viewModelScope.launch { ajustes.repetirPistas() }
+    fun repetirAyudas() {
+        viewModelScope.launch { ajustes.repetirAyudas() }
     }
 
     companion object {

@@ -1,7 +1,6 @@
 package kinox.orbitcash.ui.obligacion
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -16,15 +15,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kinox.orbitcash.data.entity.Frecuencia
 import kinox.orbitcash.ui.components.AccionDeFormulario
 import kinox.orbitcash.ui.components.Campo
 import kinox.orbitcash.ui.components.CampoTexto
 import kinox.orbitcash.ui.components.DialogoApp
-import kinox.orbitcash.ui.components.EtiquetaCampo
 import kinox.orbitcash.ui.components.FormularioApp
 import kinox.orbitcash.ui.components.MensajeError
-import kinox.orbitcash.ui.components.Opciones
 import kinox.orbitcash.ui.components.SelectorCategoria
 import kinox.orbitcash.ui.components.TextoDialogo
 import kinox.orbitcash.ui.components.en
@@ -39,7 +35,6 @@ fun ObligacionFormScreen(
     val categorias by vm.categorias.collectAsStateWithLifecycle()
 
     var confirmarOcultar by rememberSaveable { mutableStateOf(false) }
-    val quincenal = form.frecuencia == Frecuencia.QUINCENAL
 
     LaunchedEffect(form.guardado) {
         if (form.guardado) onVolver()
@@ -60,15 +55,6 @@ fun ObligacionFormScreen(
             form.nombre, vm::cambiarNombre, "Nombre",
             placeholder = "Ej. Internet, cuota universidad…", error = form.error.en(Campo.NOMBRE)
         )
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            EtiquetaCampo("Frecuencia")
-            Opciones(
-                valores = Frecuencia.entries,
-                elegido = form.frecuencia,
-                texto = { if (it == Frecuencia.MENSUAL) "Mensual" else "Quincenal" },
-                onElegir = vm::cambiarFrecuencia
-            )
-        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CampoTexto(
                 form.monto, vm::cambiarMonto, "Monto", Modifier.weight(1f),
@@ -76,9 +62,8 @@ fun ObligacionFormScreen(
             )
             CampoTexto(
                 form.diaVencimiento, vm::cambiarDia,
-                if (quincenal) "Primer día (1–15)" else "Vence el día (1–31)", Modifier.weight(1f),
-                placeholder = if (quincenal) "Ej. 5" else "Ej. 18", teclado = KeyboardType.Number,
-                ayuda = if (quincenal) "Y otra vez 15 días después" else null, error = form.error.en(Campo.DIA)
+                "Vence el día (1–31)", Modifier.weight(1f),
+                placeholder = "Ej. 18", teclado = KeyboardType.Number, error = form.error.en(Campo.DIA)
             )
         }
         SelectorCategoria(

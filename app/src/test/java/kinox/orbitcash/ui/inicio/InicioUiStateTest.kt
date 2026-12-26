@@ -3,34 +3,25 @@ package kinox.orbitcash.ui.inicio
 import java.time.LocalDate
 import kinox.orbitcash.domain.OrigenPago
 import kinox.orbitcash.domain.PagoPendiente
-import kinox.orbitcash.domain.ResumenPeriodo
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class InicioUiStateTest {
 
     @Test
-    fun `lo pendiente ya no cuenta como dinero que te queda`() {
-        val estado = InicioUiState(resumen = ResumenPeriodo(50_000, 10_000), pagos = listOf(pago(15_000)))
-        assertEquals(25_000L, estado.teQuedanCentavos)
+    fun `lo pendiente se muestra aparte y no se resta del dinero`() {
+        val estado = InicioUiState(dineroCentavos = 27_000, pagos = listOf(pago(5_000), pago(2_000, pagado = true)))
+        assertEquals(27_000L, estado.dineroCentavos)
+        assertEquals(5_000L, estado.pendienteCentavos)
+        assertEquals(0L, estado.noAlcanzaCentavos)
     }
 
     @Test
-    fun `pagar no cambia lo que te queda`() {
-        val antes = InicioUiState(resumen = ResumenPeriodo(50_000, 10_000), pagos = listOf(pago(15_000)))
-        val despues = InicioUiState(
-            resumen = ResumenPeriodo(50_000, 25_000), pagos = listOf(pago(15_000).copy(pagado = true))
-        )
-        assertEquals(antes.teQuedanCentavos, despues.teQuedanCentavos)
+    fun `avisa cuanto falta si el dinero no cubre lo pendiente`() {
+        assertEquals(3_000L, InicioUiState(dineroCentavos = 2_000, pagos = listOf(pago(5_000))).noAlcanzaCentavos)
     }
 
-    @Test
-    fun `si no alcanza queda en negativo`() {
-        assertEquals(-5_000L, InicioUiState(pagos = listOf(pago(5_000))).teQuedanCentavos)
-    }
-
-    private fun pago(centavos: Long) = PagoPendiente(
-        OrigenPago.OBLIGACION, 1, "Luz", centavos, LocalDate.of(2026, 12, 28), pagado = false,
-        inicioPeriodo = LocalDate.of(2026, 12, 16), finPeriodo = LocalDate.of(2026, 12, 31)
+    private fun pago(centavos: Long, pagado: Boolean = false) = PagoPendiente(
+        OrigenPago.OBLIGACION, 1, "Luz", centavos, LocalDate.of(2026, 12, 28), movimientoId = if (pagado) 1 else null
     )
 }

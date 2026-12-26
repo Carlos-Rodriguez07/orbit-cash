@@ -6,13 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import kinox.orbitcash.data.dao.AdelantoQuincenaDao
+import java.time.LocalDate
 import kinox.orbitcash.data.dao.CategoriaDao
 import kinox.orbitcash.data.dao.DeudaDao
 import kinox.orbitcash.data.dao.MetaDao
 import kinox.orbitcash.data.dao.MovimientoDao
 import kinox.orbitcash.data.dao.ObligacionDao
-import kinox.orbitcash.data.entity.AdelantoQuincena
 import kinox.orbitcash.data.entity.Categoria
 import kinox.orbitcash.data.entity.Deuda
 import kinox.orbitcash.data.entity.Meta
@@ -21,8 +20,7 @@ import kinox.orbitcash.data.entity.Obligacion
 
 @Database(
     entities = [
-        Categoria::class, Movimiento::class, Deuda::class, Obligacion::class, Meta::class,
-        AdelantoQuincena::class
+        Categoria::class, Movimiento::class, Deuda::class, Obligacion::class, Meta::class
     ],
     version = AppDatabase.VERSION,
     exportSchema = true
@@ -33,10 +31,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun deudaDao(): DeudaDao
     abstract fun obligacionDao(): ObligacionDao
     abstract fun metaDao(): MetaDao
-    abstract fun adelantoQuincenaDao(): AdelantoQuincenaDao
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         private const val NOMBRE_ARCHIVO = "gastos_quincena.db"
         const val CATEGORIA_DEUDAS = "Deudas"
 
@@ -101,7 +98,64 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        internal val MIGRACIONES = arrayOf(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+        /**
+         * v5: sin quincenas. Las deudas pasan a ser por cuotas, así que las de antes (con saldo e
+         * interés) se quitan, pero sus pagos quedan como gastos. Un pago fijo quincenal se convierte
+         * en dos mensuales. SQL tomado de schemas/5.json.
+         */
+        private val MIGRACION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE `adelantos_quincena`")
+
+                db.execSQL("UPDATE `movimientos` SET `deudaId` = NULL")
+                db.execSQL("DROP TABLE `deudas`")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `deudas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`nombre` TEXT NOT NULL, `cuotaCentavos` INTEGER NOT NULL, `meses` INTEGER NOT NULL, " +
+                        "`pagadasAntes` INTEGER NOT NULL, `diaPago` INTEGER NOT NULL, `inicio` INTEGER NOT NULL, " +
+                        "`activa` INTEGER NOT NULL)"
+                )
+
+                db.execSQL("ALTER TABLE `movimientos` ADD COLUMN `venceEl` INTEGER")
+                db.execSQL("UPDATE `movimientos` SET `venceEl` = `fecha` WHERE `obligacionId` IS NOT NULL")
+
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `obligaciones_nueva` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`nombre` TEXT NOT NULL, `montoCentavos` INTEGER NOT NULL, `diaVencimiento` INTEGER NOT NULL, " +
+                        "`categoriaId` INTEGER, `activa` INTEGER NOT NULL, `desde` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`categoriaId`) REFERENCES `categorias`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )"
+                )
+                // Lo de quincenas pasadas ya no se veía: que no aparezca de golpe como vencido.
+                val hoy = LocalDate.now()
+                val desde = hoy.withDayOfMonth(if (hoy.dayOfMonth > 15) 16 else 1).toEpochDay()
+                val columnas = "`nombre`, `montoCentavos`, `categoriaId`, `activa`, `desde`, `diaVencimiento`"
+                db.execSQL(
+                    "INSERT INTO `obligaciones_nueva` (`id`, $columnas) " +
+                        "SELECT `id`, `nombre`, `montoCentavos`, `categoriaId`, `activa`, $desde, `diaVencimiento` " +
+                        "FROM `obligaciones`"
+                )
+                val quincenales = db.query("SELECT `id` FROM `obligaciones` WHERE `frecuencia` = 'QUINCENAL'")
+                    .use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) } }
+                quincenales.forEach { id ->
+                    db.execSQL(
+                        "INSERT INTO `obligaciones_nueva` ($columnas) " +
+                            "SELECT `nombre` || ' (2.º pago)', `montoCentavos`, `categoriaId`, `activa`, $desde, " +
+                            "`diaVencimiento` + 15 FROM `obligaciones` WHERE `id` = $id"
+                    )
+                    db.execSQL(
+                        "UPDATE `movimientos` SET `obligacionId` = last_insert_rowid() WHERE `obligacionId` = $id " +
+                            "AND CAST(strftime('%d', `fecha` * 86400, 'unixepoch') AS INTEGER) > 15"
+                    )
+                }
+                db.execSQL("DROP TABLE `obligaciones`")
+                db.execSQL("ALTER TABLE `obligaciones_nueva` RENAME TO `obligaciones`")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_obligaciones_categoriaId` ON `obligaciones` (`categoriaId`)"
+                )
+            }
+        }
+
+        internal val MIGRACIONES = arrayOf(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
 
         /**
          * Abre [ruta] aparte de la base de la app. Room la migra a la versión actual y comprueba que

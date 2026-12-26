@@ -8,8 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import kinox.orbitcash.GastosApp
 import kinox.orbitcash.data.GastosRepository
 import kinox.orbitcash.data.entity.GastoPorCategoria
-import kinox.orbitcash.domain.Periodo
-import kinox.orbitcash.domain.ResumenPeriodo
+import kinox.orbitcash.domain.Totales
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,9 +22,6 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Un periodo del mes con sus fechas reales y totales. */
-data class PeriodoDelMes(val periodo: Periodo, val rango: String, val resumen: ResumenPeriodo)
-
 data class ResumenMesUiState(
     val mes: YearMonth = YearMonth.now(),
     val titulo: String = "",
@@ -33,13 +29,13 @@ data class ResumenMesUiState(
     /** En minúscula, para dentro de una frase. */
     val nombreMes: String = "",
     val esMesActual: Boolean = true,
-    val periodos: List<PeriodoDelMes> = emptyList(),
+    val totales: Totales = Totales(0, 0),
     val categorias: List<GastoPorCategoria> = emptyList(),
     val cargando: Boolean = true
 ) {
-    val ingresosCentavos: Long get() = periodos.sumOf { it.resumen.ingresosCentavos }
-    val gastosCentavos: Long get() = periodos.sumOf { it.resumen.gastosCentavos }
-    val balanceCentavos: Long get() = ingresosCentavos - gastosCentavos
+    val ingresosCentavos: Long get() = totales.ingresosCentavos
+    val gastosCentavos: Long get() = totales.gastosCentavos
+    val balanceCentavos: Long get() = totales.balanceCentavos
 }
 
 private val formatoMes = DateTimeFormatter.ofPattern("MMMM yyyy", Locale("es"))
@@ -49,35 +45,27 @@ private val formatoMesCorto = DateTimeFormatter.ofPattern("MMM", Locale("es"))
 /** Ej.: "29 ene" (sin el punto que agregan algunos formatos en español). */
 private fun diaMes(fecha: LocalDate) = "${fecha.dayOfMonth} ${fecha.format(formatoMesCorto).trimEnd('.')}"
 
-/** El mes abarca sus periodos con las fechas reales (contando pagos adelantados). */
+/** Un reporte de lo que entró y salió en cada mes; no cambia el dinero de Inicio. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResumenMesViewModel(private val repo: GastosRepository) : ViewModel() {
 
-    /** null = el mes del periodo actual. */
+    /** null = el mes actual. */
     private val seleccion = MutableStateFlow<YearMonth?>(null)
 
-    val uiState: StateFlow<ResumenMesUiState> = combine(repo.calendario(), seleccion, ::Pair)
-        .flatMapLatest { (cal, elegido) ->
-            val actual = cal.de(LocalDate.now()).yearMonth
+    val uiState: StateFlow<ResumenMesUiState> = seleccion
+        .flatMapLatest { elegido ->
+            val actual = YearMonth.now()
             val mes = elegido ?: actual
-            val periodos = Periodo.delMes(mes, cal.tipo)
-            val desde = cal.inicio(periodos.first())
-            val hasta = cal.fin(periodos.last())
-            combine(
-                combine(periodos.map { repo.resumen(it, cal) }) { it.toList() },
-                repo.gastosPorCategoria(desde, hasta)
-            ) { resumenes, categorias ->
+            val desde = mes.atDay(1)
+            val hasta = mes.atEndOfMonth()
+            combine(repo.totales(desde, hasta), repo.gastosPorCategoria(desde, hasta)) { totales, categorias ->
                 ResumenMesUiState(
                     mes = mes,
                     titulo = mes.format(formatoMes).replaceFirstChar { it.uppercase() },
-                    rango = if (YearMonth.from(desde) == YearMonth.from(hasta)) {
-                        "${desde.dayOfMonth}–${diaMes(hasta)}"
-                    } else {
-                        "${diaMes(desde)} – ${diaMes(hasta)}"
-                    },
+                    rango = "1–${diaMes(hasta)}",
                     nombreMes = mes.format(formatoNombreMes),
                     esMesActual = mes == actual,
-                    periodos = periodos.zip(resumenes) { p, resumen -> PeriodoDelMes(p, cal.rango(p), resumen) },
+                    totales = totales,
                     categorias = categorias,
                     cargando = false
                 )

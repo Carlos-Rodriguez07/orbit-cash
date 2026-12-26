@@ -42,13 +42,12 @@ Los valores viven en `ui/theme/Tokens.kt` (`TokensColor`, una instancia clara y 
 | `acento` | Lima para texto, íconos y bordes; en claro es verde bosque, porque el lima no se lee sobre blanco |
 | `acentoRelleno`, `sobreAcento` | Relleno lima de botones y lo que va encima |
 | `seleccion` | Fondo de una opción elegida |
-| `avance` | Pasos completados de la bienvenida |
-| `grafica` | Barras de metas y categorías |
+| `avance` | Barras de metas, cuotas y categorías, y pasos de la guía |
 | `alerta`, `sobreAlerta` | Solo errores y borrar |
 
 Los montos de ingresos y gastos van en `textoPrincipal` y se distinguen por el signo.
 Las tarjetas de pago van todas en lima (`Degradados.PorPagar`): lo vencido se distingue por "Venció" en negrita,
-no por el color. El logo y la entrada usan `ColoresMarca`, igual en ambos modos.
+no por el color. El logo son tres barras que suben, el planeta y su anillo con puntas finas. El logo y la entrada usan `ColoresMarca`, igual en ambos modos.
 Seguir el modo del sistema. Color dinámico desactivado.
 
 ---
@@ -104,18 +103,22 @@ Sin MAYÚSCULAS forzadas. Los títulos van en tipo oración.
 
 ## 6. Pantallas
 
-- **Inicio**: periodo y ajustes; "Te quedan" (o "Te faltan") con lo pendiente ya restado;
-  acciones redondas (Registrar, Pago fijo, Deuda, Meta, Ver fijos); próximos pagos en tarjetas; registros por día.
-- **Resumen**: "Gastaste" con ingresos, gastos y balance; categorías en barras de un solo color, de mayor a menor;
-  por quincena. Nada de donas.
+- **Inicio**: "Tienes" con el dinero de uso diario, sin restar lo pendiente ni sumar lo ahorrado; debajo, lo que
+  falta pagar y, si no alcanza, una píldora y la luz de alerta. Acciones redondas (Registrar, Pago fijo, Cuotas,
+  Meta); próximos pagos en tarjetas; registros por día, sin cortes.
+- **Resumen**: "Gastaste" con ingresos, gastos y balance; categorías en barras de un solo color, de mayor a menor.
+  Va por mes y es solo un reporte. Nada de donas.
 - **Metas**: una tarjeta por meta con barra y porcentaje, "Aportar" y "Retirar". Tocarla la edita.
-  Retirar pregunta si el dinero vuelve al disponible o si se gastó.
-- **Deudas**: saldo, mínimo y próxima fecha de pago; si se pasó, "Venció el …" en negrita.
-- **Pagos fijos**: total al mes y filas con el ícono de su categoría. "Agregar" va fijo abajo.
+  Aportar pregunta si sale del dinero diario o si ya se tenía; retirar, si vuelve al diario o si se gastó.
+- **Pagos**: total al mes y dos grupos, cada uno con su "Agregar". **Cuotas**: tarjeta con barra, porcentaje, cuotas
+  pagadas, lo que falta y "Pagar cuota". **Fijos**: filas con su próxima fecha. Si se pasó, "Venció el …" en negrita.
+- **Nueva deuda**: meses, cuota, día y cuotas ya pagadas; el total y el porcentaje salen solos mientras se escribe.
 - **Registrar**: monto centrado y teclado propio; fecha y descripción son dos botones sobre el teclado.
   Al editar se usa el teclado del sistema y aparece "Eliminar".
 - **Entrada**: al abrir la app, a pantalla completa y en negro (ver §7).
-- **Bienvenida**: portada con el logo y tres pasos con avance ("Paso 1 de 3"); cada uno se puede saltar.
+- **Guía**: la primera vez que se entra a cada sección, un velo negro ilumina una parte a la vez con borde lima; una
+  flecha con rizo la une a su explicación. Avance, "Siguiente" y "Saltar". Sale con los colores del modo oscuro en los dos
+  modos. Se repite desde Más.
 
 ---
 
@@ -123,7 +126,7 @@ Sin MAYÚSCULAS forzadas. Los títulos van en tipo oración.
 
 - Transiciones entre pantallas: fade + desplazamiento de 24dp, 250ms.
 - **Entrada** (`ui/Entrada.kt`, unos 3 s): una línea llega desde la izquierda, le da vueltas al planeta hasta ser
-  su anillo y el planeta pasa a ser la "O" de OrbitCash. Después se abre un círculo hacia la app.
+  su anillo, del planeta suben las barras del logo y al lado aparece el nombre. Después se abre un círculo hacia la app.
   Solo sale al abrir la app; un toque la adelanta y el atajo "Registrar gasto" la salta.
 - **Conteo** (`Conteo.kt`, 1.7 s): tras la entrada, cada cifra rueda hacia arriba dentro de su línea y se detiene
   de izquierda a derecha. No actúa con las cifras ocultas.

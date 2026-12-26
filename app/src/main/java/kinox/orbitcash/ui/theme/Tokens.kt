@@ -32,10 +32,8 @@ data class TokensColor(
     val sobreAcento: Color,
     /** Fondo de una opción elegida. */
     val seleccion: Color,
-    /** Pasos completados de la bienvenida. */
+    /** Lo que ya se avanzó: barras de metas, cuotas y categorías, y pasos de la guía. */
     val avance: Color,
-    /** Barras de metas y categorías. */
-    val grafica: Color,
     /** Solo para errores y borrar: los montos y los vencimientos van en color neutro. */
     val alerta: Color,
     val sobreAlerta: Color,
@@ -72,7 +70,6 @@ val TokensClaros = TokensColor(
     sobreAcento = Negro,
     seleccion = Color(0xFFECFBCB),
     avance = LimaProfundo,
-    grafica = Color(0xFF5B45B8),
     alerta = Color(0xFFB3261E),
     sobreAlerta = Color.White,
     icono = Color(0xFF565C4A),
@@ -102,7 +99,6 @@ val TokensOscuros = TokensColor(
     sobreAcento = Negro,
     seleccion = Color(0xFF222B10),
     avance = Lima,
-    grafica = Color(0xFFB7A5FF),
     alerta = Color(0xFFFF7A66),
     sobreAlerta = Negro,
     icono = Color(0xFFDEE3D2),

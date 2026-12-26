@@ -211,7 +211,7 @@ fun BarraProgreso(fraccion: Float, modifier: Modifier = Modifier, alto: Dp = 6.d
                 .fillMaxWidth(visible)
                 .fillMaxHeight()
                 .clip(CircleShape)
-                .background(LocalTokens.current.grafica)
+                .background(LocalTokens.current.avance)
         )
     }
 }
@@ -224,7 +224,8 @@ fun EstadoVacio(
     texto: String,
     accion: String? = null,
     onAccion: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    modifierAccion: Modifier = Modifier
 ) {
     val t = LocalTokens.current
     Column(
@@ -256,7 +257,9 @@ fun EstadoVacio(
             color = t.sobreLuz,
             textAlign = TextAlign.Center
         )
-        if (accion != null) BotonPrincipal(accion, onAccion, Modifier.padding(top = 12.dp), compacto = true)
+        if (accion != null) {
+            BotonPrincipal(accion, onAccion, Modifier.padding(top = 12.dp).then(modifierAccion), compacto = true)
+        }
     }
 }
 
@@ -306,7 +309,7 @@ private fun PreviewFilas() = VistaPrevia {
             TextoMonto("-$45.20")
         }
         DivisorFila()
-        FilaLista(visualDeCategoria("Salario"), "Quincena", detalle = { TextoDetalle("Salario · lun 9") }) {
+        FilaLista(visualDeCategoria("Salario"), "Sueldo", detalle = { TextoDetalle("Salario · lun 9") }) {
             TextoMonto("+$270.00")
         }
     }

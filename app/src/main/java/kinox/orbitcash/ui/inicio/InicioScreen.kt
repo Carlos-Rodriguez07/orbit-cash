@@ -47,13 +47,12 @@ import kinox.orbitcash.domain.DiaDeActividad
 import kinox.orbitcash.domain.Dinero
 import kinox.orbitcash.domain.OrigenPago
 import kinox.orbitcash.domain.PagoPendiente
+import kinox.orbitcash.domain.Guia
+import kinox.orbitcash.domain.ObjetivoGuia
 import kinox.orbitcash.domain.Pista
-import kinox.orbitcash.domain.ResumenPeriodo
-import kinox.orbitcash.domain.TipoPeriodo
 import kinox.orbitcash.domain.porDia
 import kinox.orbitcash.domain.tituloDelDia
 import kinox.orbitcash.ui.components.AvisoDeshacer
-import kinox.orbitcash.ui.components.BotonPrincipal
 import kinox.orbitcash.ui.components.BotonTexto
 import kinox.orbitcash.ui.components.DialogoApp
 import kinox.orbitcash.ui.components.DivisorFila
@@ -62,7 +61,6 @@ import kinox.orbitcash.ui.components.FilaEnlace
 import kinox.orbitcash.ui.components.FilaLista
 import kinox.orbitcash.ui.components.PantallaApp
 import kinox.orbitcash.ui.components.RaizApp
-import kinox.orbitcash.ui.components.SelectorFechas
 import kinox.orbitcash.ui.components.SuperficiePlana
 import kinox.orbitcash.ui.components.TextoDetalle
 import kinox.orbitcash.ui.components.TextoDialogo
@@ -71,6 +69,8 @@ import kinox.orbitcash.ui.components.VisualCategoria
 import kinox.orbitcash.ui.components.estaDesplazada
 import kinox.orbitcash.ui.components.rellenoLista
 import kinox.orbitcash.ui.components.visualDeCategoria
+import kinox.orbitcash.ui.guia.objetivoGuia
+import kinox.orbitcash.ui.guia.subirParaLaGuia
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.GastosTheme
 import kinox.orbitcash.ui.theme.LocalTokens
@@ -92,6 +92,7 @@ fun InicioScreen(
     val estado by vm.uiState.collectAsStateWithLifecycle()
     val pista by vm.pista.collectAsStateWithLifecycle()
     val aviso by vm.aviso.collectAsStateWithLifecycle()
+    val sinDinero by vm.sinDinero.collectAsStateWithLifecycle()
     val borrado by vm.borrado.collectAsStateWithLifecycle()
     // Con TalkBack u otras ayudas, el sistema puede pedir más tiempo para alcanzar el botón.
     val milisParaDeshacer = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
@@ -107,11 +108,6 @@ fun InicioScreen(
 
     ContenidoInicio(
         estado = estado,
-        onAnterior = vm::periodoAnterior,
-        onSiguiente = vm::periodoSiguiente,
-        onHoy = vm::irAlPeriodoActual,
-        onIniciarHoy = vm::iniciarHoy,
-        onDeshacerAdelanto = vm::deshacerAdelanto,
         onPagar = vm::pagar,
         onQuitarPago = { aQuitar = it },
         onEliminar = { vm.eliminar(it.movimiento, milisParaDeshacer) },
@@ -125,7 +121,7 @@ fun InicioScreen(
             AvisoDeshacer(
                 mensaje = borrado?.let {
                     when {
-                        it.deudaId != null -> "Pago eliminado. El saldo de la deuda subió."
+                        it.deudaId != null -> "Pago eliminado. La cuota vuelve a estar pendiente."
                         it.tipo == TipoMovimiento.INGRESO -> "Ingreso eliminado"
                         else -> "Gasto eliminado"
                     }
@@ -143,12 +139,22 @@ fun InicioScreen(
             onCancelar = { aQuitar = null }
         ) {
             TextoDialogo(
-                "Se elimina el gasto de ${Dinero.formatear(pago.montoCentavos)} de \"${pago.nombre}\" " +
-                    if (pago.origen == OrigenPago.DEUDA) {
-                        "y el saldo de la deuda vuelve a subir."
-                    } else {
-                        "y vuelve a quedar pendiente."
-                    }
+                "Se elimina el gasto de ${Dinero.formatear(pago.montoCentavos)} de \"${pago.nombre}\". " +
+                    "El dinero vuelve a tu saldo y el pago queda pendiente."
+            )
+        }
+    }
+
+    sinDinero?.let { pago ->
+        DialogoApp(
+            titulo = "No te alcanza",
+            textoConfirmar = "Pagar igual",
+            onConfirmar = { vm.pagarDeTodasFormas(pago) },
+            onCancelar = vm::olvidarPago
+        ) {
+            TextoDialogo(
+                "Tienes ${Dinero.formatear(estado.dineroCentavos)} y \"${pago.nombre}\" es de " +
+                    "${Dinero.formatear(pago.montoCentavos)}. Si ya lo pagaste con otro dinero, puedes anotarlo igual."
             )
         }
     }
@@ -168,11 +174,6 @@ fun InicioScreen(
 @Composable
 private fun ContenidoInicio(
     estado: InicioUiState,
-    onAnterior: () -> Unit,
-    onSiguiente: () -> Unit,
-    onHoy: () -> Unit,
-    onIniciarHoy: () -> Unit,
-    onDeshacerAdelanto: () -> Unit,
     onPagar: (PagoPendiente) -> Unit,
     onQuitarPago: (PagoPendiente) -> Unit,
     onEliminar: (MovimientoConCategoria) -> Unit,
@@ -185,21 +186,13 @@ private fun ContenidoInicio(
     avisoInferior: @Composable () -> Unit = {}
 ) {
     val lista = rememberLazyListState()
+    lista.subirParaLaGuia(Guia.INICIO)
     val dias = remember(estado.movimientos) { estado.movimientos.porDia() }
     PantallaApp(
         titulo = "Mis gastos",
         conVidrio = lista.estaDesplazada(),
-        enLugarDelTitulo = {
-            SelectorFechas(
-                estado.periodo.etiqueta(),
-                estado.rango,
-                estado.periodo.tipo.nombre.replaceFirstChar { it.uppercase() },
-                onAnterior,
-                onSiguiente
-            )
-        },
         accion = {
-            IconButton(onClick = onAbrirMas) {
+            IconButton(onClick = onAbrirMas, modifier = Modifier.objetivoGuia(ObjetivoGuia.INICIO_MAS)) {
                 Icon(
                     Icons.Outlined.Settings,
                     contentDescription = "Más",
@@ -215,18 +208,23 @@ private fun ContenidoInicio(
             contentPadding = rellenoLista(relleno),
             verticalArrangement = Arrangement.spacedBy(SeparacionBloques)
         ) {
-            item(key = "monto") { MontoPrincipal(estado, onAlternarCifras) }
-            item(key = "acciones") { FilaAcciones(acciones) }
-            if (estado.estaVacio && estado.esActual) {
-                item(key = "empezar") { PrimerosPasos(estado, acciones) }
-            } else if (!estado.cargando) {
-                item(key = "pagos") { SeccionPagos(estado, onPagar, onQuitarPago) }
+            item(key = "monto") {
+                Box(Modifier.objetivoGuia(ObjetivoGuia.INICIO_MONTO)) { MontoPrincipal(estado, onAlternarCifras) }
             }
-            if (estado.puedeIniciarHoy || estado.adelantoManual || !estado.esActual) {
-                item(key = "periodo") { AccionesPeriodo(estado, onHoy, onIniciarHoy, onDeshacerAdelanto) }
+            item(key = "acciones") {
+                Box(Modifier.objetivoGuia(ObjetivoGuia.INICIO_ACCIONES)) { FilaAcciones(acciones) }
+            }
+            if (estado.estaVacio) {
+                item(key = "empezar") {
+                    Box(Modifier.objetivoGuia(ObjetivoGuia.INICIO_PRIMEROS_PASOS)) { PrimerosPasos(acciones) }
+                }
+            } else if (!estado.cargando) {
+                item(key = "pagos") {
+                    Box(Modifier.objetivoGuia(ObjetivoGuia.INICIO_PAGOS)) { SeccionPagos(estado, onPagar, onQuitarPago) }
+                }
             }
             pista?.let { item(key = "pista") { TarjetaPista(it, onCerrar = { onCerrarPista(it) }) } }
-            if (dias.isEmpty() && estado.pagos.isNotEmpty() && estado.esActual) {
+            if (dias.isEmpty() && estado.pagos.isNotEmpty()) {
                 item(key = "sin actividad") {
                     TextoDetalle("Aún no hay movimientos. Toca Registrar para anotar un gasto o un ingreso.")
                 }
@@ -238,13 +236,13 @@ private fun ContenidoInicio(
 
 /** Lo primero que hay que anotar para que el monto de arriba diga algo. */
 @Composable
-private fun PrimerosPasos(estado: InicioUiState, acciones: AccionesInicio) {
+private fun PrimerosPasos(acciones: AccionesInicio) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Para empezar", style = EstilosTexto.tituloSeccion, color = LocalTokens.current.textoPrincipal)
         SuperficiePlana(Modifier.fillMaxWidth(), relleno = PaddingValues()) {
             FilaEnlace(
-                VisualCategoria(Icons.Outlined.Payments), "Anota tu ingreso",
-                "Lo que recibes ${estado.periodo.tipo.este}", acciones.registrarIngreso
+                VisualCategoria(Icons.Outlined.Payments), "Anota tu dinero",
+                "Lo que tienes hoy para tus gastos", acciones.registrarIngreso
             )
             DivisorFila()
             FilaEnlace(
@@ -280,36 +278,10 @@ private fun SeccionPagos(
             if (porPagar > 0) TextoDetalle("$porPagar por pagar · ${Dinero.formatear(estado.pendienteCentavos)}")
         }
         if (estado.pagos.isEmpty()) {
-            TextoDetalle("Nada por pagar en ${estado.periodo.tipo.este}.")
+            TextoDetalle("Nada por pagar este mes.")
         } else {
             TarjetasDePago(estado.pagos, onPagar, onQuitarPago)
         }
-    }
-}
-
-/** Solo aparece cuando hay algo que decidir sobre el periodo. */
-@Composable
-private fun AccionesPeriodo(
-    estado: InicioUiState,
-    onHoy: () -> Unit,
-    onIniciarHoy: () -> Unit,
-    onDeshacerAdelanto: () -> Unit
-) {
-    val t = LocalTokens.current
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (estado.puedeIniciarHoy) {
-            // Cuando el pago llega antes (feriado, Semana Santa, adelanto de la empresa).
-            SuperficiePlana(Modifier.fillMaxWidth()) {
-                Text("¿Ya te pagaron?", style = EstilosTexto.tituloSeccion, color = t.textoPrincipal)
-                TextoDetalle("Empieza ${estado.periodo.tipo.este} hoy, sin esperar a la fecha.")
-                BotonPrincipal(
-                    "Iniciar ${estado.periodo.tipo.este} hoy", onIniciarHoy,
-                    Modifier.padding(top = 10.dp).fillMaxWidth(), compacto = true
-                )
-            }
-        }
-        if (estado.adelantoManual) BotonTexto("Deshacer inicio adelantado", onDeshacerAdelanto)
-        if (!estado.esActual) BotonTexto("Ir ${if (estado.periodo.tipo is TipoPeriodo.Mensual) "al" else "a la"} actual", onHoy)
     }
 }
 
@@ -361,6 +333,7 @@ private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
         item.metaNombre == null -> item.categoriaNombre ?: "Sin categoría"
         m.tipo == TipoMovimiento.GASTO -> "Ahorro · ${item.metaNombre}"
         m.tipo == TipoMovimiento.INGRESO -> "Retiro · ${item.metaNombre}"
+        m.tipo == TipoMovimiento.YA_AHORRADO -> "Ya ahorrado · ${item.metaNombre}"
         else -> "Gastado de ${item.metaNombre}"
     }
     FilaLista(
@@ -378,10 +351,10 @@ private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
         // Un gasto sin descripción lleva el nombre de su categoría: no hace falta repetirlo.
         detalle = { if (origen != m.descripcion) TextoDetalle(origen) }
     ) {
-        // Lo gastado desde una meta ya se descontó al aportarlo: se muestra más claro.
+        // Lo que solo mueve una meta no cambia el dinero diario: se muestra más claro.
         TextoMonto(
-            (if (esIngreso) "+" else "-") + Dinero.formatear(m.montoCentavos),
-            color = if (m.tipo == TipoMovimiento.GASTO_META) t.textoSecundario else t.textoPrincipal
+            (if (esIngreso || m.tipo == TipoMovimiento.YA_AHORRADO) "+" else "-") + Dinero.formatear(m.montoCentavos),
+            color = if (esIngreso || m.tipo == TipoMovimiento.GASTO) t.textoPrincipal else t.textoSecundario
         )
     }
 }
@@ -389,18 +362,15 @@ private fun FilaMovimiento(item: MovimientoConCategoria, onEditar: () -> Unit) {
 // ---------- Previews ----------
 
 private val estadoEjemplo = InicioUiState(
-    rango = "13–30 nov",
-    resumen = ResumenPeriodo(ingresosCentavos = 75_000, gastosCentavos = 32_450),
+    dineroCentavos = 27_000,
     pagos = listOf(
         PagoPendiente(
-            OrigenPago.DEUDA, 1, "Tarjeta BAC", 12_000, LocalDate.now().minusDays(1), false,
-            inicioPeriodo = LocalDate.now().minusDays(5), finPeriodo = LocalDate.now().plusDays(5),
+            OrigenPago.DEUDA, 1, "Televisor", 2_500, LocalDate.now().minusDays(1), cuota = 4, cuotas = 12,
             categoriaNombre = "Deudas"
         ),
         PagoPendiente(
-            OrigenPago.OBLIGACION, 2, "Internet", 3_500, LocalDate.now(), true,
-            inicioPeriodo = LocalDate.now().minusDays(5), finPeriodo = LocalDate.now().plusDays(5),
-            categoriaNombre = "Servicios"
+            OrigenPago.OBLIGACION, 2, "Internet", 3_500, LocalDate.now(), movimientoId = 9,
+            pagadoEl = LocalDate.now(), categoriaNombre = "Servicios"
         )
     ),
     movimientos = listOf(
@@ -409,7 +379,7 @@ private val estadoEjemplo = InicioUiState(
             "Comida"
         ),
         MovimientoConCategoria(
-            Movimiento(2, TipoMovimiento.INGRESO, 75_000, "Quincena", LocalDate.now().toEpochDay(), null),
+            Movimiento(2, TipoMovimiento.INGRESO, 75_000, "Sueldo", LocalDate.now().toEpochDay(), null),
             "Salario"
         )
     ),
@@ -421,7 +391,7 @@ private val estadoEjemplo = InicioUiState(
 private fun PreviewInicio() {
     GastosTheme {
         RaizApp {
-            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, AccionesInicio())
+            ContenidoInicio(estadoEjemplo, {}, {}, {}, {}, {}, AccionesInicio())
         }
     }
 }

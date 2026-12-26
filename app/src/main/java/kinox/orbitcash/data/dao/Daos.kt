@@ -3,10 +3,8 @@ package kinox.orbitcash.data.dao
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
-import kinox.orbitcash.data.entity.AdelantoQuincena
 import kinox.orbitcash.data.entity.Categoria
 import kinox.orbitcash.data.entity.Deuda
 import kinox.orbitcash.data.entity.GastoPorCategoria
@@ -76,11 +74,10 @@ interface MovimientoDao {
         FROM movimientos m
         LEFT JOIN categorias c ON c.id = m.categoriaId
         LEFT JOIN metas mt ON mt.id = m.metaId
-        WHERE m.fecha BETWEEN :desde AND :hasta
         ORDER BY m.fecha DESC, m.id DESC
         """
     )
-    fun observarEnRango(desde: Long, hasta: Long): Flow<List<MovimientoConCategoria>>
+    fun observarTodos(): Flow<List<MovimientoConCategoria>>
 
     /** Toda la actividad, de la más reciente a la más antigua, para exportarla. */
     @Query(
@@ -103,22 +100,26 @@ interface MovimientoDao {
     )
     fun observarTotal(tipo: TipoMovimiento, desde: Long, hasta: Long): Flow<Long>
 
-    /** El id de la deuda por cada pago registrado en el rango: se repite si se pagó más de una vez. */
+    /** El dinero de uso diario: todo lo que ha entrado menos todo lo que ha salido. */
     @Query(
         """
-        SELECT deudaId FROM movimientos
-        WHERE deudaId IS NOT NULL AND fecha BETWEEN :desde AND :hasta
+        SELECT COALESCE(SUM(CASE tipo WHEN 'INGRESO' THEN montoCentavos WHEN 'GASTO' THEN -montoCentavos ELSE 0 END), 0)
+        FROM movimientos
         """
     )
-    fun observarDeudasPagadas(desde: Long, hasta: Long): Flow<List<Long>>
+    fun observarDineroDiario(): Flow<Long>
 
-    @Query("SELECT * FROM movimientos WHERE obligacionId = :id AND fecha BETWEEN :desde AND :hasta ORDER BY fecha, id")
-    suspend fun pagosDeObligacion(id: Long, desde: Long, hasta: Long): List<Movimiento>
+    /** Los pagos de obligaciones y deudas, del más antiguo al más reciente. */
+    @Query("SELECT * FROM movimientos WHERE deudaId IS NOT NULL OR obligacionId IS NOT NULL ORDER BY fecha, id")
+    fun observarPagos(): Flow<List<Movimiento>>
 
-    @Query("SELECT * FROM movimientos WHERE deudaId = :id AND fecha BETWEEN :desde AND :hasta ORDER BY fecha, id")
-    suspend fun pagosDeDeuda(id: Long, desde: Long, hasta: Long): List<Movimiento>
+    @Query("SELECT * FROM movimientos WHERE obligacionId = :id ORDER BY fecha, id")
+    suspend fun pagosDeObligacion(id: Long): List<Movimiento>
 
-    /** Gastos del rango agrupados por categoría, del mayor al menor. GASTO_META no cuenta. */
+    @Query("SELECT * FROM movimientos WHERE deudaId = :id ORDER BY fecha, id")
+    suspend fun pagosDeDeuda(id: Long): List<Movimiento>
+
+    /** Gastos del rango agrupados por categoría, del mayor al menor. Lo que no sale del dinero diario no cuenta. */
     @Query(
         """
         SELECT c.nombre AS nombre, c.icono AS icono, (m.metaId IS NOT NULL) AS esAhorro,
@@ -131,21 +132,12 @@ interface MovimientoDao {
         """
     )
     fun observarGastosPorCategoria(desde: Long, hasta: Long): Flow<List<GastoPorCategoria>>
-
-    /** El id de la obligación por cada pago registrado en el rango: se repite si se pagó más de una vez. */
-    @Query(
-        """
-        SELECT obligacionId FROM movimientos
-        WHERE obligacionId IS NOT NULL AND fecha BETWEEN :desde AND :hasta
-        """
-    )
-    fun observarObligacionesPagadas(desde: Long, hasta: Long): Flow<List<Long>>
 }
 
-/** Un aporte suma al saldo; un retiro o un gasto desde la meta restan. */
+/** Un aporte o lo que ya se tenía suman al saldo; un retiro o un gasto desde la meta restan. */
 private const val SALDO_META = """
     COALESCE(SUM(CASE
-        WHEN m.tipo = 'GASTO' THEN m.montoCentavos
+        WHEN m.tipo IN ('GASTO', 'YA_AHORRADO') THEN m.montoCentavos
         WHEN m.tipo IN ('INGRESO', 'GASTO_META') THEN -m.montoCentavos
         ELSE 0 END), 0)
 """
@@ -175,18 +167,6 @@ interface MetaDao {
 }
 
 @Dao
-interface AdelantoQuincenaDao {
-    @Query("SELECT * FROM adelantos_quincena")
-    fun observarTodos(): Flow<List<AdelantoQuincena>>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun guardar(adelanto: AdelantoQuincena)
-
-    @Query("DELETE FROM adelantos_quincena WHERE anio = :anio AND mes = :mes AND numero = :numero")
-    suspend fun eliminar(anio: Int, mes: Int, numero: Int)
-}
-
-@Dao
 interface DeudaDao {
     @Insert
     suspend fun insertar(deuda: Deuda): Long
@@ -205,9 +185,6 @@ interface DeudaDao {
 
     @Query("UPDATE deudas SET activa = :activa WHERE id = :id")
     suspend fun cambiarActiva(id: Long, activa: Boolean)
-
-    @Query("UPDATE deudas SET activa = 1, saldoCentavos = :saldoCentavos WHERE id = :id")
-    suspend fun reactivarConSaldo(id: Long, saldoCentavos: Long)
 
     @Query("SELECT * FROM deudas WHERE id = :id")
     suspend fun obtener(id: Long): Deuda?
@@ -230,8 +207,12 @@ interface ObligacionDao {
     @Query("SELECT * FROM obligaciones WHERE activa = 0 ORDER BY nombre")
     fun observarInactivas(): Flow<List<Obligacion>>
 
-    @Query("UPDATE obligaciones SET activa = :activa WHERE id = :id")
-    suspend fun cambiarActiva(id: Long, activa: Boolean)
+    @Query("UPDATE obligaciones SET activa = 0 WHERE id = :id")
+    suspend fun archivar(id: Long)
+
+    /** [desde]: lo que venció mientras estaba oculta no se cuenta. */
+    @Query("UPDATE obligaciones SET activa = 1, desde = :desde WHERE id = :id")
+    suspend fun reactivar(id: Long, desde: Long)
 
     @Query("SELECT * FROM obligaciones WHERE id = :id")
     suspend fun obtener(id: Long): Obligacion?

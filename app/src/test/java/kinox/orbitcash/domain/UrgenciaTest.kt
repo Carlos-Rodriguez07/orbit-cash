@@ -9,8 +9,8 @@ class UrgenciaTest {
     private val hoy = LocalDate.of(2026, 12, 21)
 
     private fun pago(nombre: String, dias: Long, pagado: Boolean = false) = PagoPendiente(
-        OrigenPago.OBLIGACION, 1, nombre, 1_000, hoy.plusDays(dias), pagado,
-        inicioPeriodo = LocalDate.of(2026, 12, 16), finPeriodo = LocalDate.of(2026, 12, 31)
+        OrigenPago.OBLIGACION, 1, nombre, 1_000, hoy.plusDays(dias),
+        movimientoId = if (pagado) 1 else null
     )
 
     @Test

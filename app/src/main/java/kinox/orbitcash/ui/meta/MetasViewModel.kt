@@ -28,8 +28,8 @@ class MetasViewModel(private val repo: GastosRepository) : ViewModel() {
         .map { MetasUiState(it, cargando = false) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MetasUiState())
 
-    fun aportar(meta: Meta, centavos: Long) {
-        viewModelScope.launch { repo.aportarAMeta(meta, centavos) }
+    fun aportar(meta: Meta, centavos: Long, yaAhorrado: Boolean) {
+        viewModelScope.launch { repo.aportarAMeta(meta, centavos, yaAhorrado) }
     }
 
     /** El diálogo ya valida contra el saldo; el repositorio vuelve a comprobarlo en la transacción. */

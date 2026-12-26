@@ -26,6 +26,21 @@
         <receiver
             android:name=".avisos.PagarDesdeAviso"
             android:exported="false" />
+
+        <receiver
+            android:name=".widget.WidgetDinero"
+            android:exported="false"
+            android:label="@string/widget_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dinero" />
+            <meta-data
+                android:name="samsung.appwidget.colorful.info"
+                android:resource="@xml/widget_samsung" />
+        </receiver>
     </application>
 
 </manifest>

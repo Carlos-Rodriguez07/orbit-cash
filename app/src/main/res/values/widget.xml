@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_tinte">#E614160F</color>
+    <color name="widget_borde">#40FFFFFF</color>
+    <color name="widget_vidrio_arriba">#A32A2D24</color>
+    <color name="widget_vidrio_abajo">#A30A0B08</color>
+</resources>

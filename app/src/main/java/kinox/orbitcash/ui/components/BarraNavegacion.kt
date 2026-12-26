@@ -62,6 +62,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kinox.orbitcash.domain.ObjetivoGuia
+import kinox.orbitcash.ui.guia.objetivoGuia
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.LocalTokens
 import kinox.orbitcash.ui.theme.TokensColor
@@ -135,6 +137,12 @@ fun BarraNavegacion(
     ) {
         val paso = (maxWidth - MargenLateral * 2) / destinos.size
         FormaBarra(estado, destinos.size, t, Modifier.matchParentSize())
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(top = AltoSobreCuerpo - AsomaCirculo)
+                .objetivoGuia(ObjetivoGuia.BARRA)
+        )
         Row(
             Modifier
                 .align(Alignment.TopCenter)
@@ -295,7 +303,7 @@ private fun PreviewBarraNavegacion() = VistaPrevia {
         DestinoBarra("inicio", "Inicio", Icons.Outlined.Home),
         DestinoBarra("mes", "Resumen", Icons.Outlined.BarChart),
         DestinoBarra("metas", "Metas", Icons.Outlined.Savings),
-        DestinoBarra("deudas", "Deudas", Icons.Outlined.CreditCard)
+        DestinoBarra("pagos", "Pagos", Icons.Outlined.CreditCard)
     )
     destinos.indices.forEach { BarraNavegacion(destinos, it, {}) }
 }

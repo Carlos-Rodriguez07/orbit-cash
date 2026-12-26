@@ -26,7 +26,7 @@ class AvisosDePago(private val context: Context) {
     fun crearCanal() = notificaciones.createNotificationChannel(
         NotificationChannelCompat.Builder(CANAL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
             .setName("Pagos por vencer")
-            .setDescription("Avisos de pagos fijos y deudas próximos a vencer o vencidos")
+            .setDescription("Avisos de pagos fijos y cuotas próximos a vencer o vencidos")
             .build()
     )
 
@@ -37,12 +37,13 @@ class AvisosDePago(private val context: Context) {
         pagos.forEach { pago ->
             val aviso = base()
                 .setContentTitle("${pago.nombre} ${textoVencimiento(pago.vence, hoy)}")
-                .setContentText(Dinero.formatear(pago.montoCentavos))
+                .setContentText(
+                    Dinero.formatear(pago.montoCentavos) +
+                        if (pago.cuotas > 0) " · cuota ${pago.cuota} de ${pago.cuotas}" else ""
+                )
                 .setContentIntent(abrirApp())
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            if (pago.sePuedePagar(hoy)) {
-                aviso.addAction(0, "Pagar", PagarDesdeAviso.intent(context, pago, etiqueta(pago)))
-            }
+                .addAction(0, "Pagar", PagarDesdeAviso.intent(context, pago, etiqueta(pago)))
             notificaciones.notify(etiqueta(pago), ID, aviso.build())
         }
     }

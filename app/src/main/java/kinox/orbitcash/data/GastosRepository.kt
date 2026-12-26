@@ -1,10 +1,8 @@
 package kinox.orbitcash.data
 
 import androidx.room.withTransaction
-import kinox.orbitcash.data.entity.AdelantoQuincena
 import kinox.orbitcash.data.entity.Categoria
 import kinox.orbitcash.data.entity.Deuda
-import kinox.orbitcash.data.entity.Frecuencia
 import kinox.orbitcash.data.entity.GastoPorCategoria
 import kinox.orbitcash.data.entity.Meta
 import kinox.orbitcash.data.entity.MetaConSaldo
@@ -12,36 +10,25 @@ import kinox.orbitcash.data.entity.Movimiento
 import kinox.orbitcash.data.entity.MovimientoConCategoria
 import kinox.orbitcash.data.entity.Obligacion
 import kinox.orbitcash.data.entity.TipoMovimiento
-import kinox.orbitcash.domain.CalendarioPeriodos
+import kinox.orbitcash.domain.DeudaEnCuotas
 import kinox.orbitcash.domain.OrigenPago
 import kinox.orbitcash.domain.PagoPendiente
-import kinox.orbitcash.domain.Periodo
-import kinox.orbitcash.domain.ResumenPeriodo
-import kinox.orbitcash.domain.TipoPeriodo
-import kinox.orbitcash.domain.conPago
-import kinox.orbitcash.domain.sinPago
-import kinox.orbitcash.domain.vencimientosEn
+import kinox.orbitcash.domain.Totales
+import kinox.orbitcash.domain.pagosALaVista
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** Punto único de acceso a los datos para los ViewModels. */
-class GastosRepository(
-    private val db: AppDatabase,
-    private val tipoPeriodo: Flow<TipoPeriodo> = flowOf(TipoPeriodo.Quincenal())
-) {
+class GastosRepository(private val db: AppDatabase) {
 
     private val categoriaDao = db.categoriaDao()
     private val movimientoDao = db.movimientoDao()
     private val deudaDao = db.deudaDao()
     private val obligacionDao = db.obligacionDao()
     private val metaDao = db.metaDao()
-    private val adelantoDao = db.adelantoQuincenaDao()
 
     // ---------- Lectura ----------
 
@@ -51,112 +38,42 @@ class GastosRepository(
 
     suspend fun hayDatos(): Boolean = movimientoDao.hayDatos()
 
-    suspend fun categoriaPorNombre(nombre: String): Categoria? = categoriaDao.buscarPorNombre(nombre)
 
     suspend fun nombreDeCategoria(id: Long): String = categoriaDao.obtener(id)?.nombre ?: "Sin descripción"
 
-    /** Fechas reales de los periodos, con los adelantos manuales guardados. */
-    fun calendario(): Flow<CalendarioPeriodos> =
-        combine(adelantoDao.observarTodos(), tipoPeriodo.distinctUntilChanged()) { adelantos, tipo ->
-            CalendarioPeriodos(
-                adelantos.associate {
-                    Periodo(it.anio, it.mes, it.numero, tipo) to LocalDate.ofEpochDay(it.inicio)
-                },
-                tipo
-            )
-        }
+    /** El dinero que se usa a diario. Lo ahorrado en metas va aparte y lo pendiente no se resta. */
+    fun dineroDiario(): Flow<Long> = movimientoDao.observarDineroDiario()
 
-    /** Hace que la quincena empiece en [fecha], por ejemplo cuando el pago llega antes. */
-    suspend fun adelantarPeriodo(q: Periodo, fecha: LocalDate) {
-        adelantoDao.guardar(AdelantoQuincena(q.anio, q.mes, q.numero, fecha.toEpochDay()))
-    }
+    fun movimientos(): Flow<List<MovimientoConCategoria>> = movimientoDao.observarTodos()
 
-    suspend fun quitarAdelanto(q: Periodo) {
-        adelantoDao.eliminar(q.anio, q.mes, q.numero)
-    }
-
-    fun movimientos(q: Periodo, cal: CalendarioPeriodos): Flow<List<MovimientoConCategoria>> =
-        movimientoDao.observarEnRango(cal.inicio(q).toEpochDay(), cal.fin(q).toEpochDay())
-
-    fun resumen(q: Periodo, cal: CalendarioPeriodos): Flow<ResumenPeriodo> {
-        val desde = cal.inicio(q).toEpochDay()
-        val hasta = cal.fin(q).toEpochDay()
-        return combine(
-            movimientoDao.observarTotal(TipoMovimiento.INGRESO, desde, hasta),
-            movimientoDao.observarTotal(TipoMovimiento.GASTO, desde, hasta)
-        ) { ingresos, gastos -> ResumenPeriodo(ingresos, gastos) }
-    }
+    fun totales(desde: LocalDate, hasta: LocalDate): Flow<Totales> = combine(
+        movimientoDao.observarTotal(TipoMovimiento.INGRESO, desde.toEpochDay(), hasta.toEpochDay()),
+        movimientoDao.observarTotal(TipoMovimiento.GASTO, desde.toEpochDay(), hasta.toEpochDay())
+    ) { ingresos, gastos -> Totales(ingresos, gastos) }
 
     /** Gastos del rango por categoría, para el resumen del mes. */
     fun gastosPorCategoria(desde: LocalDate, hasta: LocalDate): Flow<List<GastoPorCategoria>> =
         movimientoDao.observarGastosPorCategoria(desde.toEpochDay(), hasta.toEpochDay())
 
-    /**
-     * Obligaciones y cuotas de deuda que vencen en la quincena, marcando cuáles ya se pagaron.
-     * Qué pago es de qué quincena se decide por fechas de calendario; si ya se pagó, por las reales.
-     */
-    fun pagosDelPeriodo(q: Periodo, cal: CalendarioPeriodos): Flow<List<PagoPendiente>> {
-        val inicio = cal.inicio(q)
-        val fin = cal.fin(q)
-        val desde = inicio.toEpochDay()
-        val hasta = fin.toEpochDay()
-        return combine(
-            obligacionDao.observarActivas(),
-            deudaDao.observarActivas(),
-            movimientoDao.observarObligacionesPagadas(desde, hasta),
-            movimientoDao.observarDeudasPagadas(desde, hasta),
-            categoriaDao.observarPorTipo(TipoMovimiento.GASTO)
-        ) { obligaciones, deudas, obligacionesPagadas, deudasPagadas, categorias ->
-            val categoriaPorId = categorias.associateBy { it.id }
-            val vecesObligacion = obligacionesPagadas.groupingBy { it }.eachCount()
-            val vecesDeuda = deudasPagadas.groupingBy { it }.eachCount()
-            val pagosObligaciones = obligaciones.flatMap { o ->
-                val fechas = vencimientosEn(q, o.frecuencia, o.diaVencimiento)
-                fechas.mapIndexed { i, vence ->
-                    PagoPendiente(
-                        origen = OrigenPago.OBLIGACION,
-                        refId = o.id,
-                        nombre = o.nombre,
-                        montoCentavos = o.montoCentavos,
-                        vence = vence,
-                        pagado = i < (vecesObligacion[o.id] ?: 0),
-                        inicioPeriodo = inicio,
-                        finPeriodo = fin,
-                        categoriaNombre = categoriaPorId[o.categoriaId]?.nombre,
-                        categoriaIcono = categoriaPorId[o.categoriaId]?.icono,
-                        vez = i,
-                        vecesEnPeriodo = fechas.size
-                    )
-                }
+    /** Los pagos fijos y las cuotas que toca pagar pronto, más los que ya se pagaron este mes. */
+    fun pagos(hoy: () -> LocalDate = LocalDate::now): Flow<List<PagoPendiente>> = combine(
+        obligacionDao.observarActivas(),
+        deudaDao.observarActivas(),
+        movimientoDao.observarPagos(),
+        categoriaDao.observarPorTipo(TipoMovimiento.GASTO)
+    ) { obligaciones, deudas, hechos, categorias ->
+        val categoriaDe = obligaciones.associate { o -> o.id to categorias.find { it.id == o.categoriaId } }
+        pagosALaVista(obligaciones, deudas, hechos, hoy()).map { pago ->
+            if (pago.origen == OrigenPago.DEUDA) {
+                pago.copy(categoriaNombre = AppDatabase.CATEGORIA_DEUDAS)
+            } else {
+                pago.copy(categoriaNombre = categoriaDe[pago.refId]?.nombre, categoriaIcono = categoriaDe[pago.refId]?.icono)
             }
-            val pagosDeudas = deudas.flatMap { d ->
-                val fechas = vencimientosEn(q, Frecuencia.MENSUAL, d.diaPago)
-                fechas.mapIndexed { i, vence ->
-                    PagoPendiente(
-                        origen = OrigenPago.DEUDA,
-                        refId = d.id,
-                        nombre = d.nombre,
-                        montoCentavos = d.pagoMinimoCentavos.coerceAtMost(d.saldoCentavos),
-                        vence = vence,
-                        pagado = i < (vecesDeuda[d.id] ?: 0),
-                        inicioPeriodo = inicio,
-                        finPeriodo = fin,
-                        categoriaNombre = AppDatabase.CATEGORIA_DEUDAS,
-                        vez = i,
-                        vecesEnPeriodo = fechas.size
-                    )
-                }
-            }
-            (pagosObligaciones + pagosDeudas).sortedWith(compareBy({ it.pagado }, { it.vence }))
         }
     }
 
-    /** Pagos del periodo de [hoy] y de los dos vecinos, para avisar aunque el periodo esté por cambiar. */
-    suspend fun pagosCercanos(hoy: LocalDate): List<PagoPendiente> {
-        val cal = calendario().first()
-        val actual = cal.de(hoy)
-        return listOf(actual.anterior(), actual, actual.siguiente()).flatMap { pagosDelPeriodo(it, cal).first() }
-    }
+    /** Todos los pagos hechos de obligaciones y deudas, del más antiguo al más reciente. */
+    fun pagosHechos(): Flow<List<Movimiento>> = movimientoDao.observarPagos()
 
     fun deudasActivas(): Flow<List<Deuda>> = deudaDao.observarActivas()
 
@@ -166,28 +83,16 @@ class GastosRepository(
 
     fun obligacionesInactivas(): Flow<List<Obligacion>> = obligacionDao.observarInactivas()
 
-    suspend fun obtenerDeuda(id: Long): Deuda? = deudaDao.obtener(id)
+    suspend fun obtenerDeuda(id: Long): DeudaEnCuotas? =
+        deudaDao.obtener(id)?.let { DeudaEnCuotas(it, movimientoDao.pagosDeDeuda(id)) }
 
     suspend fun obtenerObligacion(id: Long): Obligacion? = obligacionDao.obtener(id)
 
     // ---------- Escritura ----------
 
-    private val pagoDesdeAviso = Mutex()
-
-    /**
-     * Paga lo que vence en esa fecha solo si sigue pendiente: el aviso pudo quedar viejo o tocarse
-     * dos veces. Devuelve el pago hecho, o null si no había nada que pagar.
-     */
-    suspend fun pagarSiPendiente(
-        origen: OrigenPago,
-        refId: Long,
-        vence: LocalDate,
-        hoy: LocalDate = LocalDate.now()
-    ): PagoPendiente? = pagoDesdeAviso.withLock {
-        pagosCercanos(hoy)
-            .find { it.origen == origen && it.refId == refId && it.vence == vence && !it.pagado && it.sePuedePagar(hoy) }
-            ?.also { registrarPago(it, hoy) }
-    }
+    /** El pago que vence en esa fecha, solo si sigue pendiente: el aviso pudo quedar viejo. */
+    suspend fun pagoPendiente(origen: OrigenPago, refId: Long, vence: LocalDate, hoy: LocalDate): PagoPendiente? =
+        pagos { hoy }.first().find { it.origen == origen && it.refId == refId && it.vence == vence && !it.pagado }
 
     suspend fun agregarCategoria(categoria: Categoria): Long = categoriaDao.insertar(categoria)
 
@@ -207,66 +112,36 @@ class GastosRepository(
      */
     suspend fun eliminarMovimiento(movimiento: Movimiento): Boolean = db.withTransaction {
         val metaId = movimiento.metaId
-        if (metaId != null && movimiento.tipo == TipoMovimiento.GASTO &&
+        if (metaId != null && movimiento.sumaALaMeta &&
             metaDao.saldo(metaId) < movimiento.montoCentavos
         ) {
             return@withTransaction false
         }
-        eliminarConEfectos(movimiento)
+        movimientoDao.eliminar(movimiento)
         true
     }
 
     /**
-     * Deshace [eliminarMovimiento]: lo guarda igual que estaba y, si pagaba una deuda, vuelve a
-     * descontarla. Devuelve false si su meta ya no existe o si ese retiro la dejaría en negativo.
+     * Deshace [eliminarMovimiento]: lo guarda igual que estaba. Devuelve false si su meta ya no
+     * existe o si ese retiro la dejaría en negativo.
      */
     suspend fun restaurarMovimiento(movimiento: Movimiento): Boolean = db.withTransaction {
         if (movimientoDao.obtener(movimiento.id) != null) return@withTransaction true
         val metaId = movimiento.metaId
         if (metaId != null) {
-            val esRetiro = movimiento.tipo != TipoMovimiento.GASTO
             if (metaDao.obtener(metaId) == null ||
-                esRetiro && metaDao.saldo(metaId) < movimiento.montoCentavos
+                !movimiento.sumaALaMeta && metaDao.saldo(metaId) < movimiento.montoCentavos
             ) {
                 return@withTransaction false
             }
         }
         movimientoDao.insertar(movimiento)
-        movimiento.deudaId?.let { deudaDao.obtener(it) }?.let { deuda ->
-            deudaDao.actualizar(deuda.conPago(movimiento.montoCentavos))
-        }
         true
     }
 
-    /**
-     * Deshace el pago de una obligación o deuda en su quincena: borra el gasto y, si es una deuda,
-     * le devuelve el monto al saldo. Todo en una transacción.
-     */
+    /** Deshace un pago: borra su gasto, el dinero vuelve y queda pendiente otra vez. */
     suspend fun quitarPago(pago: PagoPendiente) {
-        val desde = pago.inicioPeriodo.toEpochDay()
-        val hasta = pago.finPeriodo.toEpochDay()
-        db.withTransaction {
-            val gastos = when (pago.origen) {
-                OrigenPago.OBLIGACION -> movimientoDao.pagosDeObligacion(pago.refId, desde, hasta)
-                OrigenPago.DEUDA -> movimientoDao.pagosDeDeuda(pago.refId, desde, hasta)
-            }
-            // Si vence varias veces, se quita uno solo. El último se lleva también los repetidos de más.
-            val pagados = gastos.size.coerceAtMost(pago.vecesEnPeriodo)
-            gastos.drop((pagados - 1).coerceAtLeast(0)).forEach { eliminarConEfectos(it) }
-        }
-    }
-
-    /**
-     * Borra un movimiento. Si pagaba una deuda, el saldo vuelve a subir y, si la deuda había
-     * quedado saldada, se reactiva. Llamar dentro de una transacción.
-     */
-    private suspend fun eliminarConEfectos(movimiento: Movimiento) {
-        // Si el gesto de borrar llega dos veces, el saldo de la deuda no debe subir dos veces.
-        if (movimientoDao.obtener(movimiento.id) == null) return
-        movimiento.deudaId?.let { deudaDao.obtener(it) }?.let { deuda ->
-            deudaDao.actualizar(deuda.sinPago(movimiento.montoCentavos))
-        }
-        movimientoDao.eliminar(movimiento)
+        pago.movimientoId?.let { movimientoDao.obtener(it) }?.let { movimientoDao.eliminar(it) }
     }
 
     // ---------- Metas ----------
@@ -292,13 +167,16 @@ class GastosRepository(
         true
     }
 
-    /** El aporte es un gasto enlazado a la meta: baja el disponible de la quincena. */
-    suspend fun aportarAMeta(meta: Meta, centavos: Long, hoy: LocalDate = LocalDate.now()) {
+    /**
+     * El aporte es un gasto enlazado a la meta: sale del dinero diario. Con [yaAhorrado] es dinero
+     * que se tenía guardado aparte, y solo sube el saldo de la meta.
+     */
+    suspend fun aportarAMeta(meta: Meta, centavos: Long, yaAhorrado: Boolean = false, hoy: LocalDate = LocalDate.now()) {
         movimientoDao.insertar(
             Movimiento(
-                tipo = TipoMovimiento.GASTO,
+                tipo = if (yaAhorrado) TipoMovimiento.YA_AHORRADO else TipoMovimiento.GASTO,
                 montoCentavos = centavos,
-                descripcion = "Aporte a ${meta.nombre}",
+                descripcion = if (yaAhorrado) "Ya ahorrado para ${meta.nombre}" else "Aporte a ${meta.nombre}",
                 fecha = hoy.toEpochDay(),
                 categoriaId = null,
                 metaId = meta.id
@@ -307,8 +185,8 @@ class GastosRepository(
     }
 
     /**
-     * Retirar al disponible lo registra como ingreso. Si se gastó, se anota como GASTO_META, que no
-     * cambia el disponible porque ese dinero ya se descontó al aportarlo. Devuelve false si el saldo
+     * Retirar al dinero diario lo registra como ingreso. Si se gastó, se anota como GASTO_META, que no
+     * cambia el diario porque ese dinero ya se descontó al aportarlo. Devuelve false si el saldo
      * de la meta no alcanza.
      */
     suspend fun retirarDeMeta(
@@ -353,17 +231,12 @@ class GastosRepository(
         deudaDao.cambiarActiva(id, true)
     }
 
-    /** Para deudas saldadas: una deuda activa con saldo 0 generaría pagos de $0. */
-    suspend fun reactivarDeudaConSaldo(id: Long, saldoCentavos: Long) {
-        deudaDao.reactivarConSaldo(id, saldoCentavos)
-    }
-
     suspend fun archivarObligacion(id: Long) {
-        obligacionDao.cambiarActiva(id, false)
+        obligacionDao.archivar(id)
     }
 
-    suspend fun reactivarObligacion(id: Long) {
-        obligacionDao.cambiarActiva(id, true)
+    suspend fun reactivarObligacion(id: Long, hoy: LocalDate = LocalDate.now()) {
+        obligacionDao.reactivar(id, hoy.toEpochDay())
     }
 
     suspend fun agregarObligacion(obligacion: Obligacion) {
@@ -375,43 +248,43 @@ class GastosRepository(
     }
 
     /**
-     * Registra el pago como un gasto. Si es una deuda, además descuenta el monto del saldo.
-     * Todo ocurre en una transacción: o se guardan ambas cosas o ninguna.
+     * Registra el pago como un gasto de [hoy], y es entonces cuando baja el dinero diario. Devuelve
+     * false si ya estaba pagado: así dos toques seguidos no lo pagan dos veces.
      */
-    suspend fun registrarPago(pago: PagoPendiente, hoy: LocalDate = LocalDate.now()) {
-        val fecha = pago.fechaDeRegistro(hoy)
-        db.withTransaction<Unit> {
-            when (pago.origen) {
-                OrigenPago.OBLIGACION -> {
-                    val obligacion = obligacionDao.obtener(pago.refId) ?: return@withTransaction
-                    movimientoDao.insertar(
-                        Movimiento(
-                            tipo = TipoMovimiento.GASTO,
-                            montoCentavos = pago.montoCentavos,
-                            descripcion = obligacion.nombre,
-                            fecha = fecha.toEpochDay(),
-                            categoriaId = obligacion.categoriaId,
-                            obligacionId = obligacion.id
-                        )
-                    )
-                }
-                OrigenPago.DEUDA -> {
-                    val deuda = deudaDao.obtener(pago.refId) ?: return@withTransaction
-                    val categoriaDeudas = categoriaDao.buscarPorNombre(AppDatabase.CATEGORIA_DEUDAS)
-                    movimientoDao.insertar(
-                        Movimiento(
-                            tipo = TipoMovimiento.GASTO,
-                            montoCentavos = pago.montoCentavos,
-                            descripcion = "Pago ${deuda.nombre}",
-                            fecha = fecha.toEpochDay(),
-                            categoriaId = categoriaDeudas?.id,
-                            deudaId = deuda.id
-                        )
-                    )
-                    deudaDao.actualizar(deuda.conPago(pago.montoCentavos))
-                }
+    suspend fun registrarPago(pago: PagoPendiente, hoy: LocalDate = LocalDate.now()): Boolean = db.withTransaction {
+        val gasto = when (pago.origen) {
+            OrigenPago.OBLIGACION -> {
+                val obligacion = obligacionDao.obtener(pago.refId) ?: return@withTransaction false
+                val mes = YearMonth.from(pago.vence)
+                val yaPagado = movimientoDao.pagosDeObligacion(pago.refId)
+                    .any { YearMonth.from(LocalDate.ofEpochDay(it.venceEl ?: it.fecha)) == mes }
+                if (yaPagado) return@withTransaction false
+                Movimiento(
+                    tipo = TipoMovimiento.GASTO,
+                    montoCentavos = pago.montoCentavos,
+                    descripcion = obligacion.nombre,
+                    fecha = hoy.toEpochDay(),
+                    categoriaId = obligacion.categoriaId,
+                    obligacionId = obligacion.id,
+                    venceEl = pago.vence.toEpochDay()
+                )
+            }
+            OrigenPago.DEUDA -> {
+                val deuda = deudaDao.obtener(pago.refId) ?: return@withTransaction false
+                val pagadas = deuda.pagadasAntes + movimientoDao.pagosDeDeuda(pago.refId).size
+                if (pagadas >= pago.cuota) return@withTransaction false
+                Movimiento(
+                    tipo = TipoMovimiento.GASTO,
+                    montoCentavos = pago.montoCentavos,
+                    descripcion = "Cuota de ${deuda.nombre}",
+                    fecha = hoy.toEpochDay(),
+                    categoriaId = categoriaDao.buscarPorNombre(AppDatabase.CATEGORIA_DEUDAS)?.id,
+                    deudaId = deuda.id
+                )
             }
         }
+        movimientoDao.insertar(gasto)
+        true
     }
 
     private companion object {

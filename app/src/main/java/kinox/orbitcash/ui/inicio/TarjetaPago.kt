@@ -62,7 +62,12 @@ import kinox.orbitcash.ui.theme.LocalTokens
 import kinox.orbitcash.ui.theme.Degradados
 
 private val formatoDia = DateTimeFormatter.ofPattern("EEE d", Locale("es"))
-private val formatoDisponible = DateTimeFormatter.ofPattern("d MMM", Locale("es"))
+private val formatoOtroMes = DateTimeFormatter.ofPattern("d MMM", Locale("es"))
+
+/** "vie 26"; en otro mes, "3 ene". */
+private fun LocalDate.corta(hoy: LocalDate): String =
+    format(if (month == hoy.month) formatoDia else formatoOtroMes).replace(".", "")
+
 private val FormaTarjetaPago = RoundedCornerShape(20.dp)
 private val FormaBoton = RoundedCornerShape(percent = 50)
 private val AnchoTarjeta = 152.dp
@@ -82,7 +87,7 @@ internal fun TarjetasDePago(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         pagos.porUrgencia().forEach { pago ->
-            key(pago.origen, pago.refId, pago.vez) {
+            key(pago.origen, pago.refId, pago.vence) {
                 TarjetaPago(pago, onPagar = { onPagar(pago) }, onQuitarPago = { onQuitarPago(pago) })
             }
         }
@@ -128,7 +133,7 @@ private fun TarjetaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: 
             Spacer(Modifier.weight(1f))
             when {
                 pago.pagado -> BotonTarjeta("Quitar", "Quitar el pago de ${pago.nombre}", null, t.acento, onQuitarPago)
-                pago.sePuedePagar(hoy) -> BotonTarjeta("Pagar", "Pagar ${pago.nombre}", colores.texto, Color.White) {
+                else -> BotonTarjeta("Pagar", "Pagar ${pago.nombre}", colores.texto, Color.White) {
                     if (!enviado) {
                         enviado = true
                         vibracion.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -154,11 +159,9 @@ private fun TarjetaPago(pago: PagoPendiente, onPagar: () -> Unit, onQuitarPago: 
         TextoDetalle(
             when {
                 pago.pagado -> "Pagado"
-                !pago.sePuedePagar(hoy) ->
-                    "Desde el ${pago.disponibleDesde.format(formatoDisponible).replace(".", "")}"
-                urgencia == Urgencia.VENCIDO -> "Venció ${pago.vence.format(formatoDia)}"
+                urgencia == Urgencia.VENCIDO -> "Venció ${pago.vence.corta(hoy)}"
                 pago.vence == hoy -> "Vence hoy"
-                else -> "Vence ${pago.vence.format(formatoDia)}"
+                else -> "Vence ${pago.vence.corta(hoy)}"
             },
             color = if (pago.pagado) t.acento else texto,
             // Todas las tarjetas son del mismo color: un pago atrasado se nota por la negrita.

@@ -35,6 +35,7 @@ object ActividadCsv {
             TipoMovimiento.INGRESO -> if (deMeta) "Retiro de meta" else "Ingreso"
             TipoMovimiento.GASTO -> if (deMeta) "Ahorro" else "Gasto"
             TipoMovimiento.GASTO_META -> "Gasto de meta"
+            TipoMovimiento.YA_AHORRADO -> "Ya ahorrado"
         }
     }
 

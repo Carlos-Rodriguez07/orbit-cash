@@ -28,6 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kinox.orbitcash.data.entity.MetaConSaldo
 import kinox.orbitcash.domain.Dinero
+import kinox.orbitcash.domain.Guia
+import kinox.orbitcash.domain.ObjetivoGuia
 import kinox.orbitcash.ui.components.BarraProgreso
 import kinox.orbitcash.ui.components.BotonPrincipal
 import kinox.orbitcash.ui.components.BotonTexto
@@ -45,6 +47,8 @@ import kinox.orbitcash.ui.components.TextoMonto
 import kinox.orbitcash.ui.components.estaDesplazada
 import kinox.orbitcash.ui.components.rellenoLista
 import kinox.orbitcash.ui.components.visualDeCategoria
+import kinox.orbitcash.ui.guia.objetivoGuia
+import kinox.orbitcash.ui.guia.subirParaLaGuia
 import kinox.orbitcash.ui.theme.EstilosTexto
 import kinox.orbitcash.ui.theme.LocalTokens
 
@@ -58,6 +62,7 @@ fun MetasScreen(
     var aportarA by remember { mutableStateOf<MetaConSaldo?>(null) }
     var retirarDe by remember { mutableStateOf<MetaConSaldo?>(null) }
     val lista = rememberLazyListState()
+    lista.subirParaLaGuia(Guia.METAS)
 
     PantallaApp(
         titulo = "Metas",
@@ -71,11 +76,15 @@ fun MetasScreen(
         ) {
             if (estado.metas.isNotEmpty()) {
                 item(key = "monto") {
-                    MontoGrande("Llevas ahorrado", estado.totalAhorradoCentavos, estado.detalleDelTotal())
+                    MontoGrande(
+                        "Llevas ahorrado", estado.totalAhorradoCentavos, estado.detalleDelTotal(),
+                        Modifier.objetivoGuia(ObjetivoGuia.METAS_MONTO)
+                    )
                 }
                 items(estado.metas, key = { it.meta.id }) { meta ->
                     TarjetaMeta(
                         meta,
+                        if (meta == estado.metas.first()) Modifier.objetivoGuia(ObjetivoGuia.METAS_TARJETA) else Modifier,
                         onEditar = { onEditar(meta.meta.id) },
                         onAportar = { aportarA = meta },
                         onRetirar = { retirarDe = meta }
@@ -89,7 +98,8 @@ fun MetasScreen(
                         "Ponle nombre a lo que quieres lograr y ve apartando de a poco.",
                         accion = "Crear una meta",
                         onAccion = onNueva,
-                        modifier = Modifier.fillParentMaxHeight(0.7f)
+                        modifier = Modifier.fillParentMaxHeight(0.7f),
+                        modifierAccion = Modifier.objetivoGuia(ObjetivoGuia.METAS_CREAR)
                     )
                 }
             }
@@ -99,7 +109,7 @@ fun MetasScreen(
     aportarA?.let { meta ->
         DialogoAportar(
             meta = meta,
-            onConfirmar = { centavos -> vm.aportar(meta.meta, centavos); aportarA = null },
+            onConfirmar = { centavos, yaAhorrado -> vm.aportar(meta.meta, centavos, yaAhorrado); aportarA = null },
             onCancelar = { aportarA = null }
         )
     }
@@ -130,6 +140,7 @@ private fun MetasUiState.detalleDelTotal(): String {
 @Composable
 private fun TarjetaMeta(
     item: MetaConSaldo,
+    modifier: Modifier,
     onEditar: () -> Unit,
     onAportar: () -> Unit,
     onRetirar: () -> Unit
@@ -139,7 +150,7 @@ private fun TarjetaMeta(
     val objetivo = meta.objetivoCentavos
     val cumplida = objetivo != null && item.saldoCentavos >= objetivo
     SuperficiePlana(
-        Modifier.fillMaxWidth(),
+        modifier.fillMaxWidth(),
         relleno = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
         etiquetaClic = "Editar",
         onClick = onEditar
@@ -181,18 +192,20 @@ private fun TarjetaMeta(
     }
 }
 
+/** Pregunta de dónde sale: si es del dinero diario se descuenta; si ya estaba aparte, no. */
 @Composable
 private fun DialogoAportar(
     meta: MetaConSaldo,
-    onConfirmar: (Long) -> Unit,
+    onConfirmar: (centavos: Long, yaAhorrado: Boolean) -> Unit,
     onCancelar: () -> Unit
 ) {
     var monto by rememberSaveable { mutableStateOf("") }
+    var yaAhorrado by rememberSaveable { mutableStateOf(false) }
     val centavos = Dinero.aCentavos(monto)
     DialogoApp(
         titulo = "Aportar a ${meta.meta.nombre}",
         textoConfirmar = "Aportar",
-        onConfirmar = { centavos?.let(onConfirmar) },
+        onConfirmar = { centavos?.let { onConfirmar(it, yaAhorrado) } },
         onCancelar = onCancelar,
         confirmarHabilitado = centavos != null
     ) {
@@ -201,8 +214,20 @@ private fun DialogoAportar(
             onCambio = { monto = it },
             etiqueta = "Monto",
             prefijo = "$",
-            teclado = KeyboardType.Decimal,
-            ayuda = "Se descuenta del disponible del periodo actual."
+            teclado = KeyboardType.Decimal
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            EtiquetaCampo("¿De dónde sale?")
+            Opciones(
+                valores = listOf(false, true),
+                elegido = yaAhorrado,
+                texto = { if (it) "Ya lo tenía" else "Mi dinero diario" },
+                onElegir = { yaAhorrado = it }
+            )
+        }
+        TextoDetalle(
+            if (yaAhorrado) "Solo sube la meta: el dinero de Inicio no cambia." else "Se descuenta del dinero de Inicio.",
+            color = LocalTokens.current.sobreLuz
         )
     }
 }
@@ -240,19 +265,19 @@ private fun DialogoRetirar(
             Opciones(
                 valores = listOf(true, false),
                 elegido = alDisponible,
-                texto = { if (it) "Al disponible" else "Lo gasté" },
+                texto = { if (it) "Al dinero diario" else "Lo gasté" },
                 onElegir = { alDisponible = it }
             )
         }
         if (alDisponible) {
-            TextoDetalle("Se suma al disponible del periodo actual.", color = LocalTokens.current.sobreLuz)
+            TextoDetalle("Se suma al dinero de Inicio.", color = LocalTokens.current.sobreLuz)
         } else {
             CampoTexto(
                 valor = descripcion,
                 onCambio = { descripcion = it },
                 etiqueta = "¿En qué lo gastaste? (opcional)",
                 placeholder = "Ej. Laptop",
-                ayuda = "Queda anotado en Inicio; el disponible no cambia porque ya se descontó al aportar."
+                ayuda = "Queda anotado en la actividad, sin descontarlo de tu dinero diario."
             )
         }
     }
