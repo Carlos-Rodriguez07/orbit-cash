@@ -9,6 +9,7 @@ import kinox.orbitcash.GastosApp
 import kinox.orbitcash.data.GastosRepository
 import kinox.orbitcash.domain.OrigenPago
 import kinox.orbitcash.domain.PagoPendiente
+import kinox.orbitcash.widget.WidgetDinero
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -28,6 +29,8 @@ class PagarDesdeAviso : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 app.avisos.confirmarPago(etiqueta, pagar(app.repositorio, origen, refId, vence))
+                // Con la app cerrada, el sistema puede detenerla antes de que el widget se entere solo.
+                WidgetDinero.actualizar(app)
             } finally {
                 pendiente.finish()
             }

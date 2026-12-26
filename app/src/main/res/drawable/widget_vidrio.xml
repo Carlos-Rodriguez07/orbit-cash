@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI lee de aquí las esquinas y la opacidad; solo desenfoca detrás de un degradado translúcido. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="100dp" />
+    <gradient
+        android:angle="270"
+        android:endColor="@color/widget_vidrio_abajo"
+        android:startColor="@color/widget_vidrio_arriba" />
+</shape>

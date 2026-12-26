@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">OrbitCash</string>
+    <string name="widget_nombre">Tu dinero</string>
+    <string name="widget_descripcion">Mira cuánto tienes y registra un gasto con un toque</string>
+    <string name="widget_etiqueta">Tienes</string>
+    <string name="widget_monto_ejemplo">$480</string>
+    <string name="widget_registrar">Registrar gasto</string>
 </resources>
